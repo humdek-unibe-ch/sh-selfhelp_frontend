@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import { Alert, Button, Group, Modal, Pagination, Paper, Skeleton, Stack, Text, Title, VisuallyHidden } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
@@ -41,6 +41,9 @@ import { FormListToolbar } from './FormListToolbar';
 import { FORM_LIST_COMPACT_QUERY, FORM_LIST_TEXT } from './form-list.constants';
 import type { TFormListPanel } from './form-list.types';
 import styles from './FormList.module.css';
+import { onBehalfUserIdForWrite } from '../../../../../utils/form-write.utils';
+import { ON_BEHALF_TEXT } from '../shared/on-behalf/on-behalf.constants';
+import type { IOnBehalfParticipant } from '../shared/on-behalf/OnBehalfWriteContext';
 
 interface IFormListStyleProps {
     style: IEntryFormListStyle | IDataViewStyle;
@@ -88,7 +91,7 @@ interface IQuickTarget {
  * never touch each other's parameters. Create and edit use the list itself as
  * the form (when `form_section_id` is the list id) through FormStyle.
  */
-const FormListStyle: React.FC<IFormListStyleProps> = ({ style, cssClass }) => {
+const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
     const queryClient = useQueryClient();
     const pageContent = usePageContentValue();
     const { currentLanguageId } = useLanguageContext();
@@ -195,6 +198,15 @@ const FormListStyle: React.FC<IFormListStyleProps> = ({ style, cssClass }) => {
     }, []);
     const isDirty = useCallback(() => dirtyCheckRef.current?.() ?? false, []);
     const [discard, setDiscard] = useState<{ proceed: () => void } | null>(null);
+    const [onBehalfParticipant, setOnBehalfParticipant] = useState<IOnBehalfParticipant | null>(null);
+    const [onBehalfChooseAgain, setOnBehalfChooseAgain] = useState(false);
+    const requestOnBehalfChooseAgain = useCallback(() => {
+        setOnBehalfParticipant(null);
+        setOnBehalfChooseAgain(true);
+    }, []);
+    const clearOnBehalfChooseAgain = useCallback(() => {
+        setOnBehalfChooseAgain(false);
+    }, []);
     const leave = useCallback((proceed: () => void) => {
         if (isDirty()) {
             setDiscard({ proceed });
@@ -233,7 +245,12 @@ const FormListStyle: React.FC<IFormListStyleProps> = ({ style, cssClass }) => {
     const requestClose = useCallback(() => leave(closeRecord), [leave, closeRecord]);
 
     const handleSaved = useCallback((result: IFormListFormSaved) => {
-        const message = result.created ? FORM_LIST_TEXT.created : FORM_LIST_TEXT.saved;
+        const message =
+            result.onBehalfLabel !== undefined && result.onBehalfLabel !== null && result.onBehalfLabel !== ''
+                ? ON_BEHALF_TEXT.savedFor(result.onBehalfLabel)
+                : result.created
+                  ? FORM_LIST_TEXT.created
+                  : FORM_LIST_TEXT.saved;
         announce(message);
         notifications.show({ title: message, message: '', color: 'green' });
         void invalidateFormList(queryClient);
@@ -275,8 +292,24 @@ const FormListStyle: React.FC<IFormListStyleProps> = ({ style, cssClass }) => {
             onStale: setConflict,
             onCancel: requestClose,
             registerDirtyCheck,
+            onBehalfParticipant,
+            setOnBehalfParticipant,
+            onBehalfChooseAgain,
+            requestOnBehalfChooseAgain,
+            clearOnBehalfChooseAgain,
         };
-    }, [panelKind, editing, versionOverride, handleSaved, requestClose, registerDirtyCheck]);
+    }, [
+        panelKind,
+        editing,
+        versionOverride,
+        handleSaved,
+        requestClose,
+        registerDirtyCheck,
+        onBehalfParticipant,
+        onBehalfChooseAgain,
+        requestOnBehalfChooseAgain,
+        clearOnBehalfChooseAgain,
+    ]);
 
     // -- opening records, deleting, quick actions ------------------------------------
     const openRecordFromRow = useCallback((row: IFormListRow, openMode: 'view' | 'edit', openTab: TFormListOpenTab) => {
@@ -315,7 +348,11 @@ const FormListStyle: React.FC<IFormListStyleProps> = ({ style, cssClass }) => {
         }
         const target = deleteTarget;
         deleteMutation.mutate(
-            { recordId: target.recordId, expectedVersion: target.version },
+            {
+                recordId: target.recordId,
+                expectedVersion: target.version,
+                onBehalfOfUserId: onBehalfUserIdForWrite(onBehalfParticipant?.userId ?? null),
+            },
             {
                 onSuccess: () => {
                     closeDelete();
@@ -330,7 +367,7 @@ const FormListStyle: React.FC<IFormListStyleProps> = ({ style, cssClass }) => {
                 },
             },
         );
-    }, [deleteTarget, deleteMutation, closeDelete, announce, openRecord, closeRecord]);
+    }, [deleteTarget, deleteMutation, closeDelete, announce, openRecord, closeRecord, onBehalfParticipant]);
 
     const quickMutation = useFormListQuickActionMutation(pageId, sectionId);
     const [quickTarget, setQuickTarget] = useState<IQuickTarget | null>(null);

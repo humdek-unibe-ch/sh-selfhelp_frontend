@@ -6,6 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 import { createContext, useContext } from 'react';
 import type { IFormStaleVersionData } from '../../../../../shared';
+import type { IOnBehalfParticipant } from '../shared/on-behalf/OnBehalfWriteContext';
 
 /** What a successful save of the inline form tells the list. */
 export interface IFormListFormSaved {
@@ -15,6 +16,8 @@ export interface IFormListFormSaved {
     version: number | null;
     /** True when the save created the record. */
     created: boolean;
+    /** When set, the success line names the participant (contract C6). */
+    onBehalfLabel?: string | null;
 }
 
 /**
@@ -40,6 +43,12 @@ export interface IFormListFormContext {
     onCancel: () => void;
     /** The form registers a function that says whether it holds input that was not saved. */
     registerDirtyCheck: (check: (() => boolean) | null) => void;
+    /** Participant selection persists across records in this list (C6). */
+    onBehalfParticipant: IOnBehalfParticipant | null;
+    setOnBehalfParticipant: (next: IOnBehalfParticipant | null) => void;
+    onBehalfChooseAgain: boolean;
+    requestOnBehalfChooseAgain: () => void;
+    clearOnBehalfChooseAgain: () => void;
 }
 
 const FormListFormContext = createContext<IFormListFormContext | null>(null);

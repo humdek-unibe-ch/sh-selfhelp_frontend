@@ -25,7 +25,18 @@ import { type IFileInputStyleRef } from './mantine/inputs/FileInputStyle';
 import { type IFormLogStyle, type IFormRecordStyle, type IEntryRecordFormStyle } from '../../../../types/common/styles.types';
 import { sanitizeHtmlForInline, stripHtmlTags } from '../../../../utils/html-sanitizer.utils';
 import { getApiErrorText } from '../../../../utils/mutation-error-handler';
+import { describeApiError, getApiErrorCode } from '../../../../utils/api-error-texts';
+import { useAuthUser } from '../../../../hooks/useUserData';
+import {
+    onBehalfUserIdForWrite,
+    withOnBehalfFormData,
+    withOnBehalfJson,
+} from '../../../../utils/form-write.utils';
 import { useFormListForm } from './form-list/FormListFormContext';
+import { OnBehalfPicker } from './shared/on-behalf/OnBehalfPicker';
+import { isOnBehalfPickerVisible, ON_BEHALF_REFUSAL_CODES } from './shared/on-behalf/on-behalf.utils';
+import { ON_BEHALF_TEXT } from './shared/on-behalf/on-behalf.constants';
+import type { IOnBehalfParticipant } from './shared/on-behalf/OnBehalfWriteContext';
 import parse from 'html-react-parser';
 
 /** All fields of a single form record keyed by field name (shared prefill shape). */
@@ -63,6 +74,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
+    const [successLine, setSuccessLine] = useState<string | null>(null);
     // The record was changed by someone else after this form read it: nothing was saved and the input is still here.
     const [staleConflict, setStaleConflict] = useState(false);
     // The version a save of this record returned last: the next save of the same page load is based on it,
@@ -212,6 +224,39 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
     // Whether a save updates an existing record (record forms with a record,
     // and any form a list opened on a record) or creates a new one.
     const isUpdate = existingRecordId !== null && (isRecord || insideList);
+
+    const { permissionChecker } = useAuthUser();
+    const pickerVisible = isOnBehalfPickerVisible(style, permissionChecker);
+    const [standaloneOnBehalf, setStandaloneOnBehalf] = useState<IOnBehalfParticipant | null>(null);
+    const [standaloneChooseAgain, setStandaloneChooseAgain] = useState(false);
+    const onBehalfParticipant =
+        insideList && listForm !== null ? listForm.onBehalfParticipant : standaloneOnBehalf;
+    const setOnBehalfParticipant =
+        insideList && listForm !== null ? listForm.setOnBehalfParticipant : setStandaloneOnBehalf;
+    const onBehalfChooseAgain =
+        insideList && listForm !== null ? listForm.onBehalfChooseAgain : standaloneChooseAgain;
+    const requestOnBehalfChooseAgain = useCallback(() => {
+        if (insideList && listForm !== null) {
+            listForm.requestOnBehalfChooseAgain();
+            return;
+        }
+        setStandaloneOnBehalf(null);
+        setStandaloneChooseAgain(true);
+    }, [insideList, listForm]);
+    const clearOnBehalfChooseAgain = useCallback(() => {
+        if (insideList && listForm !== null) {
+            listForm.clearOnBehalfChooseAgain();
+            return;
+        }
+        setStandaloneChooseAgain(false);
+    }, [insideList, listForm]);
+    const onBehalfUserId = pickerVisible
+        ? onBehalfUserIdForWrite(onBehalfParticipant?.userId ?? null)
+        : undefined;
+    const forceCreateForParticipant =
+        onBehalfUserId !== undefined && !insideList && isRecord && existingRecordId !== null;
+    const effectiveIsUpdate = isUpdate && !forceCreateForParticipant;
+    const effectiveRecordId = forceCreateForParticipant ? null : existingRecordId;
 
     // Serialized input of the form (values and chosen files), for `isDirty`.
     const serializeForm = useCallback((): string => {
@@ -386,6 +431,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
         setSubmitError(null);
         setStaleConflict(false);
         setSubmitSuccess(false);
+        setSuccessLine(null);
 
         const formData = new FormData(formElement);
         
@@ -496,13 +542,13 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
             // or the one the last save of this record returned when that is newer.
             const offeredVersion = listForm?.expectedVersion ?? existingRecordVersion;
             const lastSaved = savedVersionRef.current;
-            const expectedVersion = isUpdate
-                ? (lastSaved !== null && lastSaved.recordId === existingRecordId && lastSaved.version > (offeredVersion ?? 0)
+            const expectedVersion = effectiveIsUpdate
+                ? (lastSaved !== null && lastSaved.recordId === effectiveRecordId && lastSaved.version > (offeredVersion ?? 0)
                     ? lastSaved.version
                     : offeredVersion)
                 : null;
 
-            if (isUpdate && existingRecordId) {
+            if (effectiveIsUpdate && effectiveRecordId) {
                 // The server refuses an update that names no version. A page that offered none (an
                 // older server) cannot be saved from: say so instead of sending a request that fails.
                 if (expectedVersion === null) {
@@ -518,18 +564,26 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                     // treated as form data and the update would create a new row).
                     cleanFormData.append('page_id', String(pageId));
                     cleanFormData.append('section_id', String(sectionId));
-                    cleanFormData.append('update_based_on', JSON.stringify({ record_id: existingRecordId }));
+                    cleanFormData.append('update_based_on', JSON.stringify({ record_id: effectiveRecordId }));
                     cleanFormData.append('expected_version', String(expectedVersion));
-                    response = await updateFormMutation.mutateAsync(cleanFormData);
+                    const multipartUpdate = onBehalfUserId !== undefined
+                        ? withOnBehalfFormData(cleanFormData, onBehalfParticipant?.userId ?? null)
+                        : cleanFormData;
+                    response = await updateFormMutation.mutateAsync(multipartUpdate);
                 } else {
                     // Send as JSON for regular data
-                    response = await updateFormMutation.mutateAsync({
-                        page_id: pageId,
-                        section_id: sectionId,
-                        form_data: processedFormData,
-                        update_based_on: { record_id: existingRecordId },
-                        expected_version: expectedVersion,
-                    });
+                    response = await updateFormMutation.mutateAsync(
+                        withOnBehalfJson(
+                            {
+                                page_id: pageId,
+                                section_id: sectionId,
+                                form_data: processedFormData,
+                                update_based_on: { record_id: effectiveRecordId },
+                                expected_version: expectedVersion,
+                            },
+                            onBehalfParticipant?.userId ?? null,
+                        ),
+                    );
                 }
             } else {
                 // Create new record (for both log and new record types)
@@ -537,20 +591,28 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                     // Send as FormData for file uploads - add required fields to clean FormData
                     cleanFormData.append('page_id', String(pageId));
                     cleanFormData.append('section_id', String(sectionId));
-                    response = await submitFormMutation.mutateAsync(cleanFormData);
+                    const multipartSubmit = onBehalfUserId !== undefined
+                        ? withOnBehalfFormData(cleanFormData, onBehalfParticipant?.userId ?? null)
+                        : cleanFormData;
+                    response = await submitFormMutation.mutateAsync(multipartSubmit);
                 } else {
                     // Send as JSON for regular data
-                    response = await submitFormMutation.mutateAsync({
-                        page_id: pageId,
-                        section_id: sectionId,
-                        form_data: processedFormData
-                    });
+                    response = await submitFormMutation.mutateAsync(
+                        withOnBehalfJson(
+                            {
+                                page_id: pageId,
+                                section_id: sectionId,
+                                form_data: processedFormData,
+                            },
+                            onBehalfParticipant?.userId ?? null,
+                        ),
+                    );
                 }
             }
 
             const savedResult = (response as { data?: { record_id?: number; version?: number } } | undefined)?.data;
-            if (isUpdate && existingRecordId !== null && typeof savedResult?.version === 'number') {
-                savedVersionRef.current = { recordId: existingRecordId, version: savedResult.version };
+            if (effectiveIsUpdate && effectiveRecordId !== null && typeof savedResult?.version === 'number') {
+                savedVersionRef.current = { recordId: effectiveRecordId, version: savedResult.version };
             }
             // What was typed is saved now: the fields follow the stored values again.
             touchedFieldValuesRef.current.clear();
@@ -561,14 +623,18 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
             if (listForm) {
                 const saved = savedResult;
                 listForm.onSaved({
-                    recordId: saved?.record_id ?? existingRecordId,
+                    recordId: saved?.record_id ?? effectiveRecordId,
                     version: typeof saved?.version === 'number' ? saved.version : null,
-                    created: !isUpdate,
+                    created: !effectiveIsUpdate,
+                    onBehalfLabel: onBehalfParticipant?.label ?? null,
                 });
                 return;
             }
 
             setSubmitSuccess(true);
+            if (onBehalfParticipant !== null) {
+                setSuccessLine(ON_BEHALF_TEXT.savedFor(onBehalfParticipant.label));
+            }
             
             // Reset form for log types, keep data for record types
             if (isLogType) {
@@ -619,6 +685,15 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                 return;
             }
 
+            const refusalCode = getApiErrorCode(error);
+            if (refusalCode !== undefined && ON_BEHALF_REFUSAL_CODES.has(refusalCode)) {
+                setSubmitError(describeApiError(error, 'The participant could not be saved.'));
+                if (pickerVisible) {
+                    requestOnBehalfChooseAgain();
+                }
+                return;
+            }
+
             // Backend envelope `error` only — never HTTP reason phrases in `message`.
             const errorMessage =
                 getApiErrorText(error) ??
@@ -635,10 +710,14 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
         pageId,
         sectionId,
         isLogType,
-        isUpdate,
+        effectiveIsUpdate,
+        effectiveRecordId,
         listForm,
-        existingRecordId,
         existingRecordVersion,
+        onBehalfUserId,
+        onBehalfParticipant,
+        pickerVisible,
+        requestOnBehalfChooseAgain,
         alertSuccess,
         alertError,
         confirmSubmit,
@@ -697,9 +776,9 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                 size={buttonSize}
                 radius={buttonRadius}
                 variant={buttonVariant}
-                color={isUpdate ? updateColor : saveColor}
+                color={effectiveIsUpdate ? updateColor : saveColor}
             >
-                {parse(sanitizeHtmlForInline(isUpdate ? updateLabel : saveLabel))}
+                {parse(sanitizeHtmlForInline(effectiveIsUpdate ? updateLabel : saveLabel))}
             </Button>
         );
 
@@ -710,7 +789,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
         return ordered.filter(Boolean);
     }, [
         buttonSize, buttonRadius, buttonVariant, cancelColor, saveColor, updateColor,
-        isSubmitting, pageId, isUpdate, insideList, handleCancel, cancelLabel, cancelUrl,
+        isSubmitting, pageId, effectiveIsUpdate, insideList, handleCancel, cancelLabel, cancelUrl,
         updateLabel, saveLabel, buttonsOrder
     ]);
 
@@ -824,7 +903,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                 </Stack>
             )}
 
-            {submitSuccess && alertSuccess && (
+            {submitSuccess && (successLine ?? alertSuccess) && (
                 <Alert 
                     icon={<IconCheck size={16} />} 
                     title={alertSuccessTitle} 
@@ -833,7 +912,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                     onClose={() => setSubmitSuccess(false)}
                     withCloseButton
                 >
-                    {alertSuccess}
+                    {successLine ?? alertSuccess}
                 </Alert>
             )}
 
@@ -902,9 +981,18 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                 suppressHydrationWarning
             >
                 <input type="hidden" name="__id_sections" value={style.id} />
-                {isUpdate && existingRecordId ? (
-                    <input type="hidden" name="record_id" value={String(existingRecordId)} />
+                {effectiveIsUpdate && effectiveRecordId ? (
+                    <input type="hidden" name="record_id" value={String(effectiveRecordId)} />
                 ) : null}
+
+                {pickerVisible && (
+                    <OnBehalfPicker
+                        participant={onBehalfParticipant}
+                        onParticipantChange={setOnBehalfParticipant}
+                        forceOpen={onBehalfChooseAgain}
+                        onForceOpenHandled={clearOnBehalfChooseAgain}
+                    />
+                )}
                 
                 <FileInputRegistrationContext.Provider value={{ registerFileInputRef }}>
                     <FormFieldValueContext.Provider value={{ getFieldValue, getFileFieldValue }}>
@@ -936,14 +1024,14 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                             {cancelLabel || 'Cancel'}
                         </Button>
                         <Button
-                            color={isUpdate ? updateColor : saveColor}
+                            color={effectiveIsUpdate ? updateColor : saveColor}
                             onClick={() => {
                                 confirmedRef.current = true;
                                 setConfirmOpen(false);
                                 formRef.current?.requestSubmit();
                             }}
                         >
-                            {parse(sanitizeHtmlForInline(isUpdate ? updateLabel : saveLabel))}
+                            {parse(sanitizeHtmlForInline(effectiveIsUpdate ? updateLabel : saveLabel))}
                         </Button>
                     </Group>
                 </Stack>
