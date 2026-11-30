@@ -36,6 +36,28 @@ async function cleanWith(result: ICleanUserDataResult) {
     return { message, invalidate };
 }
 
+/** Example from 07-admin-users.md (clean user data response). */
+const FULL_DOC_REMOVED: NonNullable<ICleanUserDataResult['removed']> = {
+    scheduled_job_recipients: 2,
+    scheduled_jobs: 3,
+    scheduled_jobs_redacted: 2,
+    scheduled_jobs_cancelled: 1,
+    action_trigger_logs: 5,
+    action_assignments: 1,
+    attention_items: 0,
+    data_revisions: 4,
+    data_revision_changes: 11,
+    data_revision_values: 8,
+    data_revision_actor_links: 1,
+    data_cells: 18,
+    data_rows: 7,
+    user_navigation_state: 1,
+    transactions: 42,
+    data_access_audits: 9,
+    api_request_logs: 120,
+    form_files: 5,
+};
+
 describe('useCleanUserData', () => {
     beforeEach(() => {
         vi.spyOn(notifications, 'show').mockImplementation(() => '');
@@ -45,39 +67,50 @@ describe('useCleanUserData', () => {
         vi.restoreAllMocks();
     });
 
-    it('reports what was actually removed so the admin can check it', async () => {
-        const { message } = await cleanWith({
-            cleaned: true,
-            removed: {
-                scheduled_job_recipients: 2,
-                scheduled_jobs: 3,
-                data_cells: 18,
-                data_rows: 7,
-                transactions: 42,
-            },
-        });
+    it('reports erased, detached and redacted groups for the full doc example', async () => {
+        const { message } = await cleanWith({ cleaned: true, removed: FULL_DOC_REMOVED });
 
-        expect(message).toContain('42 activity entries');
-        expect(message).toContain('7 data records');
+        expect(message).toContain('Erased 7 data records');
+        expect(message).toContain('18 data fields');
         expect(message).toContain('3 scheduled actions');
+        expect(message).toContain('5 uploaded files');
+        expect(message).toContain('Detached from the person but kept:');
+        expect(message).toContain('42 activity entries');
+        expect(message).toContain('9 access audit entries');
+        expect(message).toContain(
+            '2 messages about the person went to other recipients: kept with their text removed (1 was still queued and is cancelled)',
+        );
         expect(message).toContain('The user account was kept');
     });
 
-    it('reports the uploaded files and request-log rows the backend erased, and not the rows it only detaches', async () => {
+    it('uses singular wording for a single data record', async () => {
+        const { message } = await cleanWith({ cleaned: true, removed: { data_rows: 1 } });
+        expect(message).toBe('Erased 1 data record. The user account was kept.');
+    });
+
+    it('says plainly when every count is zero', async () => {
+        const allZero = Object.fromEntries(
+            Object.keys(FULL_DOC_REMOVED).map((key) => [key, 0]),
+        ) as NonNullable<ICleanUserDataResult['removed']>;
+        const { message } = await cleanWith({ cleaned: true, removed: allZero });
+        expect(message).toBe('This user had no data to remove. The account is unchanged.');
+    });
+
+    it('reports uploaded files in the erased group and audits in the detached group', async () => {
         const { message } = await cleanWith({
             cleaned: true,
             removed: {
                 data_rows: 2,
                 form_files: 5,
                 api_request_logs: 1,
-                // Kept as the audit trail (only unlinked from the user): not "removed".
                 data_access_audits: 9,
             },
         });
 
         expect(message).toContain('5 uploaded files');
         expect(message).toContain('1 request log entry');
-        expect(message).not.toContain('audit');
+        expect(message).toContain('9 access audit entries');
+        expect(message).toContain('Detached from the person but kept');
     });
 
     it('counts a single erased upload in the singular', async () => {

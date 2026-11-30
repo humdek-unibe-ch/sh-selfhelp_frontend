@@ -10,13 +10,17 @@ SPDX-License-Identifier: MPL-2.0
  * @module hooks/useAdminPages
  */
 
+import { useMemo } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { type IAdminPage } from '../types/responses/admin/admin.types';
-import { REACT_QUERY_CONFIG } from '../config/react-query.config';
+import { REACT_QUERY_CONFIG, refetchOnMountWhenInvalidated } from '../config/react-query.config';
 import { useAuth } from './useAuth';
 import { parseCrudPermissions, type ICrudPermissions } from '../utils/permissions.utils';
 import { AdminApi } from '../api/admin';
 import { pageHasMenuMembership } from '../utils/admin-navigation-membership';
+import type { IAdminPagesListParams } from '../types/requests/admin/admin-pages-list.types';
+import { deletedFilterFor } from '../utils/deleted.utils';
+import { useShowDeletedPages } from '../app/store/admin.store';
 
 export interface ISystemPageLink {
     label: string;
@@ -46,20 +50,14 @@ export interface IPageHierarchy {
     id_page_access_types: number;
     crud: number;
     permissions: ICrudPermissions;
+    deleted_at?: string | null;
+    can_delete?: boolean;
 }
 
 export interface ICategorizedPages {
     menu: IPageHierarchy[];
     footer: IPageHierarchy[];
     other: IPageHierarchy[];
-}
-
-export interface ICategorizedSystemPages {
-    authentication: ISystemPageLink[];
-    profile: ISystemPageLink[];
-    errors: ISystemPageLink[];
-    legal: ISystemPageLink[];
-    other: ISystemPageLink[];
 }
 
 export interface IConfigurationPageLink {
@@ -69,6 +67,11 @@ export interface IConfigurationPageLink {
     id: number;
     title: string;
 }
+
+export const ADMIN_PAGES_QUERY_KEYS = {
+    all: REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_PAGES,
+    list: (params: IAdminPagesListParams) => [...ADMIN_PAGES_QUERY_KEYS.all, params] as const,
+};
 
 function isInWebHeader(page: IPageHierarchy): boolean {
     return pageHasMenuMembership(page.navigationMembership, 'web_header');
@@ -84,19 +87,24 @@ function isInWebFooter(page: IPageHierarchy): boolean {
  */
 export function useAdminPages() {
     const { isAuthenticated, user } = useAuth();
+    const showDeleted = useShowDeletedPages();
 
     const isActuallyAuthenticated = !!isAuthenticated && !!user;
 
+    const listParams = useMemo<IAdminPagesListParams>(() => {
+        const deleted = deletedFilterFor(showDeleted);
+        return deleted ? { deleted } : {};
+    }, [showDeleted]);
+
     const { data, isLoading, error, isFetching } = useQuery({
-        queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_PAGES,
-        queryFn: async () => {
-            return await AdminApi.getAdminPages();
-        },
+        queryKey: ADMIN_PAGES_QUERY_KEYS.list(listParams),
+        queryFn: async () => AdminApi.getAdminPages(listParams),
         enabled: isActuallyAuthenticated,
         staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.ADMIN_PAGES.staleTime,
         gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.ADMIN_PAGES.gcTime,
         retry: REACT_QUERY_CONFIG.DEFAULT_OPTIONS.queries.retry,
         placeholderData: keepPreviousData,
+        refetchOnMount: refetchOnMountWhenInvalidated,
         select: (data: IAdminPage[]) => {
             if (!data || !Array.isArray(data)) {
                 return {
@@ -231,6 +239,8 @@ export function useAdminPages() {
                             id_page_access_types: page.id_page_access_types,
                             crud: page.crud,
                             permissions,
+                            deleted_at: page.deleted_at,
+                            can_delete: page.can_delete,
                         };
                     })
                     .sort((a, b) => a.keyword.localeCompare(b.keyword));
@@ -263,7 +273,6 @@ export function useAdminPages() {
             };
         },
         refetchOnWindowFocus: false,
-        refetchOnMount: false,
         refetchOnReconnect: true,
     });
 
@@ -287,6 +296,7 @@ export function useAdminPages() {
             footer: [],
             other: [],
         },
+        showDeleted,
         isLoading,
         isFetching,
         error,

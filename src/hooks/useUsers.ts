@@ -13,9 +13,7 @@ import type {
 import type {
   ICreateUserRequest,
   IUpdateUserRequest,
-  IToggleUserBlockRequest,
-  IUserGroupsRequest,
-  IUserRolesRequest
+  IToggleUserBlockRequest
 } from '../types/requests/admin/users.types';
 import { parseApiError } from '../utils/mutation-error-handler';
 import { notifications } from '@mantine/notifications';
@@ -318,28 +316,6 @@ export function useUser(userId: number) {
 }
 
 /**
- * Hook to fetch user groups
- */
-export function useUserGroups(userId: number) {
-  return useQuery({
-    queryKey: USER_QUERY_KEYS.groups(userId),
-    queryFn: () => AdminUserApi.getUserGroups(userId),
-    enabled: !!userId,
-  });
-}
-
-/**
- * Hook to fetch user roles
- */
-export function useUserRoles(userId: number) {
-  return useQuery({
-    queryKey: USER_QUERY_KEYS.roles(userId),
-    queryFn: () => AdminUserApi.getUserRoles(userId),
-    enabled: !!userId,
-  });
-}
-
-/**
  * Hook to create a new user
  */
 export function useCreateUser() {
@@ -450,120 +426,6 @@ export function useToggleUserBlock() {
 }
 
 /**
- * Hook to add groups to user
- */
-export function useAddGroupsToUser() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ userId, data }: { userId: number; data: IUserGroupsRequest }) =>
-      AdminUserApi.addGroupsToUser(userId, data),
-    onSuccess: (data, { userId }) => {
-      // Update user groups cache
-      queryClient.setQueryData(USER_QUERY_KEYS.groups(userId), data);
-      // Invalidate user details and list
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.detail(userId) });
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.lists() });
-      
-      notifications.show({
-        title: 'Groups Added',
-        message: 'Groups were added to user successfully!',
-        icon: React.createElement(IconCheck, { size: '1rem' }),
-        color: 'green',
-        autoClose: 5000,
-        position: 'top-center',
-      });
-    },
-    onError: handleMutationError,
-  });
-}
-
-/**
- * Hook to remove groups from user
- */
-export function useRemoveGroupsFromUser() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ userId, data }: { userId: number; data: IUserGroupsRequest }) =>
-      AdminUserApi.removeGroupsFromUser(userId, data),
-    onSuccess: (_, { userId }) => {
-      // Invalidate user groups, details and list
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.groups(userId) });
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.detail(userId) });
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.lists() });
-      
-      notifications.show({
-        title: 'Groups Removed',
-        message: 'Groups were removed from user successfully!',
-        icon: React.createElement(IconCheck, { size: '1rem' }),
-        color: 'green',
-        autoClose: 5000,
-        position: 'top-center',
-      });
-    },
-    onError: handleMutationError,
-  });
-}
-
-/**
- * Hook to add roles to user
- */
-export function useAddRolesToUser() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ userId, data }: { userId: number; data: IUserRolesRequest }) =>
-      AdminUserApi.addRolesToUser(userId, data),
-    onSuccess: (data, { userId }) => {
-      // Update user roles cache
-      queryClient.setQueryData(USER_QUERY_KEYS.roles(userId), data);
-      // Invalidate user details and list
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.detail(userId) });
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.lists() });
-      
-      notifications.show({
-        title: 'Roles Added',
-        message: 'Roles were added to user successfully!',
-        icon: React.createElement(IconCheck, { size: '1rem' }),
-        color: 'green',
-        autoClose: 5000,
-        position: 'top-center',
-      });
-    },
-    onError: handleMutationError,
-  });
-}
-
-/**
- * Hook to remove roles from user
- */
-export function useRemoveRolesFromUser() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ userId, data }: { userId: number; data: IUserRolesRequest }) =>
-      AdminUserApi.removeRolesFromUser(userId, data),
-    onSuccess: (_, { userId }) => {
-      // Invalidate user roles, details and list
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.roles(userId) });
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.detail(userId) });
-      void queryClient.invalidateQueries({ queryKey: USER_QUERY_KEYS.lists() });
-      
-      notifications.show({
-        title: 'Roles Removed',
-        message: 'Roles were removed from user successfully!',
-        icon: React.createElement(IconCheck, { size: '1rem' }),
-        color: 'green',
-        autoClose: 5000,
-        position: 'top-center',
-      });
-    },
-    onError: handleMutationError,
-  });
-}
-
-/**
  * Hook to send activation mail
  */
 export function useSendActivationMail() {
@@ -587,40 +449,102 @@ export function useSendActivationMail() {
   });
 }
 
-/**
- * Report what an erasure actually removed, so the admin can check it against
- * what they expected rather than trusting a bare "success".
- *
- * The backend omits entities it deliberately keeps (the security audit trail)
- * instead of sending a zero, so a missing key means "not in scope" and is not
- * listed. Zero-valued keys are dropped too — "0 data rows" is noise. When
- * nothing at all was removed we say so plainly, because a cheerful "cleaned
- * successfully" on an already-empty user invites a second, doubtful attempt.
- */
-const CLEANED_ENTITY_LABELS: Record<string, [singular: string, plural: string]> = {
-  transactions: ['activity entry', 'activity entries'],
+/** Rows the backend hard-deletes (F59 group "Erased"). */
+const CLEAN_ERASED_LABELS: Record<string, [singular: string, plural: string]> = {
   data_rows: ['data record', 'data records'],
   data_cells: ['data field', 'data fields'],
   scheduled_jobs: ['scheduled action', 'scheduled actions'],
   scheduled_job_recipients: ['scheduled recipient', 'scheduled recipients'],
+  action_trigger_logs: ['trigger log entry', 'trigger log entries'],
+  action_assignments: ['randomization assignment', 'randomization assignments'],
+  attention_items: ['needs-attention item', 'needs-attention items'],
+  data_revisions: ['history revision', 'history revisions'],
+  data_revision_changes: ['history revision change', 'history revision changes'],
+  data_revision_values: ['stored revision value', 'stored revision values'],
+  user_navigation_state: ['navigation state row', 'navigation state rows'],
   api_request_logs: ['request log entry', 'request log entries'],
-  // Files the user uploaded through forms, deleted from disk after the rows went.
   form_files: ['uploaded file', 'uploaded files'],
 };
 
-function summarizeCleanedData(removed: ICleanUserDataResult['removed']): string {
-  const parts = Object.entries(removed ?? {})
-    .filter(([key, count]) => count > 0 && key in CLEANED_ENTITY_LABELS)
-    .map(([key, count]) => {
-      const [singular, plural] = CLEANED_ENTITY_LABELS[key];
-      return `${count} ${count === 1 ? singular : plural}`;
-    });
+/** Rows kept but unlinked from the person (F59 group "Detached but kept"). */
+const CLEAN_DETACHED_LABELS: Record<string, [singular: string, plural: string]> = {
+  transactions: ['activity entry', 'activity entries'],
+  data_access_audits: ['access audit entry', 'access audit entries'],
+  data_revision_actor_links: ['history actor link', 'history actor links'],
+};
 
-  if (parts.length === 0) {
+const CLEAN_ERASED_ORDER = Object.keys(CLEAN_ERASED_LABELS);
+const CLEAN_DETACHED_ORDER = Object.keys(CLEAN_DETACHED_LABELS);
+
+function countPhrase(count: number, [singular, plural]: [string, string]): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+function joinPhrases(parts: string[]): string {
+  if (parts.length === 0) return '';
+  if (parts.length === 1) return parts[0];
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+  return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+}
+
+function erasedPhrases(removed: NonNullable<ICleanUserDataResult['removed']>): string[] {
+  return CLEAN_ERASED_ORDER.flatMap((key) => {
+    const count = removed[key];
+    if (!count || count <= 0 || !(key in CLEAN_ERASED_LABELS)) return [];
+    return [countPhrase(count, CLEAN_ERASED_LABELS[key])];
+  });
+}
+
+function detachedPhrases(removed: NonNullable<ICleanUserDataResult['removed']>): string[] {
+  return CLEAN_DETACHED_ORDER.flatMap((key) => {
+    const count = removed[key];
+    if (!count || count <= 0 || !(key in CLEAN_DETACHED_LABELS)) return [];
+    return [countPhrase(count, CLEAN_DETACHED_LABELS[key])];
+  });
+}
+
+function redactedPhrase(removed: NonNullable<ICleanUserDataResult['removed']>): string | null {
+  const redacted = removed.scheduled_jobs_redacted ?? 0;
+  if (redacted <= 0) return null;
+  const head =
+    `${redacted} message${redacted === 1 ? '' : 's'} about the person went to other recipients: ` +
+    'kept with their text removed';
+  const cancelled = removed.scheduled_jobs_cancelled ?? 0;
+  if (cancelled <= 0) return head;
+  const tail =
+    cancelled === 1
+      ? ' (1 was still queued and is cancelled)'
+      : ` (${cancelled} were still queued and are cancelled)`;
+  return `${head}${tail}`;
+}
+
+/**
+ * Report what an erasure did in the three groups the backend documents (F59),
+ * so the admin can check counts rather than trusting a bare "success".
+ * Zero counts are omitted; when nothing changed we say so plainly.
+ */
+function summarizeCleanedData(removed: ICleanUserDataResult['removed']): string {
+  const map = removed ?? {};
+  const erased = erasedPhrases(map);
+  const detached = detachedPhrases(map);
+  const redacted = redactedPhrase(map);
+
+  if (erased.length === 0 && detached.length === 0 && !redacted) {
     return 'This user had no data to remove. The account is unchanged.';
   }
 
-  return `Removed ${parts.join(', ')}. The user account was kept.`;
+  const sentences: string[] = [];
+  if (erased.length > 0) {
+    sentences.push(`Erased ${joinPhrases(erased)}.`);
+  }
+  if (detached.length > 0) {
+    sentences.push(`Detached from the person but kept: ${joinPhrases(detached)}.`);
+  }
+  if (redacted) {
+    sentences.push(`${redacted}.`);
+  }
+  sentences.push('The user account was kept.');
+  return sentences.join(' ');
 }
 
 /**

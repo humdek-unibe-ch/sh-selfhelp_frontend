@@ -4,6 +4,8 @@ SPDX-License-Identifier: MPL-2.0
 */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AdminRoleApi } from '../api/admin/role.api';
+import { AdminRestoreApi } from '../api/admin/restore.api';
+import { useRestoreMutation } from './mutations/useRestoreMutation';
 import { REACT_QUERY_CONFIG, refetchOnMountWhenInvalidated } from '../config/react-query.config';
 import { notifications } from '@mantine/notifications';
 import type { 
@@ -12,10 +14,7 @@ import type {
 } from '../types/responses/admin/roles.types';
 import type {
   ICreateRoleRequest,
-  IUpdateRoleRequest,
-  IUpdateRolePermissionsRequest,
-  IAddPermissionsToRoleRequest,
-  IRemovePermissionsFromRoleRequest
+  IUpdateRoleRequest
 } from '../types/requests/admin/roles.types';
 import { getApiErrorText } from '../utils/mutation-error-handler';
 
@@ -77,15 +76,6 @@ export function useRoleDetails(roleId: number) {
 }
 
 // Get role permissions
-export function useRolePermissions(roleId: number) {
-  return useQuery({
-    queryKey: ROLES_QUERY_KEYS.permissions(roleId),
-    queryFn: () => AdminRoleApi.getRolePermissions(roleId),
-    enabled: !!roleId,
-    staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
-  });
-}
-
 // Create role mutation
 export function useCreateRole() {
   const queryClient = useQueryClient();
@@ -146,7 +136,7 @@ export function useDeleteRole() {
       void queryClient.invalidateQueries({ queryKey: ROLES_QUERY_KEYS.all });
       notifications.show({
         title: 'Success',
-        message: 'Role deleted successfully',
+        message: 'Role marked as deleted. It can be restored with "Show deleted".',
         color: 'green',
       });
     },
@@ -160,80 +150,15 @@ export function useDeleteRole() {
   });
 }
 
+/** Bring a marked-deleted role back (C3); `409 name_taken` or `403` when the caller lacks a right in the role. */
+export function useRestoreRole() {
+  return useRestoreMutation<number>({
+    kindLabel: 'Role',
+    restore: (roleId) => AdminRestoreApi.role(roleId),
+    invalidate: [ROLES_QUERY_KEYS.all],
+  });
+}
+
 // Update role permissions mutation
-export function useUpdateRolePermissions() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ roleId, data }: { roleId: number; data: IUpdateRolePermissionsRequest }) =>
-      AdminRoleApi.updateRolePermissions(roleId, data),
-    onSuccess: (_, { roleId }) => {
-      void queryClient.invalidateQueries({ queryKey: ROLES_QUERY_KEYS.permissions(roleId) });
-      void queryClient.invalidateQueries({ queryKey: ROLES_QUERY_KEYS.detail(roleId) });
-      notifications.show({
-        title: 'Success',
-        message: 'Role permissions updated successfully',
-        color: 'green',
-      });
-    },
-    onError: (error: unknown) => {
-      notifications.show({
-        title: 'Error',
-        message: getApiErrorText(error) || 'Failed to update role permissions',
-        color: 'red',
-      });
-    },
-  });
-}
-
 // Add permissions to role mutation
-export function useAddPermissionsToRole() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ roleId, data }: { roleId: number; data: IAddPermissionsToRoleRequest }) =>
-      AdminRoleApi.addPermissionsToRole(roleId, data),
-    onSuccess: (_, { roleId }) => {
-      void queryClient.invalidateQueries({ queryKey: ROLES_QUERY_KEYS.permissions(roleId) });
-      void queryClient.invalidateQueries({ queryKey: ROLES_QUERY_KEYS.detail(roleId) });
-      notifications.show({
-        title: 'Success',
-        message: 'Permissions added to role successfully',
-        color: 'green',
-      });
-    },
-    onError: (error: unknown) => {
-      notifications.show({
-        title: 'Error',
-        message: getApiErrorText(error) || 'Failed to add permissions to role',
-        color: 'red',
-      });
-    },
-  });
-}
-
 // Remove permissions from role mutation
-export function useRemovePermissionsFromRole() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ roleId, data }: { roleId: number; data: IRemovePermissionsFromRoleRequest }) =>
-      AdminRoleApi.removePermissionsFromRole(roleId, data),
-    onSuccess: (_, { roleId }) => {
-      void queryClient.invalidateQueries({ queryKey: ROLES_QUERY_KEYS.permissions(roleId) });
-      void queryClient.invalidateQueries({ queryKey: ROLES_QUERY_KEYS.detail(roleId) });
-      notifications.show({
-        title: 'Success',
-        message: 'Permissions removed from role successfully',
-        color: 'green',
-      });
-    },
-    onError: (error: unknown) => {
-      notifications.show({
-        title: 'Error',
-        message: getApiErrorText(error) || 'Failed to remove permissions from role',
-        color: 'red',
-      });
-    },
-  });
-} 

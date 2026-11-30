@@ -50,6 +50,7 @@ describe('page mutation messages', () => {
         await act(() => result.current.mutateAsync(477));
 
         expect(lastMessage()).toContain('Page "qa-about"');
+        expect(lastMessage()).toContain('marked deleted');
         expect(lastMessage()).not.toContain('477');
     });
 });

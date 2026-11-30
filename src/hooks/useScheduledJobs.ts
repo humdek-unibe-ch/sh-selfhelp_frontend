@@ -7,6 +7,8 @@ import { AdminScheduledJobsApi } from '../api/admin/scheduled-jobs.api';
 import { REACT_QUERY_CONFIG, refetchOnMountWhenInvalidated } from '../config/react-query.config';
 import { type IScheduledJobFilters, type IUpdateRunnerSettingsRequest } from '../types/responses/admin/scheduled-jobs.types';
 import { notifications } from '@mantine/notifications';
+import type { IResolveDeliveryRequest } from '../shared';
+import { describeApiError } from '../utils/api-error-texts';
 
 // The roots of the list, the calendar's own all-pages list and the stat tiles are
 // registry keys: the clean-user-data erasure (a users mutation) refreshes them too.
@@ -160,22 +162,6 @@ export function useScheduledJobRunnerStatus(enabled: boolean = true) {
 }
 
 /**
- * Hook to fetch the scheduled-job type catalog (core lookups + plugin types).
- */
-export function useScheduledJobTypes(enabled: boolean = true) {
-    return useQuery({
-        queryKey: ['scheduledJobTypes'],
-        queryFn: () => AdminScheduledJobsApi.getJobTypes(),
-        select: (response) => response.data?.types ?? [],
-        enabled,
-        staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.STATIC.staleTime,
-        gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.STATIC.gcTime,
-        retry: REACT_QUERY_CONFIG.DEFAULT_OPTIONS.queries.retry,
-        retryDelay: REACT_QUERY_CONFIG.DEFAULT_OPTIONS.queries.retryDelay,
-    });
-}
-
-/**
  * Hook to update runner settings (interval, max jobs, lock TTL, stale window, enabled).
  */
 export function useUpdateRunnerSettingsMutation() {
@@ -254,6 +240,35 @@ export function useRunDueJobsNowMutation() {
             notifications.show({
                 title: 'Run Failed',
                 message: 'Failed to run due jobs',
+                color: 'red',
+            });
+        },
+    });
+}
+
+/** Decide a job whose delivery is unknown (C18). */
+export function useResolveDeliveryMutation() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ jobId, ...body }: IResolveDeliveryRequest & { jobId: number }) =>
+            AdminScheduledJobsApi.resolveDelivery(jobId, body),
+        onSuccess: (_data, variables) => {
+            notifications.show({
+                title: 'Delivery resolved',
+                message: 'The job was updated and the attention item was closed.',
+                color: 'green',
+            });
+            void queryClient.invalidateQueries({ queryKey: ['scheduledJob', variables.jobId] });
+            void queryClient.invalidateQueries({ queryKey: QK.SCHEDULED_JOBS_ALL });
+            void queryClient.invalidateQueries({ queryKey: QK.SCHEDULED_JOBS_STATS });
+            void queryClient.invalidateQueries({ queryKey: QK.ATTENTION_ALL });
+            void queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.SCHEDULED_JOBS_CALENDAR_ALL });
+        },
+        onError: (error: unknown) => {
+            notifications.show({
+                title: 'Could not resolve delivery',
+                message: describeApiError(error, 'The delivery could not be resolved.'),
                 color: 'red',
             });
         },
