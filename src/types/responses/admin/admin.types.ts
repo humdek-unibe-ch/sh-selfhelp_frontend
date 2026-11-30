@@ -3,13 +3,8 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { type IBaseApiResponse } from '../common/response-envelope.types';
-import { type IPageField } from '../../common/pages.type';
 import { type IFieldConfig } from '../../requests/admin/fields.types';
-
-export interface IAdminPageSectionsData {
-    page_keyword: string;
-    sections: IPageField[];
-}
+import type { IMarkableDeleted } from '../../common/deleted.types';
 
 export interface INavigationMembershipBadge {
     menu_key: string;
@@ -17,7 +12,7 @@ export interface INavigationMembershipBadge {
     explicit: boolean;
 }
 
-export interface IAdminPage {
+export interface IAdminPage extends IMarkableDeleted {
     id_pages: number;
     keyword: string;
     url: string;
@@ -49,9 +44,9 @@ export interface IAdminPage {
     title?: string | null;
     /** Page title per language, for language-aware pickers. */
     titles?: Array<{ language_id: number; title: string }>;
+    /** Per-row write gate on the list (rule 4.11); absent counts as no. */
+    can_delete?: boolean;
 }
-
-export type TAdminPageSectionsResponse = IBaseApiResponse<IAdminPageSectionsData>;
 
 export interface ISectionField {
     id: number;

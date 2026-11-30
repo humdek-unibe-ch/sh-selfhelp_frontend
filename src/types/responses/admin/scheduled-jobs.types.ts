@@ -3,6 +3,10 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { type IBaseApiResponse } from '../common/response-envelope.types';
+import type { IScheduledJobOrigin } from '../../../shared';
+
+/** Where a job comes from: the shared contract (C5, C10, C17, C18, C20). */
+export type { IScheduledJobOrigin };
 
 export interface IScheduledJobTransaction {
     transaction_id: number;
@@ -62,7 +66,7 @@ export interface IScheduledJobSchedule {
     is_wall_clock: boolean;
 }
 
-export interface IScheduledJob {
+export interface IScheduledJob extends IScheduledJobOrigin {
     id: number;
     id_users: number;
     user_email: string;
@@ -134,7 +138,7 @@ export interface IScheduledJobRecipient {
     resolved_from: string | null;
 }
 
-export interface IScheduledJobDetailData {
+export interface IScheduledJobDetailData extends IScheduledJobOrigin {
     id: number;
     status: {
         id: number;
@@ -183,12 +187,6 @@ export interface IScheduledJobFilters {
     includeTransactions?: boolean;
     userId?: number;
     actionId?: number;
-}
-
-export interface IScheduledJobStatus {
-    id: number;
-    value: string;
-    description?: string;
 }
 
 export interface IRunnerSettings {
@@ -273,4 +271,3 @@ export type TScheduledJobTypesResponse = IBaseApiResponse<IScheduledJobTypeCatal
 export type TScheduledJobsListResponse = IBaseApiResponse<IScheduledJobsListData>;
 export type TScheduledJobDetailResponse = IBaseApiResponse<IScheduledJobDetailData>;
 export type TScheduledJobTransactionsResponse = IBaseApiResponse<IScheduledJobTransaction[]>;
-export type TScheduledJobStatusesResponse = IBaseApiResponse<IScheduledJobStatus[]>;

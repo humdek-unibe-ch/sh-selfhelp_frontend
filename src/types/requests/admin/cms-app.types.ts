@@ -8,7 +8,8 @@ SPDX-License-Identifier: MPL-2.0
  * `@selfhelp/shared` (`ICmsApp`, `ICmsAppPage`, `TCmsAppRole`).
  */
 
-import type { TCmsAppRole } from '@selfhelp/shared';
+import type { ICmsAppSummary, TCmsAppRole } from '@selfhelp/shared';
+import type { IMarkableDeleted, TDeletedFilter } from '../../common/deleted.types';
 
 export {
     CMS_APP_PRIMARY_ROLES,
@@ -20,6 +21,16 @@ export {
     type ICmsAppSummary,
     type TCmsAppRole,
 } from '@selfhelp/shared';
+
+/** Query params of `GET /admin/cms-apps`. */
+export interface ICmsAppsListParams {
+    deleted?: TDeletedFilter;
+}
+
+/** List row with mark-deleted fields the server sends when `deleted` is asked. */
+export type ICmsAppListItem = ICmsAppSummary & IMarkableDeleted & {
+    can_delete?: boolean;
+};
 
 export interface ICreateCmsAppShellRequest {
     name: string;
