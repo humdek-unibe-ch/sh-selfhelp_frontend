@@ -14,6 +14,7 @@ import {
 } from '@mantine/core';
 import { IconChevronRight } from '@tabler/icons-react';
 import { useRouter, usePathname } from 'next/navigation';
+import { DeletedBadge } from '../../../shared/deleted-items';
 import classes from './LinksGroup.module.css';
 
 /** True only after the first client commit — keeps SSR and hydration markup aligned. */
@@ -37,6 +38,22 @@ interface INavLinkItem {
   menuBuilderLink?: string;
   menuIcon?: string | null;
   menuPlatform?: 'web' | 'mobile';
+  /** Marked deleted: drawn muted with a "Deleted" badge. */
+  deleted?: boolean;
+  deletedAt?: string | null;
+}
+
+/** The text of a navbar link; a marked-deleted item carries the "Deleted" badge (C3). */
+function NavItemLabel({ label, deleted, deletedAt }: { label: string; deleted?: boolean; deletedAt?: string | null }) {
+  if (!deleted) {
+    return <>{label}</>;
+  }
+  return (
+    <Group gap={6} wrap="nowrap" component="span" className={classes.deletedLabel}>
+      <span>{label}</span>
+      <DeletedBadge deletedAt={deletedAt} />
+    </Group>
+  );
 }
 
 // Helper function to check if any nested link is active
@@ -218,6 +235,8 @@ export function LinksGroup({ icon, label, initiallyOpened, links, link, onClick 
             selectable={item.selectable}
             onClick={item.onClick}
             id={item.id}
+            deleted={item.deleted}
+            deletedAt={item.deletedAt}
           />
         );
       }
@@ -229,6 +248,7 @@ export function LinksGroup({ icon, label, initiallyOpened, links, link, onClick 
           className={`${classes.link} ${getNestedLinkClass(level)}`}
           href={item.link}
           data-active={isItemActive}
+          data-deleted={item.deleted || undefined}
           onClick={(e) => {
             e.preventDefault();
             handleItemClick(item.link, item.onClick, e);
@@ -243,7 +263,7 @@ export function LinksGroup({ icon, label, initiallyOpened, links, link, onClick 
             e.stopPropagation();
           }}
         >
-          {item.label}
+          <NavItemLabel label={item.label} deleted={item.deleted} deletedAt={item.deletedAt} />
         </Text>
       );
     });
@@ -324,9 +344,11 @@ interface INestedLinksGroupProps {
   selectable?: boolean;
   onClick?: () => void;
   id?: number | string;
+  deleted?: boolean;
+  deletedAt?: string | null;
 }
 
-function NestedLinksGroup({ label, link, links, level, pathname, selectable = true, onClick }: INestedLinksGroupProps) {
+function NestedLinksGroup({ label, link, links, level, pathname, selectable = true, onClick, deleted, deletedAt }: INestedLinksGroupProps) {
   const router = useRouter();
   const storageKey = `navbar-nested-${label.replace(/\s+/g, '-').toLowerCase()}-${level}-opened`;
   const hasActiveChild = checkForActiveChild(links, pathname);
@@ -390,6 +412,8 @@ function NestedLinksGroup({ label, link, links, level, pathname, selectable = tr
             selectable={item.selectable}
             onClick={item.onClick}
             id={item.id}
+            deleted={item.deleted}
+            deletedAt={item.deletedAt}
           />
         );
       }
@@ -401,6 +425,7 @@ function NestedLinksGroup({ label, link, links, level, pathname, selectable = tr
           href={item.link}
           key={item.id || item.label}
           data-active={isItemActive}
+          data-deleted={item.deleted || undefined}
           onClick={(e) => {
             e.preventDefault();
             handleItemClick(item.link, item.onClick, e);
@@ -415,7 +440,7 @@ function NestedLinksGroup({ label, link, links, level, pathname, selectable = tr
             e.stopPropagation();
           }}
         >
-          {item.label}
+          <NavItemLabel label={item.label} deleted={item.deleted} deletedAt={item.deletedAt} />
         </Text>
       );
     });
@@ -438,6 +463,7 @@ function NestedLinksGroup({ label, link, links, level, pathname, selectable = tr
       <Box
         className={`${classes.link} ${getNestedParentLinkClass(level)}`}
         data-active={isActive}
+        data-deleted={deleted || undefined}
       >
         <Group justify="space-between" gap={0} wrap="nowrap">
           {/* Main clickable area for navigation */}
@@ -454,7 +480,7 @@ function NestedLinksGroup({ label, link, links, level, pathname, selectable = tr
             }}
             className={classes.nestedLink}
           >
-            <Box>{label}</Box>
+            <Box><NavItemLabel label={label} deleted={deleted} deletedAt={deletedAt} /></Box>
           </UnstyledButton>
 
           {/* Separate clickable area for expand/collapse */}

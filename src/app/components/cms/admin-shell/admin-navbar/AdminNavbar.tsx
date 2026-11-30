@@ -29,6 +29,9 @@ import {
 } from '@tabler/icons-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAdminPages } from '../../../../../hooks/useAdminPages';
+import { useSetShowDeletedPages, useShowDeletedPages } from '../../../../store/admin.store';
+import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
+import { ShowDeletedSwitch } from '../../shared/deleted-items';
 import { useCmsAppsQuery } from '../../../../../hooks/useCmsApps';
 import { type IAdminMenuPreviewLink } from '../../../../../utils/admin-navigation-membership';
 import { useAuth } from '../../../../../hooks/useAuth';
@@ -82,6 +85,8 @@ export type TNavbarGroup = {
     icon: React.ReactNode;
     items: TNavbarItem[];
     actions?: Array<{ id: string; label: string; icon: React.ReactNode; onClick: () => void }>;
+    /** Shown above the items inside the opened group (the pages group puts "Show deleted" here). */
+    panelHeader?: React.ReactNode;
 };
 
 const ACCORDION_STORAGE_KEY = 'admin-navbar-accordion-open';
@@ -135,6 +140,8 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
     } = useAdminPages();
 
     const { permissionChecker, hasPermission } = useAuth();
+    const showDeletedPages = useShowDeletedPages();
+    const setShowDeletedPages = useSetShowDeletedPages();
     const pluginMenuItems = usePluginMenuItems();
     const router = useRouter();
     const pathname = usePathname();
@@ -289,6 +296,7 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
                             link: `/admin/pages/${page.keyword}`,
                             id: `content:${page.id_pages}`,
                             selectable: true,
+                            ...(page.deleted_at ? { deleted: true, deletedAt: page.deleted_at } : {}),
                             ...(children.length > 0 ? { links: children } : {}),
                         };
                     });
@@ -343,6 +351,10 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
             });
         }
 
+        // "Show deleted" for the page tree: only holders of the delete right may ask the
+        // server for marked pages (C3); the others never see the switch.
+        const canShowDeletedPages = canReadPages && hasPermission(PERMISSIONS.ADMIN_PAGE_DELETE);
+
         if (pageItems.length > 0 || pageActions.length > 0) {
             groups.push({
                 id: 'pages',
@@ -350,6 +362,15 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
                 icon: <IconFiles size={17} />,
                 items: pageItems,
                 actions: pageActions,
+                panelHeader: canShowDeletedPages ? (
+                    <Box px="sm" py={6} data-testid="pages-show-deleted">
+                        <ShowDeletedSwitch
+                            checked={showDeletedPages}
+                            onChange={setShowDeletedPages}
+                            itemsLabel="pages"
+                        />
+                    </Box>
+                ) : undefined,
             });
         }
 
@@ -442,7 +463,7 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
         }
 
         return groups;
-    }, [pages, configurationPageLinks, categorizedSystemPages, isLoading, permissionChecker, pluginMenuItems, hasPermission, router, cmsApps]);
+    }, [pages, configurationPageLinks, categorizedSystemPages, isLoading, permissionChecker, pluginMenuItems, hasPermission, router, cmsApps, showDeletedPages, setShowDeletedPages]);
 
     const accordionItems = navbarGroups.map((group) => (
         <Accordion.Item key={group.id} value={group.id} className={classes.accordionItem}>
@@ -475,6 +496,7 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
                 ) : null}
             </Box>
             <Accordion.Panel className={classes.accordionPanel}>
+                {group.panelHeader}
                 {group.items.map((item) => <LinksGroup {...item} key={item.id} />)}
             </Accordion.Panel>
         </Accordion.Item>
