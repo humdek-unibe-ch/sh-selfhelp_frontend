@@ -14,6 +14,9 @@ import { asRecordVersion } from '../shared';
  * allows; the rules stay on the server.
  */
 
+/** Field name the server reads for entry on behalf of a participant (contract C6). */
+export const ON_BEHALF_OF_USER_ID_FIELD = 'on_behalf_of_user_id';
+
 /** Add `preview` to a JSON write body when the person looks at the draft. */
 export function withPreview<T extends object>(body: T, preview: boolean): T & { preview?: boolean } {
     return preview ? { ...body, preview: true } : body;
@@ -35,6 +38,48 @@ export function withPreviewFormData(body: FormData, preview: boolean): FormData 
         }
     });
     copy.append('preview', '1');
+    return copy;
+}
+
+/**
+ * Whole participant id for a write, or `undefined` when the save is for the caller (Myself /
+ * no picker). Malformed values are never sent.
+ */
+export function onBehalfUserIdForWrite(participantId: number | null | undefined): number | undefined {
+    if (typeof participantId === 'number' && Number.isInteger(participantId) && participantId >= 1) {
+        return participantId;
+    }
+    return undefined;
+}
+
+/** Add or replace `on_behalf_of_user_id` on a JSON body. */
+export function withOnBehalfJson<T extends object>(
+    body: T,
+    participantId: number | null | undefined,
+): T & { on_behalf_of_user_id?: number } {
+    const userId = onBehalfUserIdForWrite(participantId);
+    if (userId === undefined) {
+        return body;
+    }
+    return { ...body, [ON_BEHALF_OF_USER_ID_FIELD]: userId };
+}
+
+/**
+ * Add or replace `on_behalf_of_user_id` as a multipart text part (alongside file parts).
+ * Returns a copy so retries do not stack duplicate fields.
+ */
+export function withOnBehalfFormData(body: FormData, participantId: number | null | undefined): FormData {
+    const userId = onBehalfUserIdForWrite(participantId);
+    if (userId === undefined) {
+        return body;
+    }
+    const copy = new FormData();
+    body.forEach((value, key) => {
+        if (key !== ON_BEHALF_OF_USER_ID_FIELD) {
+            copy.append(key, value);
+        }
+    });
+    copy.append(ON_BEHALF_OF_USER_ID_FIELD, String(userId));
     return copy;
 }
 
