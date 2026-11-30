@@ -18,27 +18,45 @@ import {
     Box,
     ActionIcon,
     Tooltip,
+    Card,
 } from '@mantine/core';
 import { IconPlus, IconExternalLink, IconTrash, IconEye } from '@tabler/icons-react';
 import Link from 'next/link';
-import { useCmsAppsQuery } from '../../../../hooks/useCmsApps';
+import { useCmsAppsQuery, useRestoreCmsApp } from '../../../../hooks/useCmsApps';
 import { useAuth } from '../../../../hooks/useAuth';
+import { deletedFilterFor, isMarkedDeleted } from '../../../../utils/deleted.utils';
 import { CreateCmsAppModal } from './CreateCmsAppModal';
 import { DeleteCmsAppModal } from './DeleteCmsAppModal';
 import { EmptyState } from '../../shared/common/EmptyState';
 import { adminTableClasses as tableStyles } from '../shared/admin-table';
+import { ShowDeletedSwitch, DeletedBadge, DELETED_ROW_STYLE, RestoreActionIcon } from '../shared/deleted-items';
+import type { ICmsAppListItem } from '../../../../types/requests/admin/cms-app.types';
 
 export function CmsAppsPage() {
     const { permissionChecker } = useAuth();
+    const canRead = permissionChecker?.canReadCmsApps() ?? false;
+    const canDelete = permissionChecker?.canDeleteCmsApps() ?? false;
+    const [showDeleted, setShowDeleted] = useState(false);
+    const deletedFilter = deletedFilterFor(showDeleted);
+
     const { data: apps = [], isLoading, error } = useCmsAppsQuery(
-        permissionChecker?.canReadCmsApps() ?? false
+        { deleted: deletedFilter },
+        canRead,
     );
+    const restoreMutation = useRestoreCmsApp();
+    const [restoringId, setRestoringId] = useState<number | null>(null);
+
     const [createOpen, setCreateOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<{
         id: number;
         name: string;
         slug: string;
     } | null>(null);
+
+    const restoreApp = (app: ICmsAppListItem) => {
+        setRestoringId(app.id);
+        restoreMutation.mutate(app.id, { onSettled: () => setRestoringId(null) });
+    };
 
     if (error) {
         return (
@@ -65,6 +83,16 @@ export function CmsAppsPage() {
                 )}
             </Group>
 
+            {canDelete ? (
+                <Card withBorder p="md">
+                    <ShowDeletedSwitch
+                        checked={showDeleted}
+                        onChange={setShowDeleted}
+                        itemsLabel="CMS apps"
+                    />
+                </Card>
+            ) : null}
+
             <div className={tableStyles.tableWrapper}>
                 <Box className={tableStyles.tableScrollContainer}>
                     <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
@@ -78,19 +106,28 @@ export function CmsAppsPage() {
                             </Table.Tr>
                         </Table.Thead>
                         <Table.Tbody>
-                            {apps.map((app) => (
-                                <Table.Tr key={app.id}>
+                            {apps.map((app) => {
+                                const marked = isMarkedDeleted(app);
+                                return (
+                                <Table.Tr key={app.id} style={marked ? DELETED_ROW_STYLE : undefined}>
                                     <Table.Td className={tableStyles.tableCell}>
-                                        <Anchor component={Link} href={`/admin/cms-apps/${app.slug}`} fw={500}>
-                                            {app.name}
-                                        </Anchor>
+                                        <Group gap="xs" wrap="nowrap">
+                                            {!marked ? (
+                                                <Anchor component={Link} href={`/admin/cms-apps/${app.slug}`} fw={500}>
+                                                    {app.name}
+                                                </Anchor>
+                                            ) : (
+                                                <Text fw={500}>{app.name}</Text>
+                                            )}
+                                            {marked && app.deleted_at ? <DeletedBadge deletedAt={app.deleted_at} /> : null}
+                                        </Group>
                                     </Table.Td>
                                     <Table.Td className={tableStyles.tableCell}>
                                         <Badge variant="light">{app.slug}</Badge>
                                     </Table.Td>
                                     <Table.Td className={tableStyles.tableCell}>{app.page_count}</Table.Td>
                                     <Table.Td className={tableStyles.tableCell}>
-                                        {app.cms_list_keyword || app.id_cms_list_page ? (
+                                        {!marked && (app.cms_list_keyword || app.id_cms_list_page) ? (
                                             <Anchor
                                                 component={Link}
                                                 href={`/admin/cms-apps/${encodeURIComponent(app.slug)}/content`}
@@ -107,7 +144,7 @@ export function CmsAppsPage() {
                                     </Table.Td>
                                     <Table.Td className={tableStyles.tableCell}>
                                         <Group gap={2} wrap="nowrap" justify="flex-end" className={tableStyles.actionsCell}>
-                                            {app.public_list_keyword && (
+                                            {!marked && app.public_list_keyword && (
                                                 <Tooltip label="Live preview (public list)">
                                                     <ActionIcon
                                                         component="a"
@@ -122,7 +159,14 @@ export function CmsAppsPage() {
                                                     </ActionIcon>
                                                 </Tooltip>
                                             )}
-                                            {permissionChecker?.canDeleteCmsApps() && (
+                                            {marked && canDelete && app.can_delete !== false ? (
+                                                <RestoreActionIcon
+                                                    itemLabel={app.name}
+                                                    loading={restoringId === app.id}
+                                                    onRestore={() => restoreApp(app)}
+                                                />
+                                            ) : null}
+                                            {!marked && canDelete && (
                                                 <Tooltip label="Delete shell">
                                                     <ActionIcon
                                                         color="red"
@@ -144,7 +188,8 @@ export function CmsAppsPage() {
                                         </Group>
                                     </Table.Td>
                                 </Table.Tr>
-                            ))}
+                                );
+                            })}
                         </Table.Tbody>
                     </Table>
                 </Box>

@@ -51,6 +51,8 @@ vi.mock('../../../../../../hooks/useAssets', () => ({
     useAssetFolders: () => ({ data: [] }),
     useSaveAssetFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useDeleteAssetFolder: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useRestoreAsset: () => ({ mutate: vi.fn(), isPending: false }),
+    useRestoreAssetFolder: () => ({ mutate: vi.fn(), isPending: false }),
     useCreateAsset: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useUpdateAsset: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));

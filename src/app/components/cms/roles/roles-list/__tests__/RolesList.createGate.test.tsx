@@ -17,6 +17,7 @@ const rolesResponse: IRolesListResponse = {
 
 vi.mock('../../../../../../hooks/useRoles', () => ({
     useRoles: () => ({ data: rolesResponse, refetch: vi.fn(), isFetching: false, error: null }),
+    useRestoreRole: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('../../../../../../hooks/useUserData', () => ({

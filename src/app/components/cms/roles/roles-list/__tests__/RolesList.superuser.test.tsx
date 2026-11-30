@@ -54,6 +54,7 @@ vi.mock('../../../../../../hooks/useRoles', () => ({
         isFetching: false,
         error: null,
     }),
+    useRestoreRole: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('../../../../../../hooks/useUserData', () => ({

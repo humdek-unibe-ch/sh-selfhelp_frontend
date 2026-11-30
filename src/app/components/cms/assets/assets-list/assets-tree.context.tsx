@@ -6,12 +6,14 @@ SPDX-License-Identifier: MPL-2.0
 
 import { createContext, useContext, type MutableRefObject } from 'react';
 import type { IAsset, IAssetFolder } from '../../../../../api/admin/asset.api';
+import type { TDeletedFilter } from '../../../../../types/common/deleted.types';
 import { canDropOn, type IAssetDragState } from './assets-dnd';
 import styles from './assets-tree.module.css';
 
 /** What the caller may do with assets and folders at all (the server still decides per asset). */
 export interface IAssetTreePermissions {
   canCreate: boolean;
+  canRead: boolean;
   canUpdate: boolean;
   canDelete: boolean;
 }
@@ -37,6 +39,13 @@ export interface IAssetTreeContext {
   onEditAsset: (asset: IAsset) => void;
   onDeleteAsset: (asset: IAsset) => void;
   deletingAssetId: number | null;
+  onRestoreAsset: (asset: IAsset) => void;
+  restoringAssetId: number | null;
+  onRestoreFolder: (folder: IAssetFolder) => void;
+  restoringFolderId: number | null;
+
+  /** When set, folder and asset list queries include marked-deleted rows. */
+  deletedFilter?: TDeletedFilter;
 
   /** The folder being renamed in place. */
   renamingId: number | null;

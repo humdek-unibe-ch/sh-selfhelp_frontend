@@ -16,6 +16,7 @@ import {
   LoadingOverlay,
 } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
+import { CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
 
 interface IDeleteAssetModalProps {
   opened: boolean;
@@ -66,10 +67,8 @@ export function DeleteAssetModal({
       <LoadingOverlay visible={isLoading} />
       
       <Stack gap="md">
-        <Alert color="red" variant="light">
-          <Text size="sm">
-            <strong>Warning:</strong> This action cannot be undone. The asset file will be permanently deleted from the server.
-          </Text>
+        <Alert color="yellow" variant="light">
+          <Text size="sm">{CAN_BE_RESTORED_TEXT}</Text>
         </Alert>
 
         <div>
@@ -77,7 +76,7 @@ export function DeleteAssetModal({
             You are about to delete the asset: <strong>{assetName}</strong>
           </Text>
           <Text size="sm" c="dimmed">
-            To confirm deletion, please type the asset file name below:
+            To confirm, type the asset file name below:
           </Text>
         </div>
 
@@ -105,4 +104,4 @@ export function DeleteAssetModal({
       </Stack>
     </Modal>
   );
-} 
+}
