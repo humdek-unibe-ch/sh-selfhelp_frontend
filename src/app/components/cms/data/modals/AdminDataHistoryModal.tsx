@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
-import { Alert, Badge, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core';
 import {
     getFormListRestoreBlocked,
     getFormStaleVersion,
@@ -18,13 +18,15 @@ import {
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { AdminDataHistoryApi } from '../../../../../api/admin/data-history.api';
 import { getApiErrorText } from '../../../../../utils/mutation-error-handler';
-import { formatContentRef } from '../../../../../utils/content-ref.utils';
 import {
     RESTORE_TEXT,
     RestoreBlockers,
     RestoreChanges,
     restorableFieldKeys,
+    RevisionHistoryList,
 } from '../../../shared/history';
+import { useExcludeRecord, useIncludeRecord, DATA_QUERY_KEYS } from '../../../../../hooks/useData';
+import { RecordExclusionModal } from './RecordExclusionModal';
 
 const STALE_TEXT = 'This record changed since you opened its history. The list was reloaded; preview again.';
 
@@ -35,6 +37,10 @@ interface IAdminDataHistoryModalProps {
     recordId: number;
     /** Current row version for restore concurrency. */
     expectedVersion?: number;
+    tableId?: number;
+    recordExcludedAt?: string | null;
+    recordExcludedReason?: string | null;
+    canManageExclusion?: boolean;
 }
 
 export function AdminDataHistoryModal({
@@ -43,6 +49,10 @@ export function AdminDataHistoryModal({
     tableName,
     recordId,
     expectedVersion,
+    tableId,
+    recordExcludedAt = null,
+    recordExcludedReason: _recordExcludedReason = null,
+    canManageExclusion = false,
 }: IAdminDataHistoryModalProps) {
     const queryClient = useQueryClient();
     const [previewVersion, setPreviewVersion] = useState<number | null>(null);
@@ -54,6 +64,10 @@ export function AdminDataHistoryModal({
     const [restoreError, setRestoreError] = useState<string | null>(null);
     /** Only the answer to the latest preview request may fill the panel. */
     const previewRequest = useRef(0);
+    const [exclusionOpen, setExclusionOpen] = useState(false);
+    const excludeRecord = useExcludeRecord(tableName);
+    const includeRecord = useIncludeRecord(tableName);
+    const recordExcluded = typeof recordExcludedAt === 'string' && recordExcludedAt !== '';
 
     const historyQuery = useQuery({
         queryKey: ['admin-data-history', tableName, recordId],
@@ -80,7 +94,7 @@ export function AdminDataHistoryModal({
 
     const invalidateAfterRestore = async () => {
         await queryClient.invalidateQueries({ queryKey: ['admin-data-history', tableName, recordId] });
-        await queryClient.invalidateQueries({ queryKey: ['data-rows'] });
+        await queryClient.invalidateQueries({ queryKey: DATA_QUERY_KEYS.all });
     };
 
     const previewRestore = async (version: number) => {
@@ -172,41 +186,41 @@ export function AdminDataHistoryModal({
                 {restoreError !== null && <Alert color="red">{restoreError}</Alert>}
                 {historyQuery.data && (
                     <>
-                        <Text size="sm" c="dimmed">
-                            Current version {historyQuery.data.current_version} · {historyQuery.data.total} revision
-                            {historyQuery.data.total === 1 ? '' : 's'}
-                        </Text>
-                        <Stack gap="xs">
-                            {historyQuery.data.items.map((revision: IFormListRevision) => {
-                                const isCurrent = revision.version === historyQuery.data.current_version;
+                        <Group justify="space-between" align="flex-start">
+                            <Text size="sm" c="dimmed">
+                                Current version {historyQuery.data.current_version} · {historyQuery.data.total} revision
+                                {historyQuery.data.total === 1 ? '' : 's'}
+                            </Text>
+                            {canManageExclusion && tableId !== undefined && (
+                                <Button
+                                    size="compact-sm"
+                                    variant="light"
+                                    color={recordExcluded ? 'teal' : 'orange'}
+                                    onClick={() => setExclusionOpen(true)}
+                                >
+                                    {recordExcluded ? 'Include again' : 'Exclude from analysis'}
+                                </Button>
+                            )}
+                        </Group>
+                        <RevisionHistoryList
+                            items={historyQuery.data.items}
+                            currentVersion={historyQuery.data.current_version}
+                            showContentRef
+                            renderActions={(revision: IFormListRevision) => {
+                                const isCurrent = revision.version === historyQuery.data!.current_version;
                                 return (
-                                    <Group key={revision.version} justify="space-between" wrap="wrap" gap="xs" data-version={revision.version}>
-                                        <Group gap="xs">
-                                            <Text fw={600}>v{revision.version}</Text>
-                                            {isCurrent && (
-                                                <Badge size="xs">current</Badge>
-                                            )}
-                                            <Text size="sm" c="dimmed">
-                                                {revision.operation} · {revision.source} · {revision.changed_fields} field
-                                                {revision.changed_fields === 1 ? '' : 's'}
-                                            </Text>
-                                            <Text size="sm" c="dimmed" data-testid="content-ref-revision">
-                                                Content version: {formatContentRef(revision.content_ref)}
-                                            </Text>
-                                        </Group>
-                                        <Button
-                                            size="compact-xs"
-                                            variant="light"
-                                            loading={previewLoading && previewVersion === revision.version}
-                                            disabled={isCurrent || restoreBusy}
-                                            onClick={() => void previewRestore(revision.version)}
-                                        >
-                                            Preview restore
-                                        </Button>
-                                    </Group>
+                                    <Button
+                                        size="compact-xs"
+                                        variant="light"
+                                        loading={previewLoading && previewVersion === revision.version}
+                                        disabled={isCurrent || restoreBusy}
+                                        onClick={() => void previewRestore(revision.version)}
+                                    >
+                                        Preview restore
+                                    </Button>
                                 );
-                            })}
-                        </Stack>
+                            }}
+                        />
                         {previewVersion !== null && (
                             <Paper withBorder p="sm" data-testid="admin-data-restore-preview">
                                 <Stack gap="xs">
@@ -244,6 +258,25 @@ export function AdminDataHistoryModal({
                     </>
                 )}
             </Stack>
+            {exclusionOpen && tableId !== undefined && (
+                <RecordExclusionModal
+                    opened
+                    onClose={() => setExclusionOpen(false)}
+                    mode={recordExcluded ? 'include' : 'exclude'}
+                    recordLabel={`${tableName} #${recordId}`}
+                    loading={excludeRecord.isPending || includeRecord.isPending}
+                    onConfirm={async (reason) => {
+                        if (recordExcluded) {
+                            await includeRecord.mutateAsync({ tableId, recordId, reason: reason || undefined });
+                        } else {
+                            await excludeRecord.mutateAsync({ tableId, recordId, reason });
+                        }
+                        setExclusionOpen(false);
+                        await invalidateAfterRestore();
+                        close();
+                    }}
+                />
+            )}
         </ModalWrapper>
     );
 }
