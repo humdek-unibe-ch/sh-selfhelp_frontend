@@ -196,6 +196,15 @@ export const API_CONFIG = {
             route: (pageId: number) => `/admin/pages/${pageId}/sections`,
             permissions: [PERMISSIONS.ADMIN_PAGE_READ]
         },
+        // Mark-deleted restore of a page (C3) and the history of who may reach it (journal kind `page_access`).
+        ADMIN_PAGES_RESTORE: {
+            route: (pageId: number) => `/admin/pages/${pageId}/restore`,
+            permissions: [PERMISSIONS.ADMIN_PAGE_DELETE]
+        },
+        ADMIN_PAGES_ACCESS_HISTORY: {
+            route: (pageId: number) => `/admin/pages/${pageId}/access-history`,
+            permissions: [PERMISSIONS.ADMIN_PAGE_READ]
+        },
         // Page edit lock (live sync, C9): one path, three methods → one entry per route row.
         // GET also accepts delete/publish/version-delete (read-only status for those callers, F259).
         ADMIN_PAGES_LOCK_GET: {
@@ -253,16 +262,17 @@ export const API_CONFIG = {
             route: (slug: string) => `/admin/cms-apps/by-slug/${encodeURIComponent(slug)}`,
             permissions: [PERMISSIONS.ADMIN_CMS_APP_READ],
         },
-        ADMIN_CMS_APPS_GET: {
-            route: (id: number) => `/admin/cms-apps/${id}`,
-            permissions: [PERMISSIONS.ADMIN_CMS_APP_READ],
-        },
         ADMIN_CMS_APPS_UPDATE: {
             route: (id: number) => `/admin/cms-apps/${id}`,
             permissions: [PERMISSIONS.ADMIN_CMS_APP_UPDATE],
         },
         ADMIN_CMS_APPS_DELETE: {
             route: (id: number) => `/admin/cms-apps/${id}`,
+            permissions: [PERMISSIONS.ADMIN_CMS_APP_DELETE],
+        },
+        // Mark-deleted restore (C3): 409 `name_taken` when a live app holds the slug.
+        ADMIN_CMS_APPS_RESTORE: {
+            route: (id: number) => `/admin/cms-apps/${id}/restore`,
             permissions: [PERMISSIONS.ADMIN_CMS_APP_DELETE],
         },
         ADMIN_CMS_APPS_ASSIGN_PAGE: {
@@ -351,10 +361,6 @@ export const API_CONFIG = {
             route: '/admin/languages',
             permissions: [PERMISSIONS.ADMIN_LANGUAGE_READ]
         },
-        ADMIN_LANGUAGES_GET_ONE: {
-            route: (id: number) => `/admin/languages/${id}`,
-            permissions: [PERMISSIONS.ADMIN_LANGUAGE_READ]
-        },
         ADMIN_LANGUAGES_CREATE: {
             route: '/admin/languages',
             permissions: [PERMISSIONS.ADMIN_LANGUAGE_UPDATE]
@@ -416,6 +422,19 @@ export const API_CONFIG = {
         },
         ADMIN_ASSETS_BULK_DELETE: {
             route: '/admin/assets/bulk-delete',
+            permissions: [PERMISSIONS.ADMIN_ASSET_DELETE]
+        },
+        // Revision history and mark-deleted restore of an asset and of a folder (C2, C3).
+        ADMIN_ASSETS_HISTORY: {
+            route: (assetId: number) => `/admin/assets/${assetId}/history`,
+            permissions: [PERMISSIONS.ADMIN_ASSET_READ]
+        },
+        ADMIN_ASSETS_RESTORE: {
+            route: (assetId: number) => `/admin/assets/${assetId}/restore`,
+            permissions: [PERMISSIONS.ADMIN_ASSET_DELETE]
+        },
+        ADMIN_ASSET_FOLDERS_RESTORE: {
+            route: (folderId: number) => `/admin/asset-folders/${folderId}/restore`,
             permissions: [PERMISSIONS.ADMIN_ASSET_DELETE]
         },
         ADMIN_ASSET_FOLDERS_GET_ALL: {
@@ -506,36 +525,6 @@ export const API_CONFIG = {
             route: (userId: number) => `/admin/users/${userId}/block`,
             permissions: [PERMISSIONS.ADMIN_USER_BLOCK]
         },
-        ADMIN_USERS_GROUPS_GET: {
-            route: (userId: number) => `/admin/users/${userId}/groups`,
-            permissions: [PERMISSIONS.ADMIN_USER_READ]
-        },
-        // NOTE: the user-management mutations below (group/role assignment,
-        // activation mail) are enforced by the backend
-        // (admin.user.* on Symfony). Their client `permissions` arrays are
-        // empty pending a backend-confirmed client mapping — do not assume a
-        // permission here without coordination (see the "every mutating
-        // endpoint must declare permissions" API rule in AGENTS.md).
-        ADMIN_USERS_GROUPS_ADD: {
-            route: (userId: number) => `/admin/users/${userId}/groups`,
-            permissions: [PERMISSIONS.ADMIN_USER_UPDATE]
-        },
-        ADMIN_USERS_GROUPS_REMOVE: {
-            route: (userId: number) => `/admin/users/${userId}/groups`,
-            permissions: [PERMISSIONS.ADMIN_USER_UPDATE]
-        },
-        ADMIN_USERS_ROLES_GET: {
-            route: (userId: number) => `/admin/users/${userId}/roles`,
-            permissions: [PERMISSIONS.ADMIN_USER_READ]
-        },
-        ADMIN_USERS_ROLES_ADD: {
-            route: (userId: number) => `/admin/users/${userId}/roles`,
-            permissions: [PERMISSIONS.ADMIN_USER_UPDATE]
-        },
-        ADMIN_USERS_ROLES_REMOVE: {
-            route: (userId: number) => `/admin/users/${userId}/roles`,
-            permissions: [PERMISSIONS.ADMIN_USER_UPDATE]
-        },
         ADMIN_USERS_SEND_ACTIVATION: {
             route: (userId: number) => `/admin/users/${userId}/send-activation-mail`,
             permissions: [PERMISSIONS.ADMIN_USER_UPDATE]
@@ -554,6 +543,21 @@ export const API_CONFIG = {
         ADMIN_USERS_STOP_IMPERSONATE: {
             route: '/admin/users/stop-impersonate',
             permissions: []
+        },
+        // Participant timeline (C7): needs read on one of the user's groups as well (superuser passes).
+        ADMIN_USERS_TIMELINE: {
+            route: (userId: number) => `/admin/users/${userId}/timeline`,
+            permissions: [PERMISSIONS.ADMIN_USER_READ]
+        },
+        // Test-clock skip / reset of a test participant (C11).
+        ADMIN_USERS_TEST_CLOCK: {
+            route: (userId: number) => `/admin/users/${userId}/test-clock`,
+            permissions: [PERMISSIONS.ADMIN_USER_UPDATE]
+        },
+        // Group and role membership history of one user (journal kind `membership`).
+        ADMIN_USERS_MEMBERSHIPS_HISTORY: {
+            route: (userId: number) => `/admin/users/${userId}/memberships/history`,
+            permissions: [PERMISSIONS.ADMIN_USER_READ]
         },
 
         // Admin groups endpoints (only paginated endpoint exists)
@@ -577,9 +581,14 @@ export const API_CONFIG = {
             route: (groupId: number) => `/admin/groups/${groupId}`,
             permissions: [PERMISSIONS.ADMIN_GROUP_DELETE]
         },
-        ADMIN_GROUPS_ACLS_GET: {
-            route: (groupId: number) => `/admin/groups/${groupId}/acls`,
+        // Revision history and mark-deleted restore (C2, C3).
+        ADMIN_GROUPS_HISTORY: {
+            route: (groupId: number) => `/admin/groups/${groupId}/history`,
             permissions: [PERMISSIONS.ADMIN_GROUP_READ]
+        },
+        ADMIN_GROUPS_RESTORE: {
+            route: (groupId: number) => `/admin/groups/${groupId}/restore`,
+            permissions: [PERMISSIONS.ADMIN_GROUP_DELETE]
         },
         ADMIN_GROUPS_ACLS_UPDATE: {
             route: (groupId: number) => `/admin/groups/${groupId}/acls`,
@@ -607,21 +616,14 @@ export const API_CONFIG = {
             route: (roleId: number) => `/admin/roles/${roleId}`,
             permissions: [PERMISSIONS.ADMIN_ROLE_DELETE]
         },
-        ADMIN_ROLES_PERMISSIONS_GET: {
-            route: (roleId: number) => `/admin/roles/${roleId}/permissions`,
+        // Revision history and mark-deleted restore (C2, C3).
+        ADMIN_ROLES_HISTORY: {
+            route: (roleId: number) => `/admin/roles/${roleId}/history`,
             permissions: [PERMISSIONS.ADMIN_ROLE_READ]
         },
-        ADMIN_ROLES_PERMISSIONS_ADD: {
-            route: (roleId: number) => `/admin/roles/${roleId}/permissions`,
-            permissions: [PERMISSIONS.ADMIN_ROLE_PERMISSIONS]
-        },
-        ADMIN_ROLES_PERMISSIONS_REMOVE: {
-            route: (roleId: number) => `/admin/roles/${roleId}/permissions`,
-            permissions: [PERMISSIONS.ADMIN_ROLE_PERMISSIONS]
-        },
-        ADMIN_ROLES_PERMISSIONS_UPDATE: {
-            route: (roleId: number) => `/admin/roles/${roleId}/permissions`,
-            permissions: [PERMISSIONS.ADMIN_ROLE_PERMISSIONS]
+        ADMIN_ROLES_RESTORE: {
+            route: (roleId: number) => `/admin/roles/${roleId}/restore`,
+            permissions: [PERMISSIONS.ADMIN_ROLE_DELETE]
         },
 
         // Admin permissions endpoints
@@ -637,9 +639,10 @@ export const API_CONFIG = {
             route: '/admin/actions',
             permissions: [PERMISSIONS.ADMIN_ACTION_READ]
         },
+        // Creating needs its own right (`admin.action.create`, contract C5); editing keeps `admin.action.update`.
         ADMIN_ACTIONS_CREATE: {
             route: '/admin/actions',
-            permissions: [PERMISSIONS.ADMIN_ACTION_UPDATE]
+            permissions: [PERMISSIONS.ADMIN_ACTION_CREATE]
         },
         ADMIN_ACTIONS_GET_ONE: {
             route: (actionId: number) => `/admin/actions/${actionId}`,
@@ -655,6 +658,39 @@ export const API_CONFIG = {
         },
         ADMIN_ACTIONS_TRANSLATIONS_GET_ALL: {
             route: (actionId: number) => `/admin/actions/${actionId}/translations`,
+            permissions: [PERMISSIONS.ADMIN_ACTION_READ]
+        },
+        // Pause / resume (C5): resume with overdue queued jobs answers 409 `overdue_decision_required`.
+        ADMIN_ACTIONS_PAUSE: {
+            route: (actionId: number) => `/admin/actions/${actionId}/pause`,
+            permissions: [PERMISSIONS.ADMIN_ACTION_UPDATE]
+        },
+        ADMIN_ACTIONS_RESUME: {
+            route: (actionId: number) => `/admin/actions/${actionId}/resume`,
+            permissions: [PERMISSIONS.ADMIN_ACTION_UPDATE]
+        },
+        // Dry run (C5): writes nothing; the server answers 404 for a record or user the caller may not use.
+        ADMIN_ACTIONS_DRY_RUN: {
+            route: (actionId: number) => `/admin/actions/${actionId}/dry-run`,
+            permissions: [PERMISSIONS.ADMIN_ACTION_READ]
+        },
+        // Mark-deleted restore (C3): needs the delete right and grant; 409 `name_taken` when a live action took the name.
+        ADMIN_ACTIONS_RESTORE: {
+            route: (actionId: number) => `/admin/actions/${actionId}/restore`,
+            permissions: [PERMISSIONS.ADMIN_ACTION_DELETE]
+        },
+        // Version history and comparison of an action (journal kind `action`; `403 arms_hidden` without arms.read).
+        ADMIN_ACTIONS_HISTORY: {
+            route: (actionId: number) => `/admin/actions/${actionId}/history`,
+            permissions: [PERMISSIONS.ADMIN_ACTION_READ]
+        },
+        ADMIN_ACTIONS_COMPARE: {
+            route: (actionId: number) => `/admin/actions/${actionId}/compare`,
+            permissions: [PERMISSIONS.ADMIN_ACTION_READ]
+        },
+        // One row per trigger of the action, with the outcome tree (blocks hidden for a blinded caller).
+        ADMIN_ACTIONS_TRIGGER_LOGS: {
+            route: (actionId: number) => `/admin/actions/${actionId}/trigger-logs`,
             permissions: [PERMISSIONS.ADMIN_ACTION_READ]
         },
 
@@ -688,6 +724,20 @@ export const API_CONFIG = {
         ADMIN_SCHEDULED_JOBS_TRANSACTIONS: {
             route: (jobId: number) => `/admin/scheduled-jobs/${jobId}/transactions`,
             permissions: [PERMISSIONS.ADMIN_SCHEDULED_JOB_READ]
+        },
+        // A job whose delivery is unknown (C18): `sent` closes it, `resend` queues a new attempt (409 `job_redacted` if its content is gone).
+        ADMIN_SCHEDULED_JOBS_RESOLVE_DELIVERY: {
+            route: (jobId: number) => `/admin/scheduled-jobs/${jobId}/resolve-delivery`,
+            permissions: [PERMISSIONS.ADMIN_SCHEDULED_JOB_MANAGE]
+        },
+        // Needs attention (C13): open and resolved items; resolving needs the manage right.
+        ADMIN_ATTENTION_LIST: {
+            route: '/admin/attention',
+            permissions: [PERMISSIONS.ADMIN_SCHEDULED_JOB_READ]
+        },
+        ADMIN_ATTENTION_RESOLVE: {
+            route: (itemId: number) => `/admin/attention/${itemId}/resolve`,
+            permissions: [PERMISSIONS.ADMIN_SCHEDULED_JOB_MANAGE]
         },
         ADMIN_SCHEDULED_JOBS_RUNNER_STATUS: {
             route: '/admin/scheduled-jobs/runner/status',
@@ -922,10 +972,6 @@ export const API_CONFIG = {
             route: (tableName: string) => `/admin/data/tables/${tableName}/columns`,
             permissions: [PERMISSIONS.ADMIN_DATA_READ]
         },
-        ADMIN_DATA_TABLE_COLUMN_NAMES_GET: {
-            route: (tableName: string) => `/admin/data/tables/${tableName}/column-names`,
-            permissions: [PERMISSIONS.ADMIN_DATA_READ]
-        },
         ADMIN_DATA_TABLE_COLUMNS_DELETE: {
             route: (tableName: string) => `/admin/data/tables/${tableName}/columns`,
             permissions: [PERMISSIONS.ADMIN_DATA_DELETE_COLUMNS]
@@ -945,6 +991,30 @@ export const API_CONFIG = {
         ADMIN_DATA_TABLE_DELETE: {
             route: (tableName: string) => `/admin/data/tables/${tableName}`,
             permissions: [PERMISSIONS.ADMIN_DATA_DELETE]
+        },
+        // Mark-deleted restore of a table and of one column (C3); 409 `name_taken` when a live namesake exists.
+        ADMIN_DATA_TABLE_RESTORE: {
+            route: (tableId: number) => `/admin/data/tables/${tableId}/restore`,
+            permissions: [PERMISSIONS.ADMIN_DATA_DELETE]
+        },
+        ADMIN_DATA_TABLE_COLUMN_RESTORE: {
+            route: (tableId: number, columnId: number) => `/admin/data/tables/${tableId}/columns/${columnId}/restore`,
+            permissions: [PERMISSIONS.ADMIN_DATA_DELETE_COLUMNS]
+        },
+        // Erase the content of a table (C4): typed table name in `confirm_name`; the table row stays, marked deleted.
+        ADMIN_DATA_TABLE_ERASE: {
+            route: (tableId: number) => `/admin/data/tables/${tableId}/erase`,
+            permissions: [PERMISSIONS.ADMIN_DATA_DELETE]
+        },
+        // Exclude / include one record from analysis (C12). The route right is `admin.data.read`; the server
+        // also needs the update grant on the table and answers 403 without it.
+        ADMIN_DATA_RECORD_EXCLUDE: {
+            route: (tableId: number, recordId: number) => `/admin/data/tables/${tableId}/records/${recordId}/exclude`,
+            permissions: [PERMISSIONS.ADMIN_DATA_READ]
+        },
+        ADMIN_DATA_RECORD_INCLUDE: {
+            route: (tableId: number, recordId: number) => `/admin/data/tables/${tableId}/records/${recordId}/include`,
+            permissions: [PERMISSIONS.ADMIN_DATA_READ]
         },
         ADMIN_DATA_TABLE_EXPORT: {
             route: (tableName: string) => `/admin/data/tables/${tableName}/export`,
@@ -977,6 +1047,11 @@ export const API_CONFIG = {
         FORMS_DELETE: {
             route: '/forms/delete',
             permissions: []
+        },
+        // The participants the signed-in person manages (C6): the on-behalf picker. Permission `form.on_behalf`.
+        USERS_MANAGED: {
+            route: strip(SHARED_ENDPOINTS.USERS.MANAGED),
+            permissions: [PERMISSIONS.FORM_ON_BEHALF]
         },
         // Read-only; the backend checks owner / data-table READ per record (core 0.1.43).
         FORMS_FILE: {
@@ -1112,11 +1187,6 @@ export const API_CONFIG = {
             permissions: [PERMISSIONS.ADMIN_PAGE_UPDATE]
         },
 
-        // Admin data access management endpoints
-        ADMIN_DATA_ACCESS_ROLES_LIST: {
-            route: '/admin/data-access/roles',
-            permissions: [PERMISSIONS.ADMIN_ROLE_READ]
-        },
         ADMIN_DATA_ACCESS_ROLE_EFFECTIVE_PERMISSIONS: {
             route: (roleId: number) => `/admin/data-access/roles/${roleId}/effective-permissions`,
             permissions: [PERMISSIONS.ADMIN_ROLE_READ]
@@ -1239,10 +1309,6 @@ export const API_CONFIG = {
             route: '/admin/plugins/operations',
             permissions: [PERMISSIONS.ADMIN_PLUGINS_MANAGE]
         },
-        ADMIN_PLUGIN_OPERATION_DETAIL: {
-            route: (operationId: number) => `/admin/plugins/operations/${operationId}`,
-            permissions: [PERMISSIONS.ADMIN_PLUGINS_MANAGE]
-        },
         ADMIN_PLUGIN_OPERATION_ROLLBACK: {
             route: (operationId: number) => `/admin/plugins/operations/${operationId}/rollback`,
             permissions: [PERMISSIONS.ADMIN_PLUGINS_EXECUTE]
@@ -1252,11 +1318,6 @@ export const API_CONFIG = {
             permissions: [PERMISSIONS.ADMIN_PLUGINS_EXECUTE]
         },
 
-        // Admin plugin feature flags
-        ADMIN_PLUGIN_FEATURE_FLAGS_LIST: {
-            route: (pluginId: string) => `/admin/plugins/${pluginId}/feature-flags`,
-            permissions: [PERMISSIONS.ADMIN_PLUGINS_MANAGE]
-        },
         ADMIN_PLUGIN_FEATURE_FLAGS_SET: {
             route: (pluginId: string) => `/admin/plugins/${pluginId}/feature-flags`,
             permissions: [PERMISSIONS.ADMIN_PLUGINS_EXECUTE]

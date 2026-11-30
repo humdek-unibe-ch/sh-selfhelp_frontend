@@ -299,5 +299,20 @@ export const REACT_QUERY_CONFIG = {
         ADMIN_PLUGIN_RESOURCE_TYPES: ['admin-plugin-resource-types'],
         USER_DATA: ['user-data'],
         ADMIN_DATA_QUERY_PREVIEW: ['admin', 'data', 'query-preview'],
+
+        // ── Actions, history, timeline, attention (December 2026) ─────────
+        // Roots only. The key factories of `useActions`, `useRevisionHistory`,
+        // `useUserTimeline` and `useAttention` extend these, so a writer in
+        // another file (a job decision, a restore, a record exclusion) invalidates
+        // exactly the root its readers subscribe to.
+        ACTIONS_ALL: ['actions'],
+        // Revision history of one item (group, role, asset, page access, membership, action).
+        REVISION_HISTORY_ALL: ['revision-history'],
+        // The participant timeline; every write that adds an event refreshes it.
+        USER_TIMELINE_ALL: ['user-timeline'],
+        // The Needs attention list and its open count; the `attention` change tag refreshes it live.
+        ATTENTION_ALL: ['attention'],
+        // The participants the signed-in person manages (the on-behalf picker).
+        MANAGED_USERS_ALL: ['managed-users'],
     },
 } as const;

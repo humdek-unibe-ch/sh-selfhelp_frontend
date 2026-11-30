@@ -20,7 +20,6 @@ const pathOf = (endpoint: Endpoint): string => (typeof endpoint.route === 'funct
 
 const C1_ROUTES: Array<[label: string, endpoint: Endpoint, path: string, permission: string]> = [
     ['GET /admin/languages', E.ADMIN_LANGUAGES_GET_ALL, '/admin/languages', 'admin.language.read'],
-    ['GET /admin/languages/{id}', E.ADMIN_LANGUAGES_GET_ONE, '/admin/languages/7', 'admin.language.read'],
     ['POST /admin/languages', E.ADMIN_LANGUAGES_CREATE, '/admin/languages', 'admin.language.update'],
     ['PUT /admin/languages/{id}', E.ADMIN_LANGUAGES_UPDATE, '/admin/languages/7', 'admin.language.update'],
     ['DELETE /admin/languages/{id}', E.ADMIN_LANGUAGES_DELETE, '/admin/languages/7', 'admin.language.update'],
@@ -30,7 +29,6 @@ const C1_ROUTES: Array<[label: string, endpoint: Endpoint, path: string, permiss
     ['GET /admin/sections/unused', E.ADMIN_SECTIONS_UNUSED_GET, '/admin/sections/unused', 'admin.section.read'],
     ['DELETE /admin/sections/unused', E.ADMIN_SECTIONS_UNUSED_DELETE_ALL, '/admin/sections/unused', 'admin.section.delete'],
     ['DELETE /admin/sections/unused/{section_id}', E.ADMIN_SECTIONS_UNUSED_DELETE, '/admin/sections/unused/7', 'admin.section.delete'],
-    ['GET /admin/data-access/roles', E.ADMIN_DATA_ACCESS_ROLES_LIST, '/admin/data-access/roles', 'admin.role.read'],
     [
         'GET /admin/data-access/roles/{roleId}/effective-permissions',
         E.ADMIN_DATA_ACCESS_ROLE_EFFECTIVE_PERMISSIONS,
