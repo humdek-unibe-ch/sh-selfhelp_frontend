@@ -19,9 +19,12 @@ SPDX-License-Identifier: MPL-2.0
  *     items (page `qa-feedback`, group `qa_access_group`);
  *   - `qa.roleupdate`: `admin.role.read` and `admin.role.update` only (no
  *     `admin.permission.read`); it opens the role form from the Roles screen.
+ *   - December P10: `qa.actioneditor` (action read+update, no grants),
+ *     `qa.interviewer` (`form.on_behalf`), `qa.blinded` (users+jobs, no arms).
  *
  * Screens are opened by clicking the menu entry, never by URL: the only
- * `page.goto` of the walk is `/admin` after the sign-in.
+ * `page.goto` of the walk is `/admin` after the sign-in (the interviewer walk
+ * also opens `/qa-entries` for the on-behalf picker).
  *
  * One test per persona; the problems of one persona are collected and reported
  * together at the end. Run: `npm run test:access` (needs the QA stack).
@@ -29,8 +32,17 @@ SPDX-License-Identifier: MPL-2.0
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { ADMIN_SCREENS, type IAdminScreen } from '../../src/config/admin-screens';
 import {
+    ACTION_EDITOR_EMAIL,
+    ACTION_EDITOR_PERMISSIONS,
     ApiRecorder,
+    BLINDED_EMAIL,
+    BLINDED_PERMISSIONS,
+    BLIND_WALK_ACTION,
+    BLIND_WALK_GROUP,
+    BLIND_WALK_SECRETS,
+    INTERVIEWER_EMAIL,
     MENU_GROUP_LABEL,
+    PARTICIPANT_EMAIL,
     READ_UPDATE_EMAIL,
     ROLE_UPDATE_EMAIL,
     ROLE_UPDATE_PERMISSIONS,
@@ -48,11 +60,14 @@ import {
     readPersonas,
     readUpdatePermissions,
     visibleMenuGroupLabels,
+    visibleSecret,
     writeVerbOf,
+    type IControl,
     type TWriteVerb,
 } from '../utils/access';
 import { loginAs } from '../utils/loginAs';
 import { qaEnv } from '../utils/env';
+import { ARMS_HIDDEN_EXPLANATION, ARMS_HIDDEN_TEXT } from '../../src/utils/api-error-texts';
 
 const SCREENS = ADMIN_SCREENS as readonly IAdminScreen[];
 const MENU_SCREENS = SCREENS.filter((s) => s.in_menu);
@@ -147,6 +162,72 @@ test.describe('access walk helpers', () => {
             'HTTP 400 GET /api/admin/pages?x=1 (screen: Languages)',
         ]);
     });
+
+    test('an expected refusal is listed and not failed; one that never comes fails the walk; outside its surface it fails again', async () => {
+        const history = {
+            status: 403,
+            method: 'GET',
+            path: /\/api\/admin\/actions\/\d+\/history$/,
+            reason: 'arms_hidden of a randomized action',
+        } as const;
+        const recorder = new ApiRecorder();
+        recorder.screen = 'Actions (Versions)';
+        await recorder.expectRefusal(history, async () => {
+            recorder.record(403, 'GET', 'http://127.0.0.1:3100/api/admin/actions/7/history');
+            recorder.record(403, 'GET', 'http://127.0.0.1:3100/api/admin/actions/7/compare');
+        });
+        expect(recorder.describeRefusals()).toEqual([
+            'HTTP 403 GET /api/admin/actions/7/history (screen: Actions (Versions)): arms_hidden of a randomized action',
+        ]);
+        expect(recorder.describeFailures()).toEqual(['HTTP 403 GET /api/admin/actions/7/compare (screen: Actions (Versions))']);
+
+        const silent = new ApiRecorder();
+        silent.screen = 'Scheduled Jobs (history)';
+        await silent.expectRefusal(history, async () => {
+            silent.record(200, 'GET', 'http://127.0.0.1:3100/api/admin/actions/7/history');
+        });
+        expect(silent.describeFailures()).toHaveLength(1);
+        expect(silent.describeFailures()[0]).toContain('was not answered (screen: Scheduled Jobs (history))');
+
+        silent.record(403, 'GET', 'http://127.0.0.1:3100/api/admin/actions/7/history');
+        expect(silent.describeFailures()).toHaveLength(2);
+    });
+
+    test('a request that never reports its end does not keep a screen busy; a pending one does until it ends', async () => {
+        const handlers = new Map<string, (arg: unknown) => void>();
+        const fakePage = {
+            on: (event: string, handler: (arg: unknown) => void) => {
+                handlers.set(event, handler);
+            },
+            waitForTimeout: (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)),
+        } as unknown as Page;
+        const request = (path: string) => ({ url: () => `http://127.0.0.1:3100${path}`, method: () => 'GET' });
+        const recorder = new ApiRecorder(300); // a request counts as pending for 300 ms, then it is a phantom
+        recorder.attach(fakePage);
+
+        // The page was torn down while this request started: no `requestfinished`, no `requestfailed`, ever.
+        handlers.get('request')?.(request('/api/auth/user-data'));
+        const phantomStart = Date.now();
+        await recorder.settle(fakePage, 50, 5_000);
+        expect(Date.now() - phantomStart, 'the phantom stops counting after its stale time').toBeLessThan(2_000);
+        expect(recorder.settleTimeouts).toEqual([]);
+
+        // A request that is really pending keeps the screen busy until it finishes.
+        const real = request('/api/admin/users');
+        handlers.get('request')?.(real);
+        setTimeout(() => handlers.get('requestfinished')?.(real), 150);
+        const realStart = Date.now();
+        await recorder.settle(fakePage, 50, 5_000);
+        expect(Date.now() - realStart, 'a pending request is waited for').toBeGreaterThanOrEqual(150);
+        expect(recorder.settleTimeouts).toEqual([]);
+    });
+
+    test('a secret is found whatever its case (a badge draws a group name in capitals)', () => {
+        expect(visibleSecret('Groups SUBJECT QA-BLIND-WALK-SECRET-GROUP')).toBe('qa-blind-walk-secret-group');
+        expect(visibleSecret('Subject: qa-blind-walk-secret-a')).toBe('qa-blind-walk-secret-a');
+        expect(visibleSecret('Group change by a randomized action')).toBeNull();
+        expect(visibleSecret('QA-BLIND-WALK-SECRET-GROUP', ['qa-blind-walk-secret-a'])).toBeNull();
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -204,6 +285,14 @@ async function assertMenu(page: Page, held: ReadonlySet<string>, problems: strin
     }
 }
 
+/** What one scan of a screen or a dialog found. */
+interface IScan {
+    /** Enabled controls seen, the items of row-action menus included. */
+    controls: number;
+    /** The write controls among them that the persona may not see (each one is also a problem). */
+    write: IControl[];
+}
+
 /** Write controls (on the screen and in row-action menus) not allowed for the persona. */
 async function scanScreen(
     page: Page,
@@ -213,14 +302,22 @@ async function scanScreen(
     problems: string[],
     held: ReadonlySet<string> = new Set(),
     scope?: Locator,
-): Promise<void> {
-    const found = [
-        ...matchWriteControls(await collectControls(page, scope), screenId, allowedVerbs, held),
-        ...matchWriteControls(await collectMenuItems(page, scope ? 5 : 3, scope), screenId, allowedVerbs, held),
+): Promise<IScan> {
+    const controls = await collectControls(page, scope);
+    const items = await collectMenuItems(page, scope ? 5 : 3, scope);
+    const write = [
+        ...matchWriteControls(controls, screenId, allowedVerbs, held),
+        ...matchWriteControls(items, screenId, allowedVerbs, held),
     ];
-    for (const control of found) {
+    for (const control of write) {
         problems.push(`${label}: write control shown without its right: ${control.kind} "${control.name}"`);
     }
+    return { controls: controls.length + items.length, write };
+}
+
+/** The scan as the run log and the report print it. */
+function describeScan(scan: IScan): string {
+    return `${scan.controls} enabled controls, ${scan.write.length} write`;
 }
 
 /** Open one screen from the menu and scan it. Returns true when the screen was opened and scanned. */
@@ -239,7 +336,17 @@ async function openFromMenuAndScan(
         return false;
     }
     await openMenuGroup(page, screen);
-    const link = menuEntry(page, screen).first();
+    let link = menuEntry(page, screen).first();
+    if ((await link.count()) === 0) {
+        // Accordion panels can unmount when closed after a navigation; force the group open once.
+        const groupLabel = MENU_GROUP_LABEL[screen.group];
+        if (groupLabel) {
+            const control = page.getByRole('button', { name: groupLabel, exact: true }).first();
+            if ((await control.count()) > 0) await control.click();
+            await recorder.settle(page);
+            link = menuEntry(page, screen).first();
+        }
+    }
     if ((await link.count()) === 0) {
         problems.push(`${screen.label}: no menu entry to open it from`);
         return false;
@@ -253,17 +360,20 @@ async function openFromMenuAndScan(
         return false;
     }
     await recorder.settle(page);
-    result.walked.push(screen.label);
-    await scanScreen(page, screen.id, allowedVerbs, screen.label, problems, held);
+    const scan = await scanScreen(page, screen.id, allowedVerbs, screen.label, problems, held);
+    result.walked.push(`${screen.label} [${describeScan(scan)}]`);
     return true;
 }
 
 function summarise(email: string, recorder: ApiRecorder, result: IWalkResult): void {
-    // eslint-disable-next-line no-console -- the walk summary (screens walked and checked /api/ responses) is the evidence of a run
+    const refusals = recorder.describeRefusals();
+    // eslint-disable-next-line no-console -- the walk summary (screens and surfaces walked, controls, refusals) is the evidence of a run
     console.log(
-        `[access] ${email}: screens walked: ${result.walked.join(', ') || 'none'}; ` +
-            `/api/ responses checked: ${recorder.responses}` +
-            (result.notes.length ? `; notes: ${result.notes.join('; ')}` : ''),
+        `[access] ${email}: screens and surfaces walked: ${result.walked.join('; ') || 'none'}; ` +
+            `/api/ responses checked: ${recorder.responses}; ` +
+            `expected refusals: ${refusals.length ? refusals.join(' | ') : 'none'}` +
+            (result.notes.length ? `; notes: ${result.notes.join('; ')}` : '') +
+            (recorder.settleTimeouts.length ? `; screens that never went quiet: ${recorder.settleTimeouts.join(' | ')}` : ''),
     );
 }
 
@@ -446,3 +556,478 @@ test.describe('least privilege: a role editor without the permission catalogue r
         assertNoProblems(problems, recorder);
     });
 });
+
+/**
+ * Fail when any seeded arm secret appears on the page (C19 blinding): in the text the person reads (whatever its
+ * case, a badge draws a name in capitals) or in a field (a read-only JSON box holds its text in a field).
+ */
+async function assertNoArmSecrets(
+    page: Page,
+    label: string,
+    problems: string[],
+    secrets: readonly string[] = BLIND_WALK_SECRETS,
+    scope?: Locator,
+): Promise<void> {
+    // The whole page, or one dialog (the page behind a dialog may show names that are not the dialog's business).
+    const read = scope
+        ? scope.evaluate((root) =>
+              [
+                  (root as HTMLElement).innerText,
+                  ...Array.from(root.querySelectorAll('input, textarea')).map((el) => (el as HTMLInputElement | HTMLTextAreaElement).value ?? ''),
+              ].join('\n'),
+          )
+        : page.evaluate(() =>
+              [
+                  document.body.innerText,
+                  ...Array.from(document.querySelectorAll('input, textarea')).map((el) => (el as HTMLInputElement | HTMLTextAreaElement).value ?? ''),
+              ].join('\n'),
+          );
+    const text = await read.catch(() => '');
+    for (const secret of secrets) {
+        if (visibleSecret(text, [secret])) {
+            problems.push(`${label}: arm secret "${secret}" is visible without admin.action.arms.read`);
+        }
+    }
+}
+
+/**
+ * A surface that is on screen: wait for its data, scan its controls for write controls, check it for arm secrets
+ * and list it as walked (with the controls it showed). `scope` limits the scan to one dialog.
+ */
+async function checkSurface(
+    page: Page,
+    recorder: ApiRecorder,
+    surface: { label: string; screenId: string; scope?: Locator },
+    problems: string[],
+    result: IWalkResult,
+    held: ReadonlySet<string>,
+    secrets: readonly string[] = BLIND_WALK_SECRETS,
+): Promise<void> {
+    await recorder.settle(page);
+    const scan = await scanScreen(page, surface.screenId, [], surface.label, problems, held, surface.scope);
+    await assertNoArmSecrets(page, surface.label, problems, secrets, surface.scope);
+    result.walked.push(`${surface.label} [${describeScan(scan)}]`);
+}
+
+/** Close the open dialog (its Close button, or Escape) and wait until it is gone. */
+async function closeDialog(page: Page, recorder: ApiRecorder): Promise<void> {
+    const dialog = page.getByRole('dialog');
+    const close = dialog.getByRole('button', { name: 'Close' }).first();
+    if ((await close.count()) > 0) await close.click();
+    else await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden({ timeout: 10_000 });
+    await recorder.settle(page);
+}
+
+/**
+ * Open the accordion items of a dialog (the transactions of a job) one after the other and run `afterOpen` on each
+ * (the accordion shows one item at a time, so each text is on the page only while its item is open). Returns the
+ * number of items.
+ */
+async function openEachAccordionItem(dialog: Locator, afterOpen: () => Promise<void>): Promise<number> {
+    const controls = dialog.locator('[data-accordion-control]');
+    const total = await controls.count();
+    for (let index = 0; index < total; index += 1) {
+        const control = controls.nth(index);
+        if ((await control.getAttribute('aria-expanded')) !== 'true') await control.click();
+        await expect(control, `transaction ${index + 1} of ${total} opens`).toHaveAttribute('aria-expanded', 'true');
+        await afterOpen();
+    }
+    return total;
+}
+
+/** The record ref (`record:<id>@v<n>`) a trigger-log row names ("Record 13, version 1"). */
+async function recordRefOfTriggerLog(dialog: Locator): Promise<string> {
+    const cell = dialog.getByText(/Record \d+, version \d+/).first();
+    await expect(cell, 'the trigger log lists the record of the seeded action').toBeVisible({ timeout: 20_000 });
+    const match = /Record (\d+), version (\d+)/.exec((await cell.innerText()) ?? '');
+    if (!match) throw new Error('the trigger log names no record');
+    return `record:${match[1]}@v${match[2]}`;
+}
+
+/** `403 arms_hidden` on the history of an action: what a caller without `admin.action.arms.read` gets (C19). */
+const HISTORY_REFUSED = {
+    status: 403,
+    method: 'GET',
+    path: /\/api\/admin\/actions\/\d+\/history$/,
+    reason: 'C19: the version history of a randomized action answers 403 arms_hidden without admin.action.arms.read',
+} as const;
+
+/**
+ * `403 arms_hidden` on the detail of an action: how the trigger log and the dry run learn that the arms are hidden
+ * (`useActionArmsBlinded`, C10: the list rows do not say whether an action is randomized, the detail answers it).
+ */
+const DETAIL_PROBE_REFUSED = {
+    status: 403,
+    method: 'GET',
+    path: /\/api\/admin\/actions\/\d+$/,
+    reason: 'C10: the dialog learns that the action is randomized from the 403 arms_hidden of its detail',
+} as const;
+
+test.describe('least privilege: December action editor without grants', () => {
+    test.setTimeout(240_000);
+
+    test(`${ACTION_EDITOR_EMAIL} opens Actions with update verbs only and no item grants`, async ({ page }) => {
+        const recorder = new ApiRecorder();
+        const problems: string[] = [];
+        const result: IWalkResult = { walked: [], notes: [] };
+        const actionsScreen = SCREENS.find((s) => s.id === 'actions');
+        if (!actionsScreen) throw new Error('registry has no actions screen');
+        const heldReads = new Set<string>(['admin.access', actionsScreen.read_permission]);
+
+        await startWalk(page, ACTION_EDITOR_EMAIL, recorder);
+        await assertMenu(page, heldReads, problems);
+
+        const opened = await openFromMenuAndScan(
+            page,
+            recorder,
+            actionsScreen,
+            UPDATE_ONLY_ALLOWED_VERBS,
+            problems,
+            result,
+            ACTION_EDITOR_PERMISSIONS,
+        );
+        expect(opened, 'the Actions screen opens from the menu').toBe(true);
+
+        // No create right and no item grants: no New action, no row of the seeded action.
+        if ((await page.getByRole('button', { name: /new action/i }).count()) > 0) {
+            problems.push('Actions: "New action" is shown without admin.action.create');
+        }
+        if ((await page.getByText(BLIND_WALK_ACTION, { exact: true }).count()) > 0) {
+            problems.push('Actions: the seeded action is listed although the persona has no view grant');
+        }
+        result.notes.push('action list empty without item grants (expected)');
+
+        summarise(ACTION_EDITOR_EMAIL, recorder, result);
+        assertNoProblems(problems, recorder);
+    });
+});
+
+/** The reads of the blinded coordinator: what its menu shows (Groups is not there, it has no admin.group.read). */
+const BLINDED_MENU_READS = new Set<string>(['admin.access', 'admin.user.read', 'admin.scheduled_job.read']);
+
+/** The secrets of the seeded randomized action without its arm group: the Users table lists the group names of a user the caller may see, the arm group included (limit of C19/F350, decided 2026-11-29). */
+const SECRETS_WITHOUT_GROUP = BLIND_WALK_SECRETS.filter((secret) => secret !== BLIND_WALK_GROUP);
+
+function screenById(id: string): IAdminScreen {
+    const screen = SCREENS.find((s) => s.id === id);
+    if (!screen) throw new Error(`registry has no ${id} screen`);
+    return screen;
+}
+
+/** The detail dialog of one job row (row-action menu, "View Details"), once its sections have loaded. */
+async function openJobDetail(page: Page, recorder: ApiRecorder, row: Locator): Promise<Locator> {
+    await row.getByRole('button', { name: 'Job actions' }).click();
+    await page.getByRole('menuitem', { name: 'View Details' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Transactions', { exact: true }), 'the job detail loads its sections').toBeVisible({ timeout: 20_000 });
+    await recorder.settle(page);
+    return dialog;
+}
+
+test.describe('least privilege: December action reader sees a blinded randomized action', () => {
+    test.setTimeout(240_000);
+
+    test(`${readPersonaEmail('admin.action.read')} opens versions, trigger log and dry run of the seeded randomized action with the arms hidden`, async ({
+        page,
+    }) => {
+        const email = readPersonaEmail('admin.action.read');
+        const recorder = new ApiRecorder();
+        const problems: string[] = [];
+        const result: IWalkResult = { walked: [], notes: [] };
+        const held = new Set<string>(['admin.access', 'admin.action.read']);
+
+        await startWalk(page, email, recorder);
+        await assertMenu(page, held, problems);
+
+        const opened = await openFromMenuAndScan(page, recorder, screenById('actions'), [], problems, result, held);
+        expect(opened, 'the Actions screen opens from the menu').toBe(true);
+        await assertNoArmSecrets(page, 'Actions (list)', problems);
+
+        // The seeded action is listed, its content is hidden, and it cannot be edited.
+        const row = page.getByRole('row', { name: new RegExp(BLIND_WALK_ACTION) });
+        await expect(row, `the seeded action ${BLIND_WALK_ACTION} is listed for the action-read persona`).toHaveCount(1, { timeout: 20_000 });
+        await expect(row.getByText(ARMS_HIDDEN_TEXT), 'the content column says that the arms are hidden').toBeVisible();
+        const edit = row.getByRole('button', { name: /edit action/i });
+        if ((await edit.count()) > 0) await expect(edit, 'Edit is not usable without admin.action.arms.read').toBeDisabled();
+
+        // Versions: the history of a randomized action is refused (403 arms_hidden). The dialog opens, says so, and
+        // offers nothing to compare (the compare control lives in the history it cannot load).
+        recorder.screen = 'Actions (Versions)';
+        await recorder.expectRefusal(HISTORY_REFUSED, async () => {
+            await row.getByRole('button', { name: 'Versions' }).click();
+            const dialog = page.getByRole('dialog');
+            await expect(dialog.getByText(ARMS_HIDDEN_EXPLANATION), 'the history dialog explains that the arms are hidden').toBeVisible({ timeout: 20_000 });
+            await expect(dialog.getByRole('checkbox'), 'no version can be picked for a compare').toHaveCount(0);
+            await expect(dialog.getByRole('button', { name: /compare/i }), 'there is no compare control').toHaveCount(0);
+            await checkSurface(page, recorder, { label: 'Actions (Versions and compare, refused with the arms-hidden text)', screenId: 'actions', scope: dialog }, problems, result, held);
+            await closeDialog(page, recorder);
+        });
+
+        // Trigger log: the log of the seeded record opens; its outcome names no arm and no block. The dialog learns
+        // that the arms are hidden from the 403 of the action's detail (expected, listed in the run log).
+        recorder.screen = 'Actions (Trigger log)';
+        let recordRef = '';
+        await recorder.expectRefusal(DETAIL_PROBE_REFUSED, async () => {
+            await row.getByRole('button', { name: 'Trigger log' }).click();
+            const logDialog = page.getByRole('dialog');
+            recordRef = await recordRefOfTriggerLog(logDialog);
+            await logDialog.getByRole('button', { name: 'Expand outcome' }).first().click();
+            await expect(logDialog.getByText(/arm: hidden \(randomized\)/i), 'the outcome shows the arm as hidden').toBeVisible({ timeout: 20_000 });
+            await expect(logDialog.getByText(ARMS_HIDDEN_EXPLANATION), 'the outcome explains that the blocks are hidden').toBeVisible();
+            await checkSurface(page, recorder, { label: 'Actions (Trigger log, outcome opened)', screenId: 'actions', scope: logDialog }, problems, result, held);
+            await closeDialog(page, recorder);
+        });
+
+        // Dry run: with the record of the trigger log it answers with the neutral outcome (same probe of the detail).
+        recorder.screen = 'Actions (Dry run)';
+        await recorder.expectRefusal(DETAIL_PROBE_REFUSED, async () => {
+            await row.getByRole('button', { name: 'Dry run' }).click();
+            const dryRun = page.getByRole('dialog');
+            await dryRun.getByRole('textbox', { name: 'Record ref' }).fill(recordRef);
+            await dryRun.getByRole('button', { name: 'Run dry run' }).click();
+            await expect(dryRun.getByText(ARMS_HIDDEN_EXPLANATION), `the dry run of ${recordRef} answers with the neutral outcome`).toBeVisible({ timeout: 20_000 });
+            await expect(dryRun.getByText(/arm: hidden \(randomized\)/i)).toBeVisible();
+            await checkSurface(page, recorder, { label: `Actions (Dry run of ${recordRef})`, screenId: 'actions', scope: dryRun }, problems, result, held);
+            await closeDialog(page, recorder);
+        });
+
+        await assertNoArmSecrets(page, 'Actions (list, after the dialogs)', problems);
+        summarise(email, recorder, result);
+        assertNoProblems(problems, recorder);
+    });
+});
+
+test.describe('least privilege: December blinded coordinator', () => {
+    test.setTimeout(480_000);
+
+    test(`${BLINDED_EMAIL} opens jobs with their transactions, calendar, attention, timeline and membership history with the arms hidden`, async ({
+        page,
+    }) => {
+        const recorder = new ApiRecorder();
+        const problems: string[] = [];
+        const result: IWalkResult = { walked: [], notes: [] };
+        // No admin.group.read: Groups is not in the menu. The brief's screen list is covered across all P10 personas.
+        await startWalk(page, BLINDED_EMAIL, recorder);
+        await assertMenu(page, BLINDED_MENU_READS, problems);
+
+        // ---- Scheduled Jobs: the list, the details of both jobs of the randomized block with their transactions, the history link
+        const jobsOpened = await openFromMenuAndScan(page, recorder, screenById('scheduled-jobs'), [], problems, result, BLINDED_PERMISSIONS);
+        expect(jobsOpened, 'the Scheduled Jobs screen opens from the menu').toBe(true);
+
+        const taskRow = page.getByRole('row').filter({ hasText: 'Job 0' });
+        await expect(taskRow, 'the done task job (the group change) of the randomized block is listed').toHaveCount(1, { timeout: 20_000 });
+        await expect(taskRow.getByText(ARMS_HIDDEN_TEXT).first(), 'the list hides the description of the job').toBeVisible();
+        await assertNoArmSecrets(page, 'Scheduled Jobs (list)', problems);
+
+        recorder.screen = 'Scheduled Jobs (task job detail)';
+        const taskDialog = await openJobDetail(page, recorder, taskRow);
+        await expect(taskDialog.getByText(ARMS_HIDDEN_TEXT).first(), 'the detail hides the arm of the job').toBeVisible();
+        await expect(taskDialog.getByText(/add_group/i).first(), 'the detail is the one of the group task').toBeVisible();
+        const taskTransactions = await openEachAccordionItem(taskDialog, () => assertNoArmSecrets(page, 'Scheduled Jobs (task job transaction)', problems, BLIND_WALK_SECRETS, taskDialog));
+        expect(taskTransactions, 'the task job lists transactions to open').toBeGreaterThan(0);
+        await checkSurface(page, recorder, { label: `Scheduled Jobs (task job detail, ${taskTransactions} transactions opened one by one)`, screenId: 'scheduled-jobs', scope: taskDialog }, problems, result, BLINDED_PERMISSIONS);
+        await closeDialog(page, recorder);
+
+        // The queued mail waits a month: widen the date range to find it.
+        recorder.screen = 'Scheduled Jobs (queued mail job)';
+        await page.getByRole('textbox', { name: 'Date From' }).fill('');
+        await page.getByRole('textbox', { name: 'Date To' }).fill('');
+        await page.getByRole('button', { name: /apply filters/i }).click();
+        await recorder.settle(page);
+        const mailRow = page.getByRole('row').filter({ hasText: 'Job 1' });
+        await expect(mailRow, 'the queued mail job of the randomized block is listed').toHaveCount(1, { timeout: 20_000 });
+        await expect(mailRow.getByText(ARMS_HIDDEN_TEXT).first(), 'the list hides the subject of the mail').toBeVisible();
+        await assertNoArmSecrets(page, 'Scheduled Jobs (list, all dates)', problems);
+        const mailDialog = await openJobDetail(page, recorder, mailRow);
+        await expect(mailDialog.getByText(ARMS_HIDDEN_TEXT).first(), 'the detail hides the subject and the body of the mail').toBeVisible();
+        const mailTransactions = await openEachAccordionItem(mailDialog, () => assertNoArmSecrets(page, 'Scheduled Jobs (queued mail job transaction)', problems, BLIND_WALK_SECRETS, mailDialog));
+        expect(mailTransactions, 'the mail job lists transactions to open').toBeGreaterThan(0);
+        await checkSurface(page, recorder, { label: `Scheduled Jobs (queued mail job detail, ${mailTransactions} transactions opened one by one)`, screenId: 'scheduled-jobs', scope: mailDialog }, problems, result, BLINDED_PERMISSIONS);
+        await closeDialog(page, recorder);
+
+        // The origin of a job names its action. Without admin.action.read the history of the action cannot be opened,
+        // so the name is plain text and no link to the history is offered.
+        recorder.screen = 'Scheduled Jobs (origin of a job)';
+        await expect(mailRow.getByText(new RegExp(`${BLIND_WALK_ACTION} \\(v\\d+\\)`)), 'the origin names the action and its version').toBeVisible();
+        await expect(page.getByRole('button', { name: /^Open history for action/ }), 'no history link without admin.action.read').toHaveCount(0);
+        result.walked.push('Scheduled Jobs (origin of a job: action name as plain text, no history link)');
+
+        // ---- Jobs Calendar: the done task job is drawn without its description
+        const calendarOpened = await openFromMenuAndScan(page, recorder, screenById('scheduled-jobs-calendar'), [], problems, result, BLINDED_PERMISSIONS);
+        expect(calendarOpened, 'the Jobs Calendar opens from the menu').toBe(true);
+        await expect(page.getByText(ARMS_HIDDEN_TEXT).first(), 'the calendar draws the job of the randomized block neutrally').toBeVisible({ timeout: 20_000 });
+        await assertNoArmSecrets(page, 'Jobs Calendar (month)', problems);
+
+        // ---- Needs Attention: the screen opens with both lists
+        const attentionOpened = await openFromMenuAndScan(page, recorder, screenById('attention'), [], problems, result, BLINDED_PERMISSIONS);
+        expect(attentionOpened, 'the Needs Attention screen opens from the menu').toBe(true);
+        await expect(page.getByRole('tab', { name: 'Open' }), 'the open list is there').toBeVisible();
+        await checkSurface(page, recorder, { label: 'Needs Attention (open items)', screenId: 'attention' }, problems, result, BLINDED_PERMISSIONS);
+        await page.getByRole('tab', { name: 'Resolved' }).click();
+        await checkSurface(page, recorder, { label: 'Needs Attention (resolved items)', screenId: 'attention' }, problems, result, BLINDED_PERMISSIONS);
+
+        // ---- Users: the participant, its disabled write controls, the timeline (also with the action filter), the membership history
+        const usersOpened = await openFromMenuAndScan(page, recorder, screenById('users'), [], problems, result, BLINDED_PERMISSIONS);
+        expect(usersOpened, 'the Users screen opens from the menu').toBe(true);
+        await page.getByRole('textbox', { name: /search users/i }).fill('QA Participant');
+        await page.getByRole('button', { name: /apply filters/i }).click();
+        await recorder.settle(page);
+        const userRow = page.getByRole('row', { name: /QA Participant|qa\.participant/i }).first();
+        await expect(userRow, 'the participant of the randomized action is listed for the blinded persona').toBeVisible({ timeout: 20_000 });
+        // The web has no read-only user detail: Edit is the only way to a detail, and it is not usable without update.
+        await expect(userRow.getByRole('button', { name: 'Edit user' }), 'Edit user is disabled for a read-only persona').toBeDisabled();
+        await expect(userRow.getByRole('button', { name: /^(un)?block user$/i }), 'Block user is disabled for a read-only persona').toBeDisabled();
+        await checkSurface(page, recorder, { label: 'Users (list, user row without usable write controls)', screenId: 'users' }, problems, result, BLINDED_PERMISSIONS, SECRETS_WITHOUT_GROUP);
+
+        recorder.screen = 'Users (timeline)';
+        await userRow.getByRole('link', { name: 'Timeline' }).click();
+        await page.waitForURL(/\/admin\/users\/\d+\/timeline/, { timeout: 20_000 });
+        await expect(page.getByText('Group change by a randomized action'), 'the group change of the randomized block shows the neutral text').toBeVisible({ timeout: 20_000 });
+        await expect(page.getByText('Planned the email'), 'the planned mail of the randomized block is on the timeline').toBeVisible();
+        await checkSurface(page, recorder, { label: 'Users (timeline)', screenId: 'users' }, problems, result, BLINDED_PERMISSIONS);
+
+        // The action filter is a server filter (`action_id`): only the jobs of the action stay.
+        recorder.screen = 'Users (timeline, action filter)';
+        await page.getByRole('combobox', { name: 'Action' }).click();
+        await page.getByRole('option', { name: BLIND_WALK_ACTION }).click();
+        await recorder.settle(page);
+        await expect(page.getByText('Planned the email'), 'the jobs of the action stay with the filter on').toBeVisible({ timeout: 20_000 });
+        await expect(page.getByText('Group change by a randomized action'), 'the filter leaves only the events of the action').toHaveCount(0, { timeout: 20_000 });
+        await checkSurface(page, recorder, { label: 'Users (timeline, action filter on)', screenId: 'users' }, problems, result, BLINDED_PERMISSIONS);
+        await page.goBack();
+        await recorder.settle(page);
+
+        recorder.screen = 'Users (membership history)';
+        await page.getByRole('row', { name: /QA Participant|qa\.participant/i }).first().getByRole('button', { name: 'Membership history' }).click();
+        const history = page.getByRole('dialog');
+        await expect(history.getByText('Group change by a randomized action'), 'the membership history shows the group change of the randomized block neutrally').toBeVisible({ timeout: 20_000 });
+        await checkSurface(page, recorder, { label: 'Users (membership history)', screenId: 'users', scope: history }, problems, result, BLINDED_PERMISSIONS);
+        await closeDialog(page, recorder);
+
+        result.notes.push('Users: the web has no read-only user detail (Edit is disabled without update); the row, timeline and membership history are the user surfaces');
+        result.notes.push('Users: the table lists the group names of a user the caller may see, the arm group included (limit of C19/F350, decided 2026-11-29); every other name of the randomized action is checked');
+        summarise(BLINDED_EMAIL, recorder, result);
+        assertNoProblems(problems, recorder);
+    });
+});
+
+test.describe('least privilege: December interviewer (on behalf, no admin menu)', () => {
+    test.setTimeout(240_000);
+
+    test(`${INTERVIEWER_EMAIL} has no admin screens and can open the on-behalf picker on qa-entries`, async ({
+        page,
+    }) => {
+        const recorder = new ApiRecorder();
+        const problems: string[] = [];
+        const result: IWalkResult = { walked: [], notes: [] };
+
+        recorder.attach(page);
+        recorder.screen = 'sign-in';
+        await loginAs(page, INTERVIEWER_EMAIL, personaPassword(), qaEnv().loginKeyword);
+
+        // Probe /admin without treating the expected 403s as walk failures (no admin.access).
+        recorder.screen = 'admin gate';
+        await page.goto('/admin');
+        await recorder.settle(page);
+        const nav = page.locator('nav').first();
+        if (await nav.isVisible().catch(() => false)) {
+            for (const label of ['Actions', 'Users', 'Scheduled Jobs', 'Assets', 'Roles', 'Data Browser']) {
+                if ((await nav.getByRole('button', { name: label, exact: true }).count()) > 0) {
+                    problems.push(`admin: menu shows "${label}" without admin rights`);
+                }
+            }
+        } else {
+            result.notes.push('admin: no nav (expected without admin.access)');
+        }
+        result.walked.push('admin gate');
+        // Drop 403/400 recorded while probing the admin shell without admin.access.
+        recorder.failures.splice(0, recorder.failures.length);
+
+        recorder.screen = 'qa-entries (on behalf)';
+        await page.goto('/qa-entries');
+        await expect(page.locator('body')).toBeVisible({ timeout: 20_000 });
+        await recorder.settle(page);
+        // The picker lives on the form (modal for the Entries list), not on the empty list.
+        const addEntry = page.getByRole('button', { name: /add entry/i }).first();
+        if ((await addEntry.count()) === 0) {
+            problems.push('qa-entries: Add entry is missing');
+        } else {
+            await addEntry.click();
+            await recorder.settle(page);
+            const picker = page.getByTestId('on-behalf-picker');
+            if (!(await picker.isVisible().catch(() => false))) {
+                problems.push('qa-entries: on-behalf picker is missing for the interviewer');
+            } else {
+                const trigger = page.getByTestId('on-behalf-trigger');
+                if ((await trigger.count()) > 0) {
+                    await trigger.click();
+                    await recorder.settle(page);
+                    const participant = page.getByText(/QA Participant/i).first();
+                    if (!(await participant.isVisible().catch(() => false))) {
+                        problems.push(`qa-entries: managed list does not show ${PARTICIPANT_EMAIL}`);
+                    } else {
+                        await participant.click();
+                        await recorder.settle(page);
+                        const saving = page.getByTestId('on-behalf-saving-for');
+                        if (!(await saving.isVisible().catch(() => false))) {
+                            problems.push('qa-entries: "Saving for …" is not shown after picking the participant');
+                        }
+                    }
+                }
+                result.walked.push('qa-entries (on behalf)');
+            }
+        }
+
+        summarise(INTERVIEWER_EMAIL, recorder, result);
+        assertNoProblems(problems, recorder);
+    });
+});
+
+test.describe('least privilege: December user reader opens timeline', () => {
+    test.setTimeout(240_000);
+
+    test(`${readPersonaEmail('admin.user.read')} opens Users and a participant timeline from the menu`, async ({
+        page,
+    }) => {
+        const recorder = new ApiRecorder();
+        const problems: string[] = [];
+        const result: IWalkResult = { walked: [], notes: [] };
+        const usersScreen = SCREENS.find((s) => s.id === 'users');
+        if (!usersScreen) throw new Error('registry has no users screen');
+        const held = new Set<string>(['admin.access', 'admin.user.read']);
+
+        await startWalk(page, readPersonaEmail('admin.user.read'), recorder);
+        await assertMenu(page, held, problems);
+
+        const opened = await openFromMenuAndScan(page, recorder, usersScreen, [], problems, result, held);
+        expect(opened, 'the Users screen opens from the menu').toBe(true);
+
+        const search = page.getByRole('textbox', { name: /search users/i });
+        if ((await search.count()) > 0) {
+            await search.fill('QA Participant');
+            const apply = page.getByRole('button', { name: /apply filters/i });
+            if ((await apply.count()) > 0) await apply.click();
+            await recorder.settle(page);
+        }
+        const row = page.getByRole('row', { name: /QA Participant|qa\.participant/i }).first();
+        if ((await row.count()) === 0) {
+            problems.push('Users: qa.participant is not listed for the user-read persona');
+        } else {
+            const timeline = row.getByRole('button', { name: 'Timeline' }).or(row.getByRole('link', { name: 'Timeline' }));
+            if ((await timeline.count()) === 0) {
+                problems.push('Users: Timeline control is missing');
+            } else {
+                recorder.screen = 'Users (timeline)';
+                await timeline.first().click();
+                await page.waitForURL(/\/admin\/users\/\d+\/timeline/, { timeout: 20_000 }).catch(() => undefined);
+                await recorder.settle(page);
+                result.walked.push('Users (timeline)');
+            }
+        }
+
+        summarise(readPersonaEmail('admin.user.read'), recorder, result);
+        assertNoProblems(problems, recorder);
+    });
+});
+

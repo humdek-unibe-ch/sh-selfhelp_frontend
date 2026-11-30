@@ -43,6 +43,63 @@ export const ROLE_UPDATE_PERMISSIONS: ReadonlySet<string> = new Set([
     'admin.role.update',
 ]);
 
+/** Interviewer: `form.on_behalf`; update on `qa_access_group` (December P10). */
+export const INTERVIEWER_EMAIL = 'qa.interviewer@selfhelp.test';
+
+/**
+ * Action editor without item grants: `admin.access`, `admin.action.read`,
+ * `admin.action.update` (no create, no arms).
+ */
+export const ACTION_EDITOR_EMAIL = 'qa.actioneditor@selfhelp.test';
+
+/** Permissions the action-editor persona holds (contract of `QaBaselineFixture`). */
+export const ACTION_EDITOR_PERMISSIONS: ReadonlySet<string> = new Set([
+    'admin.access',
+    'admin.action.read',
+    'admin.action.update',
+]);
+
+/**
+ * Blinded coordinator: users and jobs without `admin.action.arms.read`
+ * (December P10). Read on `qa_access_group` from the access fixture.
+ */
+export const BLINDED_EMAIL = 'qa.blinded@selfhelp.test';
+
+/** Permissions the blinded persona holds (route rights only). */
+export const BLINDED_PERMISSIONS: ReadonlySet<string> = new Set([
+    'admin.access',
+    'admin.user.read',
+    'admin.scheduled_job.read',
+]);
+
+/** Participant the interviewer manages (`qa_access_group`). */
+export const PARTICIPANT_EMAIL = 'qa.participant@selfhelp.test';
+
+/** Seeded randomized action the action-read persona may view (arms stay hidden). */
+export const BLIND_WALK_ACTION = 'qa_blind_walk';
+
+/**
+ * The group both blocks of the seeded randomized action add the participant to
+ * (backend `QaAccessPersonaFixture::QA_BLIND_WALK_SECRET_GROUP`). Its name is an
+ * arm secret on every job, timeline, history and trigger-log surface (C19).
+ */
+export const BLIND_WALK_GROUP = 'qa-blind-walk-secret-group';
+
+/** The mail subjects of the two blocks of the seeded randomized action (one per arm). */
+export const BLIND_WALK_SUBJECTS = ['qa-blind-walk-secret-a', 'qa-blind-walk-secret-b'] as const;
+
+/** Everything a blinded walk must never read: the subjects of both arms and the arm group. */
+export const BLIND_WALK_SECRETS = [...BLIND_WALK_SUBJECTS, BLIND_WALK_GROUP] as const;
+
+/**
+ * The first secret of `secrets` that `text` shows, or null. The comparison ignores case:
+ * `innerText` applies `text-transform`, and a badge draws a group name in capitals.
+ */
+export function visibleSecret(text: string, secrets: readonly string[] = BLIND_WALK_SECRETS): string | null {
+    const haystack = text.toLowerCase();
+    return secrets.find((secret) => haystack.includes(secret.toLowerCase())) ?? null;
+}
+
 export interface IReadPersona {
     /** The one read permission it holds besides `admin.access`, e.g. `admin.page_version.read`. */
     permission: string;
@@ -157,7 +214,15 @@ export async function openMenuGroup(page: Page, screen: IAdminScreen): Promise<v
     if (!label) return;
     const control = page.getByRole('button', { name: label, exact: true });
     if ((await control.count()) === 0) return;
-    if ((await control.first().getAttribute('aria-expanded')) === 'false') await control.first().click();
+    // Expand when closed. If aria-expanded is missing, open only when the leaf is absent.
+    const expanded = await control.first().getAttribute('aria-expanded');
+    if (expanded === 'false') {
+        await control.first().click();
+        return;
+    }
+    if (expanded !== 'true' && (await menuEntry(page, screen).count()) === 0) {
+        await control.first().click();
+    }
 }
 
 /** Menu groups that must not be there: a heading whose screens the persona may not open. */
@@ -227,6 +292,11 @@ export const WRITE_CONTROL_EXCEPTIONS: readonly IWriteControlException[] = [
         pattern: /^clear (all )?(filters?|search|selection|date|value|input)\b/,
         reason: 'resets the on-screen filter, changes no stored data',
     },
+    {
+        screen: '*',
+        pattern: /^run dry run$/,
+        reason: 'a dry run writes nothing (C5): it only shows what the planner would do',
+    },
 ];
 
 export interface IWriteControlRight {
@@ -253,8 +323,8 @@ export const WRITE_CONTROL_RIGHTS: readonly IWriteControlRight[] = [
     {
         screen: 'actions',
         pattern: /^new action/,
-        permission: 'admin.action.update',
-        reason: 'POST /admin/actions needs admin.action.update (delete needs admin.action.delete)',
+        permission: 'admin.action.create',
+        reason: 'POST /admin/actions needs admin.action.create (delete needs admin.action.delete)',
     },
     {
         screen: 'menus',
@@ -394,19 +464,56 @@ export interface IApiFailure {
     screen: string;
 }
 
+/**
+ * A refusal that is part of normal use of a surface: the server answers it on purpose, for example
+ * `403 arms_hidden` to a caller who may not see the arms of a randomized action (C19). It is registered with
+ * `ApiRecorder.expectRefusal`, listed in the run report, and it must happen.
+ */
+export interface IExpectedRefusal {
+    status: 400 | 403;
+    method: string;
+    /** Matched against the path, without the query. */
+    path: RegExp;
+    /** Why the server refuses here; goes into the run report. */
+    reason: string;
+}
+
+/** An expected refusal that the walk saw. */
+export interface IRefusal extends IApiFailure {
+    reason: string;
+}
+
 /** Streams that never finish; not counted as pending work. */
 const LONG_LIVED = ['/api/auth/events', '/api/plugins/events'];
 
 /**
+ * A request that is still "in flight" after this long is not work, it is a phantom: the page was torn down
+ * (`page.goto` after the sign-in) while it was started, and the browser never reports its end. Counting it made
+ * every `settle` of a walk wait for its full timeout (observed: `GET /api/auth/user-data`).
+ */
+const STALE_REQUEST_MS = 5_000;
+
+/**
  * Records every `/api/` response of a walk. A 400 or 403 is a failure: normal
- * use of a screen the persona may open never provokes either.
+ * use of a screen the persona may open never provokes either, except the
+ * refusals a surface is documented to answer (`expectRefusal`).
  */
 export class ApiRecorder {
     /** Name of the screen being walked; goes into every failure line. */
     screen = 'start';
     responses = 0;
     readonly failures: IApiFailure[] = [];
-    private pending = 0;
+    /** The expected refusals that happened, in order. */
+    readonly refusals: IRefusal[] = [];
+    /** The `/api/` requests in flight (by request), with their URL and start time for `settle` and its diagnostics. */
+    private readonly inFlight = new Map<unknown, { text: string; since: number }>();
+    private expected: Array<{ refusal: IExpectedRefusal; matched: number }> = [];
+    private unmet: string[] = [];
+    /** One line for each `settle` that ran into its timeout (the screen never went quiet), with what was still pending. */
+    readonly settleTimeouts: string[] = [];
+
+    /** `staleRequestMs`: how long a request counts as pending before it is taken for a phantom (a unit check lowers it). */
+    constructor(private readonly staleRequestMs: number = STALE_REQUEST_MS) {}
 
     /** Record one response (used by the page listener and by the unit check). */
     record(status: number, method: string, url: string): void {
@@ -414,7 +521,35 @@ export class ApiRecorder {
         if (!pathname.startsWith('/api/')) return;
         this.responses += 1;
         if (status === 400 || status === 403) {
-            this.failures.push({ status, method, url: `${pathname}${new URL(url, 'http://localhost').search}`, screen: this.screen });
+            const line = { status, method, url: `${pathname}${new URL(url, 'http://localhost').search}`, screen: this.screen };
+            const expectation = this.expected.find(
+                (e) => e.refusal.status === status && e.refusal.method === method && e.refusal.path.test(pathname),
+            );
+            if (expectation) {
+                expectation.matched += 1;
+                this.refusals.push({ ...line, reason: expectation.refusal.reason });
+            } else {
+                this.failures.push(line);
+            }
+        }
+    }
+
+    /**
+     * Run one surface while `refusal` is expected. The server must refuse at least once while it runs (a surface
+     * that is not there, or never asks for its data, does not pass), and a refusal of that kind is not a failure.
+     */
+    async expectRefusal(refusal: IExpectedRefusal, surface: () => Promise<void>): Promise<void> {
+        const expectation = { refusal, matched: 0 };
+        this.expected.push(expectation);
+        try {
+            await surface();
+        } finally {
+            this.expected = this.expected.filter((e) => e !== expectation);
+        }
+        if (expectation.matched === 0) {
+            this.unmet.push(
+                `expected HTTP ${refusal.status} ${refusal.method} ${refusal.path.source} was not answered (screen: ${this.screen}): ${refusal.reason}`,
+            );
         }
     }
 
@@ -424,17 +559,25 @@ export class ApiRecorder {
             return pathname.startsWith('/api/') && !LONG_LIVED.some((p) => pathname.startsWith(p));
         };
         page.on('request', (request) => {
-            if (tracked(request.url())) this.pending += 1;
+            if (tracked(request.url())) {
+                this.inFlight.set(request, { text: `${request.method()} ${new URL(request.url()).pathname}`, since: Date.now() });
+            }
         });
         page.on('requestfinished', (request) => {
-            if (tracked(request.url())) this.pending = Math.max(0, this.pending - 1);
+            this.inFlight.delete(request);
         });
         page.on('requestfailed', (request) => {
-            if (tracked(request.url())) this.pending = Math.max(0, this.pending - 1);
+            this.inFlight.delete(request);
         });
         page.on('response', (response) => {
             this.record(response.status(), response.request().method(), response.url());
         });
+    }
+
+    /** The requests that are really pending (the phantoms of a torn-down page are left out). */
+    private pendingNow(): string[] {
+        const now = Date.now();
+        return [...this.inFlight.values()].filter((r) => now - r.since < this.staleRequestMs).map((r) => r.text);
     }
 
     /** Wait until no `/api/` request has been in flight for `quietMs` (a screen has loaded its data). */
@@ -442,14 +585,20 @@ export class ApiRecorder {
         const deadline = Date.now() + timeoutMs;
         let quietSince = Date.now();
         while (Date.now() < deadline) {
-            if (this.pending > 0) quietSince = Date.now();
+            if (this.pendingNow().length > 0) quietSince = Date.now();
             else if (Date.now() - quietSince >= quietMs) return;
             await page.waitForTimeout(100);
         }
+        this.settleTimeouts.push(`${this.screen}: busy for ${timeoutMs} ms: ${this.pendingNow().join(', ') || 'requests kept restarting'}`);
     }
 
-    /** One line per failure, for the end-of-walk report. */
+    /** One line per failure (and per expected refusal that did not happen), for the end-of-walk report. */
     describeFailures(): string[] {
-        return this.failures.map((f) => `HTTP ${f.status} ${f.method} ${f.url} (screen: ${f.screen})`);
+        return [...this.failures.map((f) => `HTTP ${f.status} ${f.method} ${f.url} (screen: ${f.screen})`), ...this.unmet];
+    }
+
+    /** One line per expected refusal that happened, for the run report. */
+    describeRefusals(): string[] {
+        return this.refusals.map((r) => `HTTP ${r.status} ${r.method} ${r.url} (screen: ${r.screen}): ${r.reason}`);
     }
 }
