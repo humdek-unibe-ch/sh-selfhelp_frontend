@@ -46,6 +46,9 @@ import {
   IconMinus,
 } from '@tabler/icons-react';
 import { useScheduledJobs, useScheduledJobsStats } from '../../../../../hooks/useScheduledJobs';
+import { useActions } from '../../../../../hooks/useActions';
+import { ScheduledJobOriginCell } from './ScheduledJobOriginCell';
+import { CONTENT_REMOVED_TEXT } from '../utils/job-origin.utils';
 import { ScheduledJobsStatsTiles } from '../scheduled-jobs-stats-tiles/ScheduledJobsStatsTiles';
 import { useLookups } from '../../../../../hooks/useLookups';
 import { getScheduledJobStatuses, getScheduledJobTypes, getScheduledJobSearchDateTypes } from '../../../../../utils/lookup-filters.utils';
@@ -174,11 +177,20 @@ export function ScheduledJobsList({
     const { data: scheduledJobsData, isFetching, error, refetch } = useScheduledJobs(params);
     const { data: statsData, isLoading: isStatsLoading, isError: isStatsError } = useScheduledJobsStats();
     const { data: lookupsData } = useLookups();
+    const { data: actionsListData } = useActions({ page: 1, pageSize: 500 });
 
     // Process lookups for filters
     const statusOptions = lookupsData ? getScheduledJobStatuses(lookupsData.lookups) : [];
     const typeOptions = lookupsData ? getScheduledJobTypes(lookupsData.lookups) : [];
     const dateTypeOptions = lookupsData ? getScheduledJobSearchDateTypes(lookupsData.lookups) : [];
+    const actionOptions = useMemo(
+        () =>
+            (actionsListData?.actions ?? []).map((action) => ({
+                value: String(action.id),
+                label: action.name,
+            })),
+        [actionsListData?.actions],
+    );
 
 
 
@@ -463,6 +475,12 @@ export function ScheduledJobsList({
           enableSorting: false,
         },
         {
+          id: "origin",
+          header: "Origin",
+          cell: ({ row }) => <ScheduledJobOriginCell job={row.original} />,
+          enableSorting: false,
+        },
+        {
           accessorKey: "job_types",
           header: "Type",
           cell: ({ row }) => <Text size="sm">{row.original.job_types}</Text>,
@@ -487,33 +505,51 @@ export function ScheduledJobsList({
         {
           accessorKey: "user_email",
           header: "User Email",
-          cell: ({ row }) => (
-            <Tooltip
-              label={row.original.user_email || "-"}
-              position="top-start"
-              withArrow
-            >
-              <Text size="sm" className={classes.recipientText} truncate>
-                {row.original.user_email || "-"}
-              </Text>
-            </Tooltip>
-          ),
+          cell: ({ row }) => {
+            if (row.original.redacted_at) {
+              return (
+                <Tooltip label={new Date(row.original.redacted_at).toLocaleString()}>
+                  <Text size="sm" c="dimmed">
+                    {CONTENT_REMOVED_TEXT}
+                  </Text>
+                </Tooltip>
+              );
+            }
+            return (
+              <Tooltip
+                label={row.original.user_email || "-"}
+                position="top-start"
+                withArrow
+              >
+                <Text size="sm" className={classes.recipientText} truncate>
+                  {row.original.user_email || "-"}
+                </Text>
+              </Tooltip>
+            );
+          },
         },
         {
           accessorKey: "config.email.subject",
           header: "Email Subject",
-          cell: ({ row }) => (
-            <Tooltip
-              label={row.original.config?.email?.subject || "-"}
-              position="top-start"
-              withArrow
-              multiline
-            >
-              <Text size="sm" className={classes.titleText} truncate>
-                {row.original.config?.email?.subject || "-"}
-              </Text>
-            </Tooltip>
-          ),
+          cell: ({ row }) => {
+            const subject = row.original.config?.email?.subject ?? row.original.email_subject;
+            if (row.original.redacted_at) {
+              return (
+                <Tooltip label={new Date(row.original.redacted_at).toLocaleString()}>
+                  <Text size="sm" c="dimmed">
+                    {CONTENT_REMOVED_TEXT}
+                  </Text>
+                </Tooltip>
+              );
+            }
+            return (
+              <Tooltip label={subject || "-"} position="top-start" withArrow multiline>
+                <Text size="sm" className={classes.titleText} truncate>
+                  {subject || "-"}
+                </Text>
+              </Tooltip>
+            );
+          },
         },
         {
           accessorKey: "user_timezone",
@@ -537,10 +573,12 @@ export function ScheduledJobsList({
                 <ScheduledJobActionsMenuItems
                   jobId={row.original.id}
                   status={row.original.status}
+                  statusCode={row.original.status_code}
                   description={row.original.description}
                   onViewJob={onViewJob}
                   onExecuteJob={onExecuteJob}
                   onDeleteJob={onDeleteJob}
+                  onResolveDelivery={onViewJob}
                 />
               </Menu.Dropdown>
             </Menu>
@@ -655,6 +693,22 @@ export function ScheduledJobsList({
                     }))
                   }
                   clearable
+                  className={classes.filterSelect}
+                />
+                <Select
+                  label="Action"
+                  placeholder="All actions"
+                  searchable
+                  clearable
+                  data={actionOptions}
+                  value={filterParams.actionId ? String(filterParams.actionId) : null}
+                  onChange={(value) =>
+                    setFilterParams((prev) => ({
+                      ...prev,
+                      actionId: value ? Number(value) : undefined,
+                      page: 1,
+                    }))
+                  }
                   className={classes.filterSelect}
                 />
                 <Select
