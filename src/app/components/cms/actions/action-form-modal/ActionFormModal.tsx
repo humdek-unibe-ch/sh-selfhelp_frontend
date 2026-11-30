@@ -17,10 +17,23 @@ import dynamic from 'next/dynamic';
 import { useDataTables } from '../../../../../hooks/useData';
 import { useInterpolationVariables } from '../../../../../hooks/useInterpolationVariables';
 import { ActionConfigBuilder } from '../action-config-builder/ActionConfigBuilder';
+import { ActionTriggerFields } from '../action-triggers/ActionTriggerFields';
+import {
+    buildActionWriteTableFields,
+    isRecordTriggerCode,
+    resolveTriggerCode,
+    triggerValidationMissing,
+} from '../action-triggers/trigger-utils';
+import type { IActionTriggerConfig } from '../../../../../shared';
+import { RandomizationSummaryBlock } from '../action-randomization/RandomizationSummaryBlock';
+import { ArmLockDialog, QueuedJobsDecisionDialog } from '../decisions';
+import { useActionSaveFlow } from './useActionSaveFlow';
+import { ARMS_HIDDEN_EXPLANATION, ARMS_HIDDEN_TEXT, isApiErrorCode } from '../../../../../utils/api-error-texts';
+import { useAllGroups } from '../../../../../hooks/useGroups';
+import { sanitizeActionConfigOnLoad } from '../action-config-builder/sanitize-config';
+import { NOTIFICATION_JOB_TYPES, notificationTranslationBase, plainTextOf } from '../action-config-builder/config-keys';
 
-// Default action config used for the initial state, the dedupe ref seed, and
-// the create-mode reset (previously duplicated inline in three places).
-const DEFAULT_ACTION_CONFIG = {
+const DEFAULT_ACTION_CONFIG: IActionConfig = {
   blocks: [{
     block_name: 'Block',
     jobs: [{
@@ -39,7 +52,6 @@ const DEFAULT_ACTION_CONFIG = {
   }]
 };
 
-// Load Monaco JSON editor dynamically
 const _MonacoFieldEditor = dynamic(() => import('../../shared/monaco-field-editor/MonacoFieldEditor').then(m => m.MonacoFieldEditor), { ssr: false });
 
 interface IActionFormModalProps {
@@ -50,19 +62,31 @@ interface IActionFormModalProps {
 }
 
 export function ActionFormModal({ opened, onClose, mode, actionId }: IActionFormModalProps) {
-  const { data: details, isLoading: isDetailsLoading } = useActionDetails(actionId || 0);
+  const { data: details, isLoading: isDetailsLoading, error: detailsError, isError: isDetailsError } = useActionDetails(actionId || 0, { enabled: opened && mode === 'edit' });
   const createMutation = useCreateAction();
   const updateMutation = useUpdateAction(actionId || 0);
+  const saveFlow = useActionSaveFlow(updateMutation);
 
   const triggerLookups = useLookupsByType(ACTION_TRIGGER_TYPES);
   const triggerData = useMemo(() => triggerLookups.map(l => ({ value: String(l.id), label: l.lookupValue })), [triggerLookups]);
 
   const [name, setName] = useState('');
-  const [trigger, setTrigger] = useState<string>('finished'); // Default to "finished"
+  const [trigger, setTrigger] = useState<string>('finished');
   const [dataTableId, setDataTableId] = useState<string>('');
+  const [triggerConfig, setTriggerConfig] = useState<IActionTriggerConfig>({});
   const [configObj, setConfigObj] = useState<IActionConfig>(DEFAULT_ACTION_CONFIG);
   const [actionTranslations, setActionTranslations] = useState<{ [key: string]: { [languageId: number]: string } }>({});
   const lastBuilderJsonRef = useRef<string>(JSON.stringify(DEFAULT_ACTION_CONFIG));
+
+  // Every group, for the group pickers of the triggers and the stop rules. The create
+  // modal stays mounted on the Actions page, so the list is read while an editor is
+  // open, not on every visit. A caller without `admin.group.read` gets empty pickers:
+  // the refused read ends as a query error, not as an unhandled rejection.
+  const { data: allGroups } = useAllGroups({ enabled: opened });
+  const groupOptions = useMemo(
+    () => (allGroups?.groups ?? []).map((g) => ({ value: String(g.id), label: g.name })),
+    [allGroups]
+  );
 
   const { data: tables } = useDataTables();
   const dataTablesOptions = useMemo(
@@ -70,16 +94,17 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
     [tables]
   );
 
-  // Interpolation `{{ }}` picker for the action's subject/body editors (issue
-  // #56 v2): recipient.* + system.* + globals.* always, plus record.<field_key>
-  // columns from the selected data table once one is chosen.
+  const triggerCode = resolveTriggerCode(trigger, triggerLookups);
+  const recordTableIdForSchedule = isRecordTriggerCode(triggerCode)
+    ? Number(dataTableId) || undefined
+    : undefined;
+
   const { data: actionDataVariables } = useInterpolationVariables(
     'action',
     Number(dataTableId) || null,
     opened
   );
 
-  // Memoized callback functions to prevent re-renders
   const handleConfigChange = useCallback((cfg: IActionConfig) => {
     const next = JSON.stringify(cfg);
     if (next !== lastBuilderJsonRef.current) {
@@ -92,8 +117,6 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
     setActionTranslations(translations);
   }, []);
 
-  // Keep the dedupe ref (a non-render value) in sync with the initialized
-  // config; ref writes must stay out of render, so this stays an effect.
   useEffect(() => {
     if (mode === 'edit' && details && opened) {
       try {
@@ -106,68 +129,47 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
     }
   }, [mode, details, opened]);
 
-  // Initialize the form fields when the modal opens (and, for edit, once the
-  // action details have loaded). The one-time sync is keyed on a SIGNATURE that
-  // captures open/mode/action + whether details are ready — NOT on the
-  // `details` object reference. This matters:
-  //   * On a remount where the details query is ALREADY cached (reopening an
-  //     action), the old `prevDetails === details` guard never fired, so the
-  //     edit form silently stayed empty — the reported "reopen in edit does not
-  //     populate" bug.
-  //   * Keying on `details ? 'ready' : 'loading'` runs the populate exactly once
-  //     on the loading→ready transition; a later background refetch keeps the
-  //     same signature and so will NOT clobber the user's in-progress edits.
   const syncSignature = `${mode}|${opened ? 'open' : 'closed'}|${actionId ?? ''}|${details ? 'ready' : 'loading'}`;
   const [lastSyncSignature, setLastSyncSignature] = useState<string | null>(null);
   if (lastSyncSignature !== syncSignature) {
     setLastSyncSignature(syncSignature);
     if (opened && mode === 'edit' && details) {
       setName(details.name || '');
-      const triggerId = details.action_trigger_type?.id ?? details.id_actionTriggerTypes;
+      const triggerId = details.action_trigger_type?.id;
       setTrigger(triggerId ? String(triggerId) : 'finished');
-      setConfigObj(details.config || { blocks: [] });
-      const dtId = details.data_table?.id ?? details.id_dataTables;
+      setConfigObj(sanitizeActionConfigOnLoad(details.config ?? { blocks: [] }));
+      const dtId = details.data_table?.id ?? details.id_data_tables;
       setDataTableId(dtId ? String(dtId) : '');
+      setTriggerConfig(details.trigger_config ?? {});
     } else if (opened && mode === 'create') {
       setName('');
       setTrigger('finished');
       setDataTableId('');
+      setTriggerConfig({});
       setConfigObj(DEFAULT_ACTION_CONFIG);
     }
   }
 
-  const isSaving = createMutation.isPending || updateMutation.isPending;
+  const armsHidden = mode === 'edit' && isDetailsError && isApiErrorCode(detailsError, 'arms_hidden', 403);
 
-  // Single source of truth for validation: build the list of unmet
-  // requirements. The Save button is disabled while it is non-empty, and the
-  // same list is shown to the user so a disabled Save is never a mystery. The
-  // backend mandates name, trigger, data table and a valid job config (see
-  // AdminActionService::createAction → "Field … is required").
+  const isSaving = createMutation.isPending || updateMutation.isPending || saveFlow.dialog.isLoading;
+
   const missingRequirements = useMemo(() => {
     const missing: string[] = [];
     if (!name.trim()) missing.push('Action name');
-    if (!trigger) missing.push('Trigger type');
-    if (!dataTableId) {
-      missing.push(
-        dataTablesOptions.length === 0
-          ? 'Data table (none exist yet — create a form/data table first)'
-          : 'Data table'
-      );
-    }
+    missing.push(...triggerValidationMissing(triggerCode, dataTableId, triggerConfig));
 
-    // True when a translation key has non-empty content in at least one
-    // language. Subject/body are stored as translations keyed by the config's
-    // `notification.subject` / `notification.body` value, NOT inline on the job.
     const hasTranslationContent = (key: string | undefined): boolean => {
       if (!key) return false;
       const perLanguage = actionTranslations[key];
       return !!perLanguage && Object.values(perLanguage).some((v) => typeof v === 'string' && v.trim().length > 0);
     };
 
-    const NOTIFICATION_JOB_TYPES = ['notification', 'notification_with_reminder', 'notification_with_reminder_for_diary'];
+    // A subject or body is a text key with texts per language, or a plain text (an action written through the API: the
+    // server sends a value that names no text as it is), which is its own content.
+    const hasText = (value: string | undefined, derivedKey: string): boolean =>
+      plainTextOf(value, actionTranslations) !== null || hasTranslationContent(value || derivedKey);
 
-    // First config problem only, mirroring the original short-circuit so the
-    // message stays focused instead of repeating per block/job.
     const configError = (() => {
       const blocks = configObj?.blocks || [];
       if (blocks.length === 0) return 'At least one block';
@@ -179,13 +181,9 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
           if (!job.schedule_time?.job_schedule_types) return 'Schedule type';
           if (NOTIFICATION_JOB_TYPES.includes(job.job_type)) {
             if (!job.notification?.recipient?.trim()) return 'Notification recipient';
-            // Subject and body are mandatory for every notification job. They
-            // live in the translations map under the config's key (falling back
-            // to the conventional key when the config has not stored it yet).
-            const subjectKey = job.notification?.subject || `block_${bIndex}.job_${jIndex}.notification.subject`;
-            const bodyKey = job.notification?.body || `block_${bIndex}.job_${jIndex}.notification.body`;
-            if (!hasTranslationContent(subjectKey)) return 'Notification subject';
-            if (!hasTranslationContent(bodyKey)) return 'Notification body';
+            const tBase = notificationTranslationBase(block, job, bIndex, jIndex);
+            if (!hasText(job.notification?.subject, `${tBase}.subject`)) return 'Notification subject';
+            if (!hasText(job.notification?.body, `${tBase}.body`)) return 'Notification body';
           }
         }
       }
@@ -194,16 +192,14 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
     if (configError) missing.push(configError);
 
     return missing;
-  }, [name, trigger, dataTableId, dataTablesOptions.length, configObj, actionTranslations]);
+  }, [name, triggerCode, dataTableId, triggerConfig, configObj, actionTranslations]);
 
   const isFormValid = missingRequirements.length === 0;
 
-  const handleSave = async () => {
-    const parsed: IActionConfig | null = configObj || null;
+  const buildPayload = useCallback((): ICreateActionRequest | IUpdateActionRequest => {
+    const parsed = configObj || null;
+    const tableFields = buildActionWriteTableFields(triggerCode, dataTableId, triggerConfig);
 
-    const id_data_tables = Number(dataTableId) || 0;
-
-    // Convert translations object to array format expected by backend
     const translations: IActionTranslationRequest[] = Object.keys(actionTranslations).length > 0
       ? Object.entries(actionTranslations).flatMap(([key, langTranslations]) =>
           Object.entries(langTranslations).map(([langId, content]) => ({
@@ -214,82 +210,148 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
         )
       : [];
 
+  return {
+      name,
+      id_action_trigger_types: Number(trigger) || trigger,
+      config: parsed || undefined,
+      translations: translations.length > 0 ? translations : undefined,
+      ...tableFields,
+    };
+  }, [actionTranslations, configObj, dataTableId, name, trigger, triggerCode, triggerConfig]);
+
+  const handleSave = async () => {
+    const payload = buildPayload();
     if (mode === 'create') {
-      const payload: ICreateActionRequest = {
-        name,
-        id_action_trigger_types: Number(trigger) || trigger,
-        id_data_tables: id_data_tables,
-        config: parsed || undefined,
-        translations: translations.length > 0 ? translations : undefined
-      };
-      await createMutation.mutateAsync(payload);
+      await createMutation.mutateAsync(payload as ICreateActionRequest);
       onClose();
-    } else if (mode === 'edit' && actionId) {
-      const payload: IUpdateActionRequest = {
-        name,
-        id_action_trigger_types: Number(trigger) || trigger,
-        id_data_tables: id_data_tables,
-        config: parsed || undefined,
-        translations: translations.length > 0 ? translations : undefined
-      };
-      await updateMutation.mutateAsync(payload);
-      onClose();
+      return;
+    }
+    if (mode === 'edit' && actionId) {
+      const saved = await saveFlow.saveEdit(payload as IUpdateActionRequest);
+      if (saved) {
+        onClose();
+      }
     }
   };
 
+  const handleTriggerChange = (value: string | null) => {
+    const nextId = value || 'finished';
+    // Between two record triggers the table stays (F391); a trigger without a table clears it.
+    const keepsTable =
+      isRecordTriggerCode(resolveTriggerCode(trigger, triggerLookups)) &&
+      isRecordTriggerCode(resolveTriggerCode(nextId, triggerLookups));
+    setTrigger(nextId);
+    if (!keepsTable) {
+      setDataTableId('');
+    }
+    setTriggerConfig({});
+  };
+
+  const showRandomizationSummary =
+    mode === 'edit' &&
+    details?.randomization_summary &&
+    (details.random_seed !== undefined || details.randomization_summary.length > 0);
+
   return (
-    <ModalWrapper
-      opened={opened}
-      onClose={onClose}
-      title={mode === 'create' ? 'Create Action' : 'Edit Action'}
-      size="95%"
-      scrollAreaHeight="70vh"
-      onSave={handleSave}
-      onCancel={onClose}
-      isLoading={isSaving}
-      disabled={!isFormValid}
-      saveLabel="Save"
-      cancelLabel="Cancel"
-    >
-      <LoadingOverlay visible={isSaving || (mode === 'edit' && isDetailsLoading)} />
-      <Stack gap="md">
-        {!isFormValid && !isSaving && (
-          <Alert
-            color="yellow"
-            variant="light"
-            icon={<IconAlertTriangle size={16} />}
-            title="Complete these required fields to enable Save"
-          >
-            <List size="sm" spacing={2}>
-              {missingRequirements.map((item) => (
-                <List.Item key={item}>{item}</List.Item>
-              ))}
-            </List>
+    <>
+      <ModalWrapper
+        opened={opened}
+        onClose={onClose}
+        title={mode === 'create' ? 'Create Action' : 'Edit Action'}
+        size="95%"
+        scrollAreaHeight="70vh"
+        onSave={armsHidden ? undefined : handleSave}
+        onCancel={onClose}
+        isLoading={isSaving}
+        disabled={armsHidden || !isFormValid}
+        saveLabel="Save"
+        cancelLabel="Cancel"
+      >
+        <LoadingOverlay visible={isSaving || (mode === 'edit' && isDetailsLoading)} />
+        {armsHidden ? (
+          <Alert color="yellow" title={ARMS_HIDDEN_TEXT} icon={<IconAlertTriangle size={16} />}>
+            {ARMS_HIDDEN_EXPLANATION}
           </Alert>
+        ) : (
+          <Stack gap="md">
+            {!isFormValid && !isSaving && (
+              <Alert
+                color="yellow"
+                variant="light"
+                icon={<IconAlertTriangle size={16} />}
+                title="Complete these required fields to enable Save"
+              >
+                <List size="sm" spacing={2}>
+                  {missingRequirements.map((item) => (
+                    <List.Item key={item}>{item}</List.Item>
+                  ))}
+                </List>
+              </Alert>
+            )}
+            {showRandomizationSummary && details?.randomization_summary ? (
+              <RandomizationSummaryBlock
+                randomizationSummary={details.randomization_summary}
+                randomSeed={details.random_seed}
+              />
+            ) : null}
+            <div className={classes.formGrid}>
+              <div className={classes.gridCol4}>
+                <TextInput label="Action name" placeholder="Enter action name" value={name} onChange={(e) => setName(e.currentTarget.value)} required size="sm" />
+              </div>
+              <div className={classes.gridCol4}>
+                <Select label="Trigger type" data={triggerData} value={trigger} onChange={handleTriggerChange} placeholder="Select trigger" searchable required size="sm" />
+              </div>
+              <div className={classes.gridCol4}>
+                <ActionTriggerFields
+                  triggerId={trigger}
+                  triggerLookups={triggerLookups}
+                  dataTableId={dataTableId}
+                  dataTableOptions={dataTablesOptions}
+                  triggerConfig={triggerConfig}
+                  onDataTableChange={setDataTableId}
+                  onTriggerConfigChange={setTriggerConfig}
+                  groupOptions={groupOptions}
+                />
+              </div>
+              <div className={classes.gridCol12}>
+                <ActionConfigBuilder
+                  actionId={mode === 'edit' ? actionId : undefined}
+                  recordDataTableId={recordTableIdForSchedule}
+                  value={configObj}
+                  onChange={handleConfigChange}
+                  onTranslationsChange={handleTranslationsChange}
+                  dataVariables={actionDataVariables}
+                />
+              </div>
+            </div>
+          </Stack>
         )}
-        <div className={classes.formGrid}>
-          <div className={classes.gridCol4}>
-            <TextInput label="Action name" placeholder="Enter action name" value={name} onChange={(e) => setName(e.currentTarget.value)} required size="sm" />
-          </div>
-          <div className={classes.gridCol4}>
-            <Select label="Trigger type" data={triggerData} value={trigger} onChange={(v) => setTrigger(v || 'finished')} placeholder="Select trigger" searchable required size="sm" />
-          </div>
-          <div className={classes.gridCol4}>
-            <Select label="Data table" data={dataTablesOptions} value={dataTableId} onChange={(v) => setDataTableId(v || '')} placeholder="Select data table" searchable required size="sm" />
-          </div>
-          <div className={classes.gridCol12}>
-            <ActionConfigBuilder
-              actionId={mode === 'edit' ? actionId : undefined}
-              value={configObj}
-              onChange={handleConfigChange}
-              onTranslationsChange={handleTranslationsChange}
-              dataVariables={actionDataVariables}
-            />
-          </div>
-        </div>
-      </Stack>
-    </ModalWrapper>
+      </ModalWrapper>
+
+      <ArmLockDialog
+        opened={saveFlow.dialog.phase === 'arm_lock'}
+        assignedCount={saveFlow.dialog.assignedCount ?? 0}
+        isLoading={saveFlow.dialog.isLoading}
+        onConfirm={() => {
+          void saveFlow.confirmArmLock().then((ok) => {
+            if (ok) onClose();
+          });
+        }}
+        onCancel={saveFlow.cancelSaveFlow}
+      />
+      <QueuedJobsDecisionDialog
+        opened={saveFlow.dialog.phase === 'queued_jobs'}
+        mode="save"
+        queuedCount={saveFlow.dialog.queuedCount ?? 0}
+        applyTextPossible={saveFlow.dialog.applyTextPossible ?? false}
+        isLoading={saveFlow.dialog.isLoading}
+        onChoose={(choice) => {
+          void saveFlow.chooseQueuedJobs(choice).then((ok) => {
+            if (ok) onClose();
+          });
+        }}
+        onCancel={saveFlow.cancelSaveFlow}
+      />
+    </>
   );
 }
-
-
