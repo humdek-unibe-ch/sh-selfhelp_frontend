@@ -20,6 +20,8 @@ import {
     Container,
     Card,
     SimpleGrid,
+    Modal,
+    TextInput,
 } from '@mantine/core';
 import {
     IconInfoCircle,
@@ -28,7 +30,8 @@ import {
     IconChevronUp,
     IconLanguage,
     IconSettings,
-    IconMail
+    IconMail,
+    IconTrash,
 } from '@tabler/icons-react';
 import { useForm } from '@mantine/form';
 import { useHotkeys } from '@mantine/hooks';
@@ -51,6 +54,9 @@ import {
 import { type IPageField } from '../../../../../types/common/pages.type';
 import { useInterpolationVariables } from '../../../../../hooks/useInterpolationVariables';
 import { PageReadOnlyBanner, ReadOnlyFieldset, usePageEditRights } from '../page-rights/PageRightsContext';
+import { useDeletePageMutation } from '../../../../../hooks/mutations/useDeletePageMutation';
+import { useRouter } from 'next/navigation';
+import { CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
 
 interface ConfigurationPageEditorProps {
     page: IAdminPage;
@@ -86,7 +92,19 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
     const [contentExpanded, setContentExpanded] = useState(true);
     const [propertiesExpanded, setPropertiesExpanded] = useState(true);
     const [activeLanguageTab, setActiveLanguageTab] = useState<string>('');
+    const [deleteModalOpened, setDeleteModalOpened] = useState(false);
+    const [deleteConfirmText, setDeleteConfirmText] = useState('');
     const queryClient = useQueryClient();
+    const router = useRouter();
+    const { canDelete, allowDelete } = usePageEditRights();
+
+    const deletePageMutation = useDeletePageMutation({
+        onSuccess: () => {
+            setDeleteModalOpened(false);
+            setDeleteConfirmText('');
+            router.push('/admin/pages');
+        },
+    });
 
     // Fetch page fields
     const {
@@ -515,8 +533,63 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
                             </Collapse>
                         </Card>
                     )}
+
+                    {allowDelete && (
+                        <Card shadow="sm" withBorder radius="md" p="md">
+                            <Stack gap="sm">
+                                <Title order={4}>Actions</Title>
+                                <Button
+                                    leftSection={<IconTrash size="1rem" />}
+                                    color="red"
+                                    variant="outline"
+                                    onClick={() => setDeleteModalOpened(true)}
+                                    disabled={!canDelete}
+                                    data-testid="page-delete-button"
+                                >
+                                    Delete Page
+                                </Button>
+                            </Stack>
+                        </Card>
+                    )}
                 </Stack>
             </Container>
+
+            <Modal
+                opened={deleteModalOpened}
+                onClose={() => {
+                    setDeleteModalOpened(false);
+                    setDeleteConfirmText('');
+                }}
+                title="Delete Page"
+                centered
+            >
+                <Stack gap="md">
+                    <Alert color="orange" title="Mark deleted">
+                        {CAN_BE_RESTORED_TEXT} The page keeps its draft, versions and history on the server.
+                    </Alert>
+                    <Text size="sm">
+                        Type the page keyword <Text span fw={700}>{page.keyword}</Text> to confirm.
+                    </Text>
+                    <TextInput
+                        aria-label="Page keyword to confirm"
+                        value={deleteConfirmText}
+                        onChange={(e) => setDeleteConfirmText(e.currentTarget.value)}
+                    />
+                    <Group justify="flex-end">
+                        <Button variant="outline" onClick={() => setDeleteModalOpened(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            color="red"
+                            disabled={deleteConfirmText !== page.keyword}
+                            loading={deletePageMutation.isPending}
+                            onClick={() => deletePageMutation.mutate(page.id_pages)}
+                        >
+                            Delete Page
+                        </Button>
+                    </Group>
+                </Stack>
+            </Modal>
         </Box>
     );
 } 

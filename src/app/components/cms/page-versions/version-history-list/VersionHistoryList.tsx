@@ -174,8 +174,8 @@ export function VersionHistoryList({
                                     )}
 
                                     {!isPublished && (
-                                        <Tooltip label="Delete version" withArrow>
-                                            <ActionIcon aria-label="Delete version" 
+                                        <Tooltip label="Hide version" withArrow>
+                                            <ActionIcon aria-label="Hide version" 
                                                 size="md" 
                                                 variant="light"
                                                 color="red"
