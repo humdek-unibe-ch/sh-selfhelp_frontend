@@ -30,6 +30,7 @@ export const AdminGroupApi = {
     if (params.search) searchParams.append('search', params.search);
     if (params.sort) searchParams.append('sort', params.sort);
     if (params.sortDirection) searchParams.append('sortDirection', params.sortDirection);
+    if (params.deleted) searchParams.append('deleted', params.deleted);
 
     const response = await permissionAwareApiClient.get<IBaseApiResponse<IGroupsListResponse>>(
       API_CONFIG.ENDPOINTS.ADMIN_GROUPS_GET_ALL,
@@ -93,17 +94,6 @@ export const AdminGroupApi = {
       groupId
     );
     return { success: response.status === 204 || response.status === 200 };
-  },
-
-  /**
-   * Get group ACLs (page-based)
-   */
-  async getGroupAcls(groupId: number): Promise<IGroupPageAcl[]> {
-    const response = await permissionAwareApiClient.get<IBaseApiResponse<IGroupPageAcl[]>>(
-      API_CONFIG.ENDPOINTS.ADMIN_GROUPS_ACLS_GET,
-      groupId
-    );
-    return response.data.data;
   },
 
   /**

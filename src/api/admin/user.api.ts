@@ -9,8 +9,6 @@ import type {
   IUsersListResponse,
   IUsersListParams,
   IUserDetails,
-  IUserGroup,
-  IUserRole,
   IUsersStats,
   IBulkOperationResult,
   IUsersImportResult,
@@ -20,8 +18,6 @@ import type {
   ICreateUserRequest,
   IUpdateUserRequest,
   IToggleUserBlockRequest,
-  IUserGroupsRequest,
-  IUserRolesRequest,
   IBulkUserIdsRequest,
   IBulkGroupMembershipRequest,
   IImpersonateUserResponse,
@@ -212,76 +208,6 @@ export const AdminUserApi = {
       userId
     );
     return response.data.data;
-  },
-
-  /**
-   * Get user groups
-   */
-  async getUserGroups(userId: number): Promise<IUserGroup[]> {
-    const response = await permissionAwareApiClient.get<IBaseApiResponse<IUserGroup[]>>(
-      API_CONFIG.ENDPOINTS.ADMIN_USERS_GROUPS_GET,
-      userId
-    );
-    return response.data.data;
-  },
-
-  /**
-   * Add groups to user
-   */
-  async addGroupsToUser(userId: number, data: IUserGroupsRequest): Promise<IUserGroup[]> {
-    const response = await permissionAwareApiClient.post<IBaseApiResponse<IUserGroup[]>>(
-      API_CONFIG.ENDPOINTS.ADMIN_USERS_GROUPS_ADD,
-      data,
-      userId
-    );
-    return response.data.data;
-  },
-
-  /**
-   * Remove groups from user
-   */
-  async removeGroupsFromUser(userId: number, data: IUserGroupsRequest): Promise<{ success: boolean }> {
-    const response = await permissionAwareApiClient.delete(
-      API_CONFIG.ENDPOINTS.ADMIN_USERS_GROUPS_REMOVE,
-      userId,
-      { data }
-    );
-    return { success: response.status === 204 || response.status === 200 };
-  },
-
-  /**
-   * Get user roles
-   */
-  async getUserRoles(userId: number): Promise<IUserRole[]> {
-    const response = await permissionAwareApiClient.get<IBaseApiResponse<IUserRole[]>>(
-      API_CONFIG.ENDPOINTS.ADMIN_USERS_ROLES_GET,
-      userId
-    );
-    return response.data.data;
-  },
-
-  /**
-   * Add roles to user
-   */
-  async addRolesToUser(userId: number, data: IUserRolesRequest): Promise<IUserRole[]> {
-    const response = await permissionAwareApiClient.post<IBaseApiResponse<IUserRole[]>>(
-      API_CONFIG.ENDPOINTS.ADMIN_USERS_ROLES_ADD,
-      data,
-      userId
-    );
-    return response.data.data;
-  },
-
-  /**
-   * Remove roles from user
-   */
-  async removeRolesFromUser(userId: number, data: IUserRolesRequest): Promise<{ success: boolean }> {
-    const response = await permissionAwareApiClient.delete(
-      API_CONFIG.ENDPOINTS.ADMIN_USERS_ROLES_REMOVE,
-      userId,
-      { data }
-    );
-    return { success: response.status === 204 || response.status === 200 };
   },
 
   /**

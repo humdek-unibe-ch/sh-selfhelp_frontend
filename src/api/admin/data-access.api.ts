@@ -8,7 +8,6 @@ import type { IBaseApiResponse } from '../../types/responses/common/response-env
 import type {
   IPluginResource,
   IPluginResourceType,
-  IRoleDataAccessPermissions,
   IRoleEffectivePermissions,
   ISetRolePermissionsRequest,
   ISetRolePermissionsResponse
@@ -25,13 +24,6 @@ import type { IDataTableSummary, IDataTablesListResponse } from '../../types/res
 import type { IGroupDetails, IGroupsListResponse } from '../../types/responses/admin/groups.types';
 
 export const AdminDataAccessApi = {
-  /**
-   * Get all roles with their data access permissions
-   */
-  async getRolesWithPermissions(): Promise<IRoleDataAccessPermissions[]> {
-    const response = await permissionAwareApiClient.get<IBaseApiResponse<IRoleDataAccessPermissions[]>>(API_CONFIG.ENDPOINTS.ADMIN_DATA_ACCESS_ROLES_LIST);
-    return response.data.data;
-  },
 
   /**
    * Get effective permissions for a specific role

@@ -144,9 +144,6 @@ export const PageVersionApi = {
         return response.data.data;
     },
 
-    /**
-     * Delete a version
-     */
     async deleteVersion(pageId: number, versionId: number): Promise<{ message: string }> {
         const response = await permissionAwareApiClient.delete<IBaseApiResponse<{ message: string }>>(
             API_CONFIG.ENDPOINTS.ADMIN_PAGE_VERSIONS_DELETE,

@@ -7,9 +7,11 @@ import { API_CONFIG } from '../../config/api.config';
 import type { IBaseApiResponse } from '../../types/responses/common/response-envelope.types';
 import type {
   IDataTablesListResponse,
+  IDataTablesListParams,
   IDataRowsResponse,
+  IDataRowsParams,
   IDataTableColumnsResponse,
-  IDataTableColumnNamesResponse,
+  IDataTableColumnsParams,
   IDeleteColumnsRequest,
   IDeleteColumnsResponse,
   IUpdateColumnDisplayNameRequest,
@@ -20,22 +22,47 @@ import type {
   IDeleteTableResponse,
   IDataExportTableParams,
   IBulkDataExportRequest,
+  IEraseDataTableRequest,
+  IEraseDataTableResponse,
+  IExcludeRecordRequest,
+  IIncludeRecordRequest,
+  IRecordExclusionResponse,
 } from '../../types/responses/admin';
 
+function appendBoolParam(params: Record<string, string>, key: string, value: boolean | undefined): void {
+  if (value === true) {
+    params[key] = 'true';
+  }
+}
+
 export const AdminDataApi = {
-  async listDataTables(): Promise<IDataTablesListResponse> {
-    const response = await permissionAwareApiClient.get<IBaseApiResponse<IDataTablesListResponse>>(API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLES_LIST);
+  async listDataTables(params?: IDataTablesListParams): Promise<IDataTablesListResponse> {
+    const queryParams: Record<string, string> = {};
+    if (params?.deleted !== undefined) {
+      queryParams.deleted = params.deleted;
+    }
+    const response =
+      Object.keys(queryParams).length > 0
+        ? await permissionAwareApiClient.get<IBaseApiResponse<IDataTablesListResponse>>(
+            API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLES_LIST,
+            { params: queryParams },
+          )
+        : await permissionAwareApiClient.get<IBaseApiResponse<IDataTablesListResponse>>(
+            API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLES_LIST,
+          );
     return response.data.data;
   },
 
-  async getDataRows(params: { table_name: string; user_id?: number; exclude_deleted?: boolean; language_id?: number }): Promise<IDataRowsResponse> {
+  async getDataRows(params: IDataRowsParams): Promise<IDataRowsResponse> {
     const queryParams: Record<string, string> = {
       table_name: params.table_name,
     };
     if (params.user_id !== undefined) queryParams.user_id = String(params.user_id);
-    // Always request all rows and handle deleted visibility on client by hiding delete action when already deleted
+  // Always request all rows and handle deleted visibility on client by hiding delete action when already deleted
     if (params.exclude_deleted !== undefined) queryParams.exclude_deleted = String(params.exclude_deleted);
     if (params.language_id !== undefined) queryParams.language_id = String(params.language_id);
+    appendBoolParam(queryParams, 'include_test', params.include_test);
+    appendBoolParam(queryParams, 'include_excluded', params.include_excluded);
 
     const response = await permissionAwareApiClient.get<IBaseApiResponse<IDataRowsResponse>>(
       API_CONFIG.ENDPOINTS.ADMIN_DATA_ROWS_GET,
@@ -44,13 +71,22 @@ export const AdminDataApi = {
     return response.data.data;
   },
 
-  async getTableColumns(tableName: string): Promise<IDataTableColumnsResponse> {
-    const response = await permissionAwareApiClient.get<IBaseApiResponse<IDataTableColumnsResponse>>(API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLE_COLUMNS_GET, tableName);
-    return response.data.data;
-  },
-
-  async getTableColumnNames(tableName: string): Promise<IDataTableColumnNamesResponse> {
-    const response = await permissionAwareApiClient.get<IBaseApiResponse<IDataTableColumnNamesResponse>>(API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLE_COLUMN_NAMES_GET, tableName);
+  async getTableColumns(tableName: string, params?: IDataTableColumnsParams): Promise<IDataTableColumnsResponse> {
+    const queryParams: Record<string, string> = {};
+    if (params?.deleted !== undefined) {
+      queryParams.deleted = params.deleted;
+    }
+    const response =
+      Object.keys(queryParams).length > 0
+        ? await permissionAwareApiClient.get<IBaseApiResponse<IDataTableColumnsResponse>>(
+            API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLE_COLUMNS_GET,
+            tableName,
+            { params: queryParams },
+          )
+        : await permissionAwareApiClient.get<IBaseApiResponse<IDataTableColumnsResponse>>(
+            API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLE_COLUMNS_GET,
+            tableName,
+          );
     return response.data.data;
   },
 
@@ -99,11 +135,42 @@ export const AdminDataApi = {
     return response.data.data;
   },
 
+  async eraseTable(tableId: number, body: IEraseDataTableRequest): Promise<IEraseDataTableResponse> {
+    const response = await permissionAwareApiClient.post<IBaseApiResponse<IEraseDataTableResponse>>(
+      API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLE_ERASE,
+      body,
+      tableId,
+    );
+    return response.data.data;
+  },
+
+  async excludeRecord(tableId: number, recordId: number, body: IExcludeRecordRequest): Promise<IRecordExclusionResponse> {
+    const response = await permissionAwareApiClient.post<IBaseApiResponse<IRecordExclusionResponse>>(
+      API_CONFIG.ENDPOINTS.ADMIN_DATA_RECORD_EXCLUDE,
+      body,
+      tableId,
+      recordId,
+    );
+    return response.data.data;
+  },
+
+  async includeRecord(tableId: number, recordId: number, body?: IIncludeRecordRequest): Promise<IRecordExclusionResponse> {
+    const response = await permissionAwareApiClient.post<IBaseApiResponse<IRecordExclusionResponse>>(
+      API_CONFIG.ENDPOINTS.ADMIN_DATA_RECORD_INCLUDE,
+      body ?? {},
+      tableId,
+      recordId,
+    );
+    return response.data.data;
+  },
+
   async exportTable(tableName: string, params: IDataExportTableParams): Promise<Blob> {
     const queryParams: Record<string, string> = { format: params.format };
     if (params.user_id !== undefined) queryParams.user_id = String(params.user_id);
     if (params.language_id !== undefined) queryParams.language_id = String(params.language_id);
     if (params.exclude_deleted !== undefined) queryParams.exclude_deleted = String(params.exclude_deleted);
+    appendBoolParam(queryParams, 'include_test', params.include_test);
+    appendBoolParam(queryParams, 'include_excluded', params.include_excluded);
 
     const response = await permissionAwareApiClient.get<Blob>(
       API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLE_EXPORT,

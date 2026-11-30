@@ -26,14 +26,23 @@ import {
     type IPageImportResult,
     type IPageExampleBundle
 } from '../../types/requests/admin/page-export-import.types';
+import type { IAdminPagesListParams } from '../../types/requests/admin/admin-pages-list.types';
+
 export const AdminPageApi = {
     /**
      * Fetches all admin pages.
      * @returns {Promise<IAdminPage[]>} Array of admin pages
      * @throws {Error} When API request fails
      */
-    async getAdminPages(): Promise<IAdminPage[]> {
-        const response = await permissionAwareApiClient.get<IBaseApiResponse<IAdminPage[]>>(API_CONFIG.ENDPOINTS.ADMIN_PAGES_GET_ALL);
+    async getAdminPages(params: IAdminPagesListParams = {}): Promise<IAdminPage[]> {
+        const queryParams: Record<string, string> = {};
+        if (params.deleted) {
+            queryParams.deleted = params.deleted;
+        }
+        const response = await permissionAwareApiClient.get<IBaseApiResponse<IAdminPage[]>>(
+            API_CONFIG.ENDPOINTS.ADMIN_PAGES_GET_ALL,
+            { params: queryParams },
+        );
         return response.data.data;
     },
 
