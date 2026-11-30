@@ -12,11 +12,17 @@ SPDX-License-Identifier: MPL-2.0
   min-width: 0;
 }
 
+.userNameRow {
+  min-width: 0;
+  flex: 1;
+}
+
 .userName {
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .userEmail {

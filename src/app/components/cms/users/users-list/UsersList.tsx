@@ -50,7 +50,12 @@ import {
   IconFileExport,
   IconFileImport,
   IconX,
+  IconTimeline,
+  IconHistory,
 } from '@tabler/icons-react';
+import Link from 'next/link';
+import { formatClockOffset } from '../../../../../hooks/useUserTimeline';
+import { RevisionHistoryModal } from '../../../shared/history';
 import {
   useUsers,
   useUsersStats,
@@ -88,6 +93,7 @@ interface IUsersListProps {
   onImpersonateUser?: (userId: number) => void;
   onCleanUserData?: (userId: number, email: string) => void;
   permissions?: {
+    canRead?: boolean;
     canCreate?: boolean;
     canUpdate?: boolean;
     canDelete?: boolean;
@@ -96,6 +102,9 @@ interface IUsersListProps {
     canImpersonate?: boolean;
   };
 }
+
+const TEST_BADGE_TOOLTIP =
+  'Test participant: its records stay out of the data browser and exports unless asked';
 
 export function UsersList({
   onCreateUser,
@@ -127,6 +136,9 @@ export function UsersList({
   const [groupMode, setGroupMode] = useState<'add' | 'remove' | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [membershipHistoryOf, setMembershipHistoryOf] = useState<{ id: number; label: string } | null>(
+    null,
+  );
 
   // Fetch users data
   const { data: usersData, isFetching, error, refetch } = useUsers(params);
@@ -336,14 +348,32 @@ export function UsersList({
         header: ({ column }) => <SortHeader label="User" column={column} />,
         cell: ({ row }) => {
           const u = row.original;
+          const displayName = u.name || u.user_name || u.email;
+          const clockOffset = u.test_clock_offset_seconds ?? 0;
           return (
             <div className={classes.userText}>
-              <Text size="sm" fw={600} className={classes.userName}>
-                {u.name || u.user_name || u.email}
-              </Text>
-              <Text size="xs" c="dimmed" className={classes.userEmail}>
-                {u.email}
-              </Text>
+              <Group gap={6} wrap="nowrap" className={classes.userNameRow}>
+                <Text size="sm" fw={600} className={classes.userName}>
+                  {displayName}
+                </Text>
+                {u.is_test && (
+                  <Tooltip label={TEST_BADGE_TOOLTIP} withArrow>
+                    <Badge size="xs" variant="light" color="violet" radius="sm">
+                      Test
+                    </Badge>
+                  </Tooltip>
+                )}
+              </Group>
+              <Group gap={6} wrap="nowrap">
+                <Text size="xs" c="dimmed" className={classes.userEmail}>
+                  {u.email}
+                </Text>
+                {u.is_test && clockOffset > 0 && (
+                  <Text size="xs" c="violet">
+                    Clock +{formatClockOffset(clockOffset)}
+                  </Text>
+                )}
+              </Group>
             </div>
           );
         },
@@ -446,6 +476,40 @@ export function UsersList({
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
         cell: ({ row }) => (
           <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
+            {permissions.canRead !== false && (
+              <Tooltip label="Timeline" withArrow>
+                <ActionIcon
+                  component={Link}
+                  href={`/admin/users/${row.original.id}/timeline`}
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  aria-label="Timeline"
+                >
+                  <IconTimeline size={16} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+
+            {permissions.canRead !== false && (
+              <Tooltip label="Membership history" withArrow>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  aria-label="Membership history"
+                  onClick={() =>
+                    setMembershipHistoryOf({
+                      id: row.original.id,
+                      label: row.original.name || row.original.user_name || row.original.email,
+                    })
+                  }
+                >
+                  <IconHistory size={16} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+
             <Tooltip label="Edit user" withArrow>
               <ActionIcon
                 variant="subtle"
@@ -543,6 +607,7 @@ export function UsersList({
       onSendActivationMail,
       onImpersonateUser,
       onCleanUserData,
+      permissions.canRead,
       permissions.canBlock,
       permissions.canDelete,
       permissions.canImpersonate,
@@ -823,6 +888,16 @@ export function UsersList({
         onConfirm={handleImportCsv}
         isLoading={importCsv.isPending}
       />
+
+      {membershipHistoryOf && (
+        <RevisionHistoryModal
+          opened
+          onClose={() => setMembershipHistoryOf(null)}
+          kind="membership"
+          itemId={membershipHistoryOf.id}
+          title={`History · groups and roles of ${membershipHistoryOf.label}`}
+        />
+      )}
     </Card>
   );
 }
