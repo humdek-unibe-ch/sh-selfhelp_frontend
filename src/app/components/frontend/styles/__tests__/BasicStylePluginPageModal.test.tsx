@@ -18,7 +18,7 @@ import { renderWithProviders } from '../../../../../test-utils/renderWithProvide
  */
 interface IQaPluginProps {
     pageModal: { inModal: boolean; closeModal: () => void };
-    page: { id: number | null; languageId: number | null; locale: string | null; preview: boolean; routeParams: Record<string, string> };
+    page: { id: number | null; languageId: number | null; locale: string | null; colorScheme: 'light' | 'dark'; preview: boolean; routeParams: Record<string, string> };
 }
 
 function QaPluginStyle({ pageModal, page }: IQaPluginProps) {
@@ -78,22 +78,31 @@ describe('BasicStyle: what a plugin style gets from the host', () => {
         expect(screen.getByRole('button', { name: 'qa on page' })).toBeInTheDocument();
     });
 
-    it('tells a plugin style the page, language, preview state and route it is drawn with', () => {
+    it('tells a plugin style the page, language, light/dark mode, preview state and route it is drawn with', () => {
         renderWithProviders(<BasicStyle style={section} />, { previewMode: true });
 
         expect(JSON.parse(screen.getByLabelText('qa page').textContent ?? '')).toEqual({
             id: 42,
             languageId: 3,
             locale: 'de-CH',
+            colorScheme: 'light',
             preview: true,
             routeParams: { record: '7' },
         });
     });
 
     it('sends no language code while the languages are not loaded yet', () => {
+        const loaded = languageContext.value;
         languageContext.value = { currentLanguageId: 3, languages: [] };
         renderWithProviders(<BasicStyle style={section} />);
 
         expect(JSON.parse(screen.getByLabelText('qa page').textContent ?? '').locale).toBeNull();
+        languageContext.value = loaded;
+    });
+
+    it('tells a plugin style on a dark page that the page is dark', () => {
+        renderWithProviders(<BasicStyle style={section} />, { colorScheme: 'dark' });
+
+        expect(JSON.parse(screen.getByLabelText('qa page').textContent ?? '').colorScheme).toBe('dark');
     });
 });
