@@ -12,6 +12,14 @@ No engineering diary, no implementation detail — that belongs in
 `dev_log.md`. Architectural rationale belongs in
 `docs/architecture/ssr-bff-architecture.md`.
 
+## Unreleased
+
+### Added
+- Plugin styles get the code of the page's language (`page.locale`, for
+  example `de-CH`), so a plugin shows its own texts in the page's language:
+  the SurveyJS survey now follows the site language. Needs `@selfhelp/shared`
+  with plugin API 0.3.0.
+
 ## v0.1.79 — 2026-11-26
 
 ### Changed

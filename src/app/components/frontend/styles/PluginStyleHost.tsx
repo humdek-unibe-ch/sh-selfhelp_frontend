@@ -27,14 +27,15 @@ const NO_ROUTE_PARAMS: Record<string, string> = {};
 export default function PluginStyleHost({ component: Component, ...props }: TPluginStyleHostProps): React.ReactElement {
     const pageModal = usePageModal();
     const pageContent = usePageContentValue();
-    const { currentLanguageId } = useLanguageContext();
+    const { currentLanguageId, languages } = useLanguageContext();
     const { isPreviewMode } = usePreviewMode();
 
     const pageId = pageContent?.id ?? null;
     const routeParams = pageContent?.route_params ?? NO_ROUTE_PARAMS;
+    const locale = languages.find((language) => language.id === currentLanguageId)?.locale ?? null;
     const page = React.useMemo<IPluginStylePage>(
-        () => ({ id: pageId, languageId: currentLanguageId, preview: isPreviewMode, routeParams }),
-        [pageId, currentLanguageId, isPreviewMode, routeParams],
+        () => ({ id: pageId, languageId: currentLanguageId, locale, preview: isPreviewMode, routeParams }),
+        [pageId, currentLanguageId, locale, isPreviewMode, routeParams],
     );
 
     return <Component {...props} pageModal={pageModal} page={page} />;
