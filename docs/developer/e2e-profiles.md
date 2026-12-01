@@ -3,7 +3,7 @@
 Audience: Frontend developers and testers.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-11-19.
+Last verified: 2026-12-01 (test database, menu readiness, 5xx in the access walk).
 Source of truth: `scripts/e2e-stack.mjs` (`PROFILES`), `package.json`, `e2e/`.
 
 Every Playwright suite runs through one harness, `scripts/e2e-stack.mjs`. It starts the test services, resets the test database, starts the backend and the built frontend, runs the suite and stops everything again. A profile is a spec folder plus one line in `PROFILES` plus one npm script.
@@ -26,13 +26,19 @@ Overrides (ports, external stack, skipping steps) are listed at the top of `scri
 - One read-only person per distinct `admin.<area>.read` of the screen registry (`src/config/admin-screens.ts`): `qa.read.<area-with-dashes>@selfhelp.test`.
 - `qa.readupdate@selfhelp.test`: every read and update right, the view bit only on the QA page `qa-feedback` and the QA group `qa_access_group`.
 
-For each person the walk opens `/admin` (the only `page.goto`), checks that the menu shows exactly the screens whose read right the person holds, opens every one of them by clicking its menu entry, and fails when
+For each person the walk opens `/admin` (the only `page.goto`), waits until the admin menu is built (`AdminNavbar` sets `aria-busy` on its `Admin navigation` landmark while it still waits for the person's rights and the page list; F430), checks that the menu shows exactly the screens whose read right the person holds, opens every one of them by clicking its menu entry, and fails when
 
 - a screen is in the menu without its read right, or missing with it;
 - a visible, enabled write control is shown without its right (one matcher in `e2e/utils/access.ts`: the verbs add, new, create, edit, save, delete, remove, upload, import, publish, unpublish, restore, execute, run, clear, invalidate, assign, duplicate, move; row-action menus are opened and read too). Exceptions are listed with their reason in `WRITE_CONTROL_EXCEPTIONS` and `WRITE_CONTROL_RIGHTS`;
 - the read/update person sees an edit control on the view-only page or group (F234, rule 4.11);
-- any `/api/` answer is 400 or 403 during normal use (the failure names the URL, the method and the screen).
+- any `/api/` answer is 400 or 403 during normal use, or 5xx at any time (the failure names the URL, the method and the screen). A 5xx cannot be expected away: a screen that stays empty because its data call failed says so (F430, F432).
 
 The problems of one person are collected and reported together at the end of that person's test.
+
+## Test database
+
+The harness uses the database in `DATABASE_URL` when it is set (CI sets it to its MySQL 8.0 service). When it is not set (a developer machine), the harness starts `ci_mysql` of the backend's `docker-compose.migration.yml` (MySQL 8.0, strict `sql_mode`, port 3320, data in memory) and uses it, never the server named in the backend's `.env.test.local`: a local server with an empty `sql_mode` accepts writes that CI refuses (F432). With `SELFHELP_E2E_SKIP_DOCKER=1` the harness starts nothing, so `ci_mysql` must already run.
+
+Before a pull request, run the suites with the Node major of the workflows (`setup-node`, 22) and against the backend commit CI will use: the e2e workflows check out the pushed backend branch of the same name (else `main`), not your local checkout (workspace `concepts/commands/testing.md` section 8).
 
 CI: `.github/workflows/e2e-access.yml` runs the profile on pull requests that touch admin screens, the registry, the walk or the harness. Related checks: the route contract test (`src/config/__tests__/api-route-contract.test.ts`) compares the web's route rights with the backend's route table.

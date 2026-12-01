@@ -13,7 +13,7 @@ SPDX-License-Identifier: MPL-2.0
  * - One write-control matcher (verbs below) used for every screen.
  * - A recorder for every `/api/` response of a walk (400 and 403 fail it).
  */
-import { type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
     ADMIN_SCREENS,
     type IAdminScreen,
@@ -176,8 +176,25 @@ export const ALL_MENU_GROUP_LABELS = [
  * ("Web header" is always first). Pages lists the pages themselves, so it has
  * no entry of its own (see `pageEntry`).
  */
+/**
+ * The admin menu (`AdminNavbar`). Not `nav` in general: a page may draw other navigation
+ * landmarks (the public header) before it.
+ */
+export function adminNav(page: Page): Locator {
+    return page.getByRole('navigation', { name: 'Admin navigation' });
+}
+
+/**
+ * Wait until the admin menu is built. `AdminNavbar` sets `aria-busy` while it still waits
+ * for the caller's permissions and the page list; until then it shows no groups, and a
+ * menu check would report every screen as missing (F430: CI runners are slower).
+ */
+export async function waitForAdminMenu(page: Page, timeout = 20_000): Promise<void> {
+    await expect(adminNav(page)).toHaveAttribute('aria-busy', 'false', { timeout });
+}
+
 export function menuEntry(page: Page, screen: IAdminScreen): Locator {
-    const nav = page.locator('nav').first();
+    const nav = adminNav(page);
     if (screen.id === 'dashboard') return nav.getByRole('link', { name: 'Dashboard', exact: true });
     if (screen.id === 'cms-apps') return nav.getByRole('button', { name: 'All apps', exact: true });
     if (screen.id === 'menus') return nav.getByRole('button', { name: 'Web header', exact: true });
@@ -189,7 +206,7 @@ export function menuEntry(page: Page, screen: IAdminScreen): Locator {
  * "Expand Configuration", ...); the pages sit inside them.
  */
 export async function expandNestedMenuGroups(page: Page): Promise<void> {
-    const nav = page.locator('nav').first();
+    const nav = adminNav(page);
     for (let round = 0; round < 5; round += 1) {
         const closed = nav.getByRole('button', { name: /^Expand /i });
         if ((await closed.count()) === 0) return;
@@ -199,7 +216,7 @@ export async function expandNestedMenuGroups(page: Page): Promise<void> {
 
 /** The menu entry of one content page (the label is its keyword). */
 export function pageEntry(page: Page, keyword: string): Locator {
-    return page.locator('nav').first().getByRole('link', { name: keyword, exact: true });
+    return adminNav(page).getByRole('link', { name: keyword, exact: true });
 }
 
 /** True when the browser path (after a click) belongs to the screen. */
@@ -520,6 +537,12 @@ export class ApiRecorder {
         const pathname = new URL(url, 'http://localhost').pathname;
         if (!pathname.startsWith('/api/')) return;
         this.responses += 1;
+        if (status >= 500) {
+            // A server error is never part of normal use and cannot be expected away. Recorded, so a
+            // screen that stays empty because its data call failed says why (F430, F432).
+            this.failures.push({ status, method, url: `${pathname}${new URL(url, 'http://localhost').search}`, screen: this.screen });
+            return;
+        }
         if (status === 400 || status === 403) {
             const line = { status, method, url: `${pathname}${new URL(url, 'http://localhost').search}`, screen: this.screen };
             const expectation = this.expected.find(

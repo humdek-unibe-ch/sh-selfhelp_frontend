@@ -502,6 +502,11 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
         </Accordion.Item>
     ));
 
+    // The menu is built from the caller's permissions and the page list; until both are
+    // there it shows no groups. `aria-busy` tells assistive technology (and the access
+    // walk, F430) that the menu is still being filled.
+    const menuBusy = !navMounted || isLoading || !permissionChecker;
+
     const toggleCollapsed = () => {
         setFocusSearch(false);
         onToggleCollapsed?.();
@@ -536,7 +541,7 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
 
     if (collapsed) {
         return (
-            <nav className={classes.navbar} aria-label="Admin navigation">
+            <nav className={classes.navbar} aria-label="Admin navigation" aria-busy={menuBusy}>
                 <AdminNavbarRail
                     groups={navbarGroups}
                     onExpand={toggleCollapsed}
@@ -551,7 +556,7 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
     }
 
     return (
-        <nav className={classes.navbar} aria-label="Admin navigation">
+        <nav className={classes.navbar} aria-label="Admin navigation" aria-busy={menuBusy}>
             {/* Header: one row [spider + SelfHelp | preview + debug | collapse], then search. */}
             <Box className={classes.header}>
                 <Group justify="space-between" wrap="nowrap" gap="xs">

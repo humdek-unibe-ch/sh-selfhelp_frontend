@@ -61,6 +61,7 @@ import {
     readUpdatePermissions,
     visibleMenuGroupLabels,
     visibleSecret,
+    waitForAdminMenu,
     writeVerbOf,
     type IControl,
     type TWriteVerb,
@@ -148,7 +149,7 @@ test.describe('access walk helpers', () => {
         expect(inMenus).toEqual(['Delete group']);
     });
 
-    test('the recorder fails on 400 and 403 of /api/ and ignores everything else', () => {
+    test('the recorder fails on 400, 403 and 5xx of /api/ and ignores everything else', () => {
         const recorder = new ApiRecorder();
         recorder.screen = 'Languages';
         recorder.record(200, 'GET', 'http://127.0.0.1:3100/api/admin/languages');
@@ -156,10 +157,13 @@ test.describe('access walk helpers', () => {
         recorder.record(400, 'GET', 'http://127.0.0.1:3100/api/admin/pages?x=1');
         recorder.record(404, 'GET', 'http://127.0.0.1:3100/api/admin/missing');
         recorder.record(403, 'GET', 'http://127.0.0.1:3100/_next/static/x.js');
-        expect(recorder.responses).toBe(4);
+        recorder.record(500, 'GET', 'http://127.0.0.1:3100/api/auth/user-data');
+        recorder.record(500, 'GET', 'http://127.0.0.1:3100/_next/data/x.json');
+        expect(recorder.responses).toBe(5);
         expect(recorder.describeFailures()).toEqual([
             'HTTP 403 POST /api/admin/languages (screen: Languages)',
             'HTTP 400 GET /api/admin/pages?x=1 (screen: Languages)',
+            'HTTP 500 GET /api/auth/user-data (screen: Languages)',
         ]);
     });
 
@@ -246,7 +250,7 @@ async function startWalk(page: Page, email: string, recorder: ApiRecorder): Prom
     await loginAs(page, email, personaPassword(), qaEnv().loginKeyword);
     recorder.screen = 'dashboard';
     await page.goto('/admin');
-    await expect(page.locator('nav').first()).toBeVisible({ timeout: 20_000 });
+    await waitForAdminMenu(page);
     await recorder.settle(page);
 }
 
