@@ -231,9 +231,9 @@ function ClientProviders({
                             </PreviewModeProvider>
                         </LanguageProvider>
                     </MantineProvider>
-                    {!isEmbedded && (
+                    {/* {!isEmbedded && (
                         <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
-                    )}
+                    )} */}
                 </HydrationBoundary>
             </QueryClientProvider>
         </NuqsAdapter>
