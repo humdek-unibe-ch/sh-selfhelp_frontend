@@ -16,9 +16,10 @@ No engineering diary, no implementation detail — that belongs in
 
 ### Added
 - Plugin styles get the code of the page's language (`page.locale`, for
-  example `de-CH`), so a plugin shows its own texts in the page's language:
-  the SurveyJS survey now follows the site language. Needs `@selfhelp/shared`
-  with plugin API 0.3.0.
+  example `de-CH`) and the light/dark mode (`page.colorScheme`), so a plugin
+  shows its own texts in the page's language and follows dark mode where the
+  site theme does not reach. The SurveyJS survey follows the site language.
+  Needs `@selfhelp/shared` with these fields (after 1.32.0).
 
 ## v0.1.79 — 2026-11-26
 
