@@ -128,16 +128,16 @@ export function useDeleteVersionMutation() {
             void queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.UNPUBLISHED_CHANGES(variables.pageId) });
 
             notifications.show({
-                title: 'Version Deleted',
-                message: 'Page version deleted successfully',
+                title: 'Version hidden',
+                message: 'The version left this list; it remains in the history.',
                 color: 'green',
             });
         },
         onError: (error: unknown) => {
-            debug('Failed to delete version', 'useDeleteVersionMutation', { error });
+            debug('Failed to hide version', 'useDeleteVersionMutation', { error });
             notifications.show({
-                title: 'Delete Failed',
-                message: getApiErrorText(error) || 'Failed to delete version',
+                title: 'Hide failed',
+                message: getApiErrorText(error) || 'Failed to hide version',
                 color: 'red',
             });
         },

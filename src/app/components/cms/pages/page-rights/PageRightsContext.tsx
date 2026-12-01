@@ -115,7 +115,7 @@ function holderName(lock: IPageEditLock): string {
 }
 
 /**
- * Why the page's edit lock pauses Delete / Publish / Delete version, as a tooltip for the disabled
+ * Why the page's edit lock pauses Delete / Publish / Hide version, as a tooltip for the disabled
  * control. `null` while nothing is paused. It follows the lock's reason: another person's editing
  * names them; the caller's own ended lock says so instead of "Someone is editing".
  */

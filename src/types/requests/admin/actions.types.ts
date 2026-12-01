@@ -2,6 +2,18 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
+import type { IActionTriggerConfig, TActionQueuedJobsDecision, TActionRandomizationMode } from '../../../shared';
+
+export type TActionStopRuleKind = 'form_finished' | 'group_left' | 'date';
+
+export interface IActionStopRule {
+    kind: TActionStopRuleKind;
+    data_table_id?: number;
+    group_id?: number;
+    /** UTC ISO 8601 when kind is `date`. */
+    at?: string;
+}
+
 export interface IActionTranslationRequest {
   translation_key: string;
   id_languages: number;
@@ -34,9 +46,16 @@ export interface IActionScheduleTimeConfig {
   custom_time?: string;
   valid?: number;
   valid_type?: string;
+  field_key?: string;
+  offset_amount?: number;
+  offset_unit?: 'minutes' | 'hours' | 'days' | 'weeks';
+  direction?: 'before' | 'after';
+  at_time?: string;
 }
 
 export interface IActionReminderConfig {
+  /** Stable key from the server (C17); never invented client-side. */
+  key?: string;
   condition?: string;
   on_job_execute?: { condition?: string };
   schedule_time?: IActionScheduleTimeConfig;
@@ -44,6 +63,7 @@ export interface IActionReminderConfig {
 }
 
 export interface IActionJobConfig {
+  key?: string;
   job_name?: string;
   job_type?: string;
   condition?: string;
@@ -58,6 +78,7 @@ export interface IActionJobConfig {
 }
 
 export interface IActionBlockConfig {
+  key?: string;
   block_name?: string;
   condition?: string;
   jobs?: IActionJobConfig[];
@@ -65,6 +86,8 @@ export interface IActionBlockConfig {
 
 export interface IActionConfig {
   blocks?: IActionBlockConfig[];
+  stop_rules?: IActionStopRule[];
+  randomization_mode?: TActionRandomizationMode;
   randomize?: boolean;
   repeat?: boolean;
   repeat_until_date?: boolean;
@@ -90,7 +113,10 @@ export interface IActionConfig {
 export interface ICreateActionRequest {
   name: string;
   id_action_trigger_types: number | string; // matches backend create_action schema
-  id_data_tables: number; // required per schema
+  /** The table a record trigger listens to; required for those triggers, not allowed for the others (C5). */
+  id_data_tables?: number | null;
+  /** Settings of a trigger that does not listen to a table (C5). */
+  trigger_config?: IActionTriggerConfig | null;
   config?: IActionConfig; // JSON object built from schema
   translations?: IActionTranslationRequest[]; // optional translations array
 }
@@ -100,6 +126,11 @@ export interface IUpdateActionRequest {
   id_action_trigger_types?: number | string;
   config?: IActionConfig;
   id_data_tables?: number | null;
+  trigger_config?: IActionTriggerConfig | null;
+  /** The answer to `409 queued_jobs_decision_required`: what happens to the jobs already queued (C5). */
+  queued_jobs?: TActionQueuedJobsDecision;
+  /** The answer to `409 randomization_locked`: the person confirmed the change of the allocation (C5, C17). */
+  randomization_change?: 'confirm';
   translations?: IActionTranslationRequest[]; // optional translations array
 }
 

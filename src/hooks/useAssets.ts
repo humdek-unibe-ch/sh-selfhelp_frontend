@@ -7,14 +7,16 @@ import {
   AdminAssetApi,
   type IAssetsListResponse,
   type IAssetsListParams,
-  type IAsset,
+  type IAssetFoldersListParams,
   type IBulkAssetGroupsRequest,
   type ICreateAssetRequest,
   type IExportAssetsRequest,
   type IFolderAccessRequest,
   type IUpdateAssetRequest,
 } from '../api/admin/asset.api';
+import { AdminRestoreApi } from '../api/admin/restore.api';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
+import { useRestoreMutation } from './mutations/useRestoreMutation';
 
 const ASSETS_KEY = REACT_QUERY_CONFIG.QUERY_KEYS.ASSETS_ALL;
 const ASSET_FOLDERS_KEY = [...ASSETS_KEY, 'folders'] as const;
@@ -46,19 +48,6 @@ export function useAssets(params: IAssetsListParams = {}, options: { fresh?: boo
     staleTime: options.fresh ? 0 : REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
     refetchOnMount: options.fresh ? 'always' : true,
     refetchOnWindowFocus: options.fresh ? true : false,
-  });
-}
-
-/**
- * Hook to fetch asset details by ID
- */
-export function useAssetDetails(assetId: number) {
-  return useQuery<IAsset>({
-    queryKey: [...ASSETS_KEY, 'details', assetId],
-    queryFn: () => AdminAssetApi.getAssetById(assetId),
-    enabled: assetId > 0,
-    staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
-    refetchOnWindowFocus: false,
   });
 }
 
@@ -132,11 +121,29 @@ export function useBulkDeleteAssets() {
  * Asset folders (flat; build the tree from `parent_id`). Saves and deletes
  * return the full list, which replaces the cache directly.
  */
-export function useAssetFolders() {
+export function useAssetFolders(params: IAssetFoldersListParams = {}) {
   return useQuery({
-    queryKey: ASSET_FOLDERS_KEY,
-    queryFn: () => AdminAssetApi.getFolders(),
+    queryKey: [...ASSET_FOLDERS_KEY, params],
+    queryFn: () => AdminAssetApi.getFolders(params),
     staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
+  });
+}
+
+/** Bring a marked-deleted asset back (C3). */
+export function useRestoreAsset() {
+  return useRestoreMutation<number>({
+    kindLabel: 'Asset',
+    restore: (assetId) => AdminRestoreApi.asset(assetId),
+    invalidate: [ASSETS_KEY],
+  });
+}
+
+/** Bring a marked-deleted folder back (C3). */
+export function useRestoreAssetFolder() {
+  return useRestoreMutation<number>({
+    kindLabel: 'Asset folder',
+    restore: (folderId) => AdminRestoreApi.assetFolder(folderId),
+    invalidate: [ASSETS_KEY],
   });
 }
 

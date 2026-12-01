@@ -33,6 +33,7 @@ vi.mock('../../../../../../hooks/useGroups', () => ({
         isFetching: false,
         error: null,
     }),
+    useRestoreGroup: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('../../../../../../hooks/useUserData', () => ({

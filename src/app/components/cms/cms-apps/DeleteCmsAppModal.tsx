@@ -5,12 +5,13 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 /**
- * Confirm deleting a CMS app shell (pages and records are kept).
+ * Confirm marking a CMS app shell deleted (pages and records are kept).
  */
 
 import { Alert, Stack, Text, Code } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
+import { CAN_BE_RESTORED_TEXT } from '../shared/deleted-items';
 import { useDeleteCmsAppMutation } from '../../../../hooks/useCmsApps';
 
 interface IDeleteCmsAppModalProps {
@@ -48,25 +49,24 @@ export function DeleteCmsAppModal({
             title={`Delete app “${appName}”?`}
             size="md"
             onDelete={handleDelete}
-            deleteLabel="Delete shell"
+            deleteLabel="Mark deleted"
             isLoading={deleteMutation.isPending}
         >
             <Stack gap="md">
                 <Alert
                     icon={<IconAlertTriangle size={16} />}
                     title="Removes the CMS Apps listing only"
-                    color="red"
+                    color="yellow"
                     variant="light"
                 >
                     <Text size="sm">
-                        The app shell <Code>{appSlug}</Code> will be removed from{' '}
-                        <strong>CMS Apps</strong>. Assigned pages return to Content Pages.
+                        The app shell <Code>{appSlug}</Code> will leave this list. Assigned pages return to Content Pages.
                     </Text>
                 </Alert>
+                <Text size="sm" c="dimmed">{CAN_BE_RESTORED_TEXT}</Text>
                 <Text size="sm" c="dimmed">
                     Pages, form sections, data tables, and member/post records are{' '}
-                    <strong>not</strong> deleted. You can reopen Manage content via those pages
-                    or assign them to a new app later.
+                    <strong>not</strong> removed.
                 </Text>
             </Stack>
         </ModalWrapper>

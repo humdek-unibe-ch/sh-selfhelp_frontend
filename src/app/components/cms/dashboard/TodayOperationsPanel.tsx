@@ -7,19 +7,13 @@ SPDX-License-Identifier: MPL-2.0
 import { Anchor, Badge, Card, Group, SimpleGrid, Skeleton, Stack, Text } from '@mantine/core';
 import { useRouter } from 'next/navigation';
 import type { IAnalyticsToday } from '../../../../types/responses/admin/analytics.types';
+import { getJobStatusColor, getJobStatusLabel } from '../scheduled-jobs/utils/job-status';
+import { AttentionDashboardLink } from './AttentionDashboardLink';
 
 interface ITodayOperationsPanelProps {
     today: IAnalyticsToday | undefined;
     isLoading: boolean;
 }
-
-const JOB_STATUS_COLORS: Record<string, string> = {
-    done: 'green',
-    queued: 'blue',
-    failed: 'red',
-    deleted: 'gray',
-    running: 'yellow',
-};
 
 function OpsMetric({ label, value, hint }: { label: string; value: number; hint?: string }) {
     return (
@@ -57,9 +51,12 @@ export function TodayOperationsPanel({ today, isLoading }: ITodayOperationsPanel
                     <Text fw={600}>Today&apos;s operations</Text>
                     <Text size="xs" c="dimmed">{today.date} (UTC)</Text>
                 </div>
-                <Anchor size="xs" onClick={() => router.push('/admin/scheduled-jobs')}>
-                    Scheduled jobs
-                </Anchor>
+                <Group gap="md">
+                    <AttentionDashboardLink />
+                    <Anchor size="xs" onClick={() => router.push('/admin/scheduled-jobs')}>
+                        Scheduled jobs
+                    </Anchor>
+                </Group>
             </Group>
 
             <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="md">
@@ -83,9 +80,9 @@ export function TodayOperationsPanel({ today, isLoading }: ITodayOperationsPanel
                             <Badge
                                 key={status}
                                 variant="light"
-                                color={JOB_STATUS_COLORS[status.toLowerCase()] ?? 'blue'}
+                                color={getJobStatusColor(status)}
                             >
-                                {status}: {count}
+                                {getJobStatusLabel(status)}: {count}
                             </Badge>
                         ))}
                     </Group>

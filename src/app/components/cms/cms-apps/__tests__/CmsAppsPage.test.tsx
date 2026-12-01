@@ -12,6 +12,7 @@ const canCreateCmsApps = vi.fn(() => true);
 
 vi.mock('../../../../../hooks/useCmsApps', () => ({
     useCmsAppsQuery: (...args: unknown[]) => useCmsAppsQuery(...args),
+    useRestoreCmsApp: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('../../../../../hooks/useAuth', () => ({

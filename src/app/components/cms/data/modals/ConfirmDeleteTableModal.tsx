@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Alert, Text, TextInput, Stack } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
+import { CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
 
 interface IConfirmDeleteTableModalProps {
   open: boolean;
@@ -30,19 +31,19 @@ export function ConfirmDeleteTableModal({ open, onClose, displayName, onConfirm,
     <ModalWrapper
       opened={open}
       onClose={onClose}
-      title="Delete Table"
+      title="Mark table deleted"
       onDelete={handleConfirm}
       onCancel={onClose}
-      deleteLabel="Delete Table"
+      deleteLabel="Mark deleted"
       deleteVariant="filled"
       isLoading={loading}
       disabled={disabled}
     >
       <Stack>
-        <Alert variant="light" color="red" icon={<IconAlertTriangle />}
-          title="This action will permanently delete the data table">
+        <Alert variant="light" color="orange" icon={<IconAlertTriangle />} title="Marks the table — does not remove it">
           <Text size="sm">
-            You are about to permanently delete the data table <Text span fw={600}>{displayName}</Text> and all of its data. This action cannot be undone.
+            You are about to mark the data table <Text span fw={600}>{displayName}</Text> as deleted. It takes no more
+            writes while marked. {CAN_BE_RESTORED_TEXT}
           </Text>
           <Text size="sm" mt="xs">
             To confirm, type the table display name exactly: <Text span fw={600}>{displayName}</Text>

@@ -12,6 +12,7 @@ import {
 } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import { type IJobEventPayload, getStatusBadgeColor } from "./calendar-helpers";
+import { ARMS_HIDDEN_TEXT } from "../../../../../utils/api-error-texts";
 
 /** Props for the {@link EventHoverDetails} component. */
 interface IEventHoverDetailsProps {
@@ -88,14 +89,19 @@ export function EventHoverDetails({ payload }: IEventHoverDetailsProps) {
           </Group>
         )}
 
-        {payload.actionName && (
+        {payload.actionName ? (
           <Group gap={5} wrap="nowrap">
             <IconBolt size={12} style={{ opacity: 0.6, flexShrink: 0 }} />
             <Text size="xs" truncate>
               {payload.actionName}
+              {payload.armHidden
+                ? ` · ${ARMS_HIDDEN_TEXT}`
+                : payload.arm?.length
+                  ? ` · ${payload.arm.join(', ')}`
+                  : ''}
             </Text>
           </Group>
-        )}
+        ) : null}
       </Stack>
 
       {payload.dateExecuted && (

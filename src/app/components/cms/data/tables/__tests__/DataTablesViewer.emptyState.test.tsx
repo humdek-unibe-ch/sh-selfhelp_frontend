@@ -13,12 +13,19 @@ import { renderWithProviders } from '../../../../../../test-utils/renderWithProv
 const useDataTables = vi.fn();
 vi.mock('../../../../../../hooks/useData', () => ({
     useDataTables: () => useDataTables(),
+    useRestoreDataTable: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('../SingleDataTable', () => ({ default: () => null }));
 
 import { DataTablesViewer } from '../DataTablesViewer';
 
-const props = { selectedUserId: -1, showDeleted: false, selectedLanguageId: 1 };
+const props = {
+    selectedUserId: -1,
+    showDeletedRows: false,
+    showDeletedTables: false,
+    canDeleteTables: false,
+    selectedLanguageId: 1,
+};
 
 describe('DataTablesViewer empty state', () => {
     it('asks to pick tables when tables exist but none are selected', () => {

@@ -40,6 +40,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('../../../../../../hooks/useRoles', () => ({
+    useRestoreRole: () => ({ mutate: vi.fn(), isPending: false }),
     useRoles: () => ({
         data: {
             roles: state.roles,

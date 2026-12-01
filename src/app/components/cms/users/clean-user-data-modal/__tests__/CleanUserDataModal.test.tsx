@@ -25,13 +25,11 @@ function setup() {
 }
 
 describe('CleanUserDataModal', () => {
-    it('spells out what is destroyed and that the account survives', () => {
+    it('lists the three erasure groups the server reports and that the account survives', () => {
         setup();
-        expect(screen.getByText('all activity logs')).toBeInTheDocument();
-        expect(screen.getByText('all input data entered by this user')).toBeInTheDocument();
-        // The backend also deletes the user's uploaded form files from disk.
-        expect(screen.getByText('all files uploaded by this user')).toBeInTheDocument();
-        expect(screen.getByText('all scheduled actions for this user')).toBeInTheDocument();
+        expect(screen.getByText(/^Erased:/)).toBeInTheDocument();
+        expect(screen.getByText(/^Detached but kept:/)).toBeInTheDocument();
+        expect(screen.getByText(/^Kept with text removed:/)).toBeInTheDocument();
         expect(screen.getByText(/The user account itself is kept/)).toBeInTheDocument();
         expect(screen.getByText(/cannot be undone/)).toBeInTheDocument();
     });

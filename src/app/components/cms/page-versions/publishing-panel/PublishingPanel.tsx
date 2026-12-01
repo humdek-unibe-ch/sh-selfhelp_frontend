@@ -434,10 +434,10 @@ export function PublishingPanel({
                                             </Tooltip>
                                         )}
                                         {showDeleteVersions && <Tooltip
-                                            label={lockPausedLabel && !canDeleteVersions ? lockPausedLabel : 'Delete Version'}
+                                            label={lockPausedLabel && !canDeleteVersions ? lockPausedLabel : 'Hide version'}
                                         >
                                             <ActionIcon
-                                                aria-label="Delete Version"
+                                                aria-label="Hide version"
                                                 variant="light"
                                                 color="red"
                                                 onClick={() => handleDeleteVersion(version.id)}
@@ -472,7 +472,7 @@ export function PublishingPanel({
                 isPublished={selectedVersion?.id === currentPublishedVersionId}
             />
 
-            {/* Delete Version Modal */}
+            {/* Hide Version Modal */}
             <DeleteVersionModal
                 opened={deleteModalOpened}
                 onClose={() => {

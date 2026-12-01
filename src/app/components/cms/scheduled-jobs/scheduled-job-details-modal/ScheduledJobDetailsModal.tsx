@@ -24,12 +24,15 @@ import {
 } from '@mantine/core';
 import { IconPlayerPlay, IconTrash, IconMail, IconSettings, IconBell, IconCalendar, IconUser, IconClock } from '@tabler/icons-react';
 import { useScheduledJob, useScheduledJobTransactions } from '../../../../../hooks/useScheduledJobs';
-import { type IScheduledJobConfig } from '../../../../../types/responses/admin/scheduled-jobs.types';
+import { type IScheduledJobConfig, type IScheduledJobDetailData } from '../../../../../types/responses/admin/scheduled-jobs.types';
 import { getStatusColor } from '../../../../../utils/status-color.utils';
 import { isJobActionAllowed } from '../utils/job-status';
 import { useScheduledJobRights } from '../utils/useScheduledJobRights';
 import DOMPurify from 'isomorphic-dompurify';
 import { ModalWrapper } from '../../../shared';
+import { ScheduledJobOriginPanel } from './ScheduledJobOriginPanel';
+import { ScheduledJobDeliveryPanel } from './ScheduledJobDeliveryPanel';
+import { CONTENT_REMOVED_TEXT } from '../utils/job-origin.utils';
 
 
 // Job type configurations for structured display
@@ -74,7 +77,14 @@ function formatTransactionLog(log: string): TFormattedTransactionLog {
 }
 
 // Component to render email job configuration
-function EmailJobConfig({ config }: { config: IScheduledJobConfig }) {
+function EmailJobConfig({ config, redactedAt }: { config: IScheduledJobConfig; redactedAt?: string | null }) {
+  if (redactedAt) {
+    return (
+      <Text size="sm" c="dimmed" title={new Date(redactedAt).toLocaleString()}>
+        {CONTENT_REMOVED_TEXT}
+      </Text>
+    );
+  }
   const emailConfig = config.email || {};
   const cleanBody = DOMPurify.sanitize(emailConfig.body || "", {
     ALLOWED_TAGS: [],
@@ -265,7 +275,15 @@ function NotificationJobConfig({ config }: { config: unknown }) {
 }
 
 // Main configuration renderer
-function JobConfiguration({ jobType, config }: { jobType: string, config: unknown }) {
+function JobConfiguration({
+  jobType,
+  config,
+  redactedAt,
+}: {
+  jobType: string;
+  config: unknown;
+  redactedAt?: string | null;
+}) {
     const jobTypeKey = jobType.toLowerCase() as keyof typeof JOB_TYPE_CONFIGS;
     const jobConfig = JOB_TYPE_CONFIGS[jobTypeKey];
 
@@ -285,7 +303,7 @@ function JobConfiguration({ jobType, config }: { jobType: string, config: unknow
                 <Text fw={500}>{jobConfig.displayName} Configuration</Text>
             </Group>
 
-            {jobTypeKey === 'email' && <EmailJobConfig config={typedConfig} />}
+            {jobTypeKey === 'email' && <EmailJobConfig config={typedConfig} redactedAt={redactedAt} />}
             {jobTypeKey === 'task' && <TaskJobConfig config={typedConfig} />}
             {jobTypeKey === 'notification' && <NotificationJobConfig config={config} />}
         </Stack>
@@ -293,6 +311,20 @@ function JobConfiguration({ jobType, config }: { jobType: string, config: unknow
 }
 
 // Using the imported type instead of local interface
+
+function parseJobConfig(config: IScheduledJobDetailData['config']): IScheduledJobConfig | null {
+    if (!config) {
+        return null;
+    }
+    if (typeof config === 'string') {
+        try {
+            return JSON.parse(config) as IScheduledJobConfig;
+        } catch {
+            return null;
+        }
+    }
+    return config as IScheduledJobConfig;
+}
 
 interface IScheduledJobDetailsModalProps {
     opened: boolean;
@@ -315,6 +347,8 @@ export function ScheduledJobDetailsModal({
 
     const jobDetails = jobDetailsData?.data;
     const transactions = transactionsData?.data || [];
+
+    const parsedConfig = jobDetails ? parseJobConfig(jobDetails.config) : null;
 
     const formatDate = (dateString: string) => {
         if (!dateString) return '-';
@@ -464,13 +498,18 @@ export function ScheduledJobDetailsModal({
                         </Stack>
                     </Paper>
 
+                    <ScheduledJobOriginPanel job={jobDetails} />
+
+                    <ScheduledJobDeliveryPanel job={jobDetails} />
+
                     {/* Configuration */}
-                    {jobDetails.config && (
+                    {(parsedConfig || jobDetails.redacted_at) && (
                         <Paper p="md" withBorder>
                             <Title order={4} mb="md">Configuration</Title>
                             <JobConfiguration
                                 jobType={typeof jobDetails.job_type === 'string' ? jobDetails.job_type : jobDetails.job_type?.value}
-                                config={jobDetails.config}
+                                config={parsedConfig ?? {}}
+                                redactedAt={jobDetails.redacted_at}
                             />
                         </Paper>
                     )}

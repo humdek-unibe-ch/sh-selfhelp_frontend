@@ -31,6 +31,8 @@ export interface IJobEventPayload {
   dateExecuted: string | null;
   /** Name of the associated action, or null */
   actionName: string | null;
+  armHidden?: boolean;
+  arm?: string[] | null;
 }
 
 /**
@@ -66,6 +68,8 @@ export function mapJobsToEvents(jobs: IScheduledJob[]): ScheduleEventData[] {
         dateToBeExecuted: job.date_to_be_executed,
         dateExecuted: job.date_executed,
         actionName: job.action_name,
+        armHidden: job.arm_hidden,
+        arm: job.arm,
       } satisfies IJobEventPayload,
     };
   });

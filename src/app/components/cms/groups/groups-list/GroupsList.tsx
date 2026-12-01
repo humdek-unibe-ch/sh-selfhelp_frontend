@@ -45,7 +45,7 @@ import {
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
-import { useGroups } from '../../../../../hooks/useGroups';
+import { useGroups, useRestoreGroup } from '../../../../../hooks/useGroups';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import type { IGroupDetails, IGroupsListParams } from '../../../../../types/responses/admin/groups.types';
@@ -55,6 +55,14 @@ import { EmptyState } from '../../../shared/common/EmptyState';
 import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 import { GroupMembersModal } from './GroupMembersModal';
 import classes from './GroupsList.module.css';
+import {
+  DeletedBadge,
+  DELETED_ROW_STYLE,
+  RestoreActionIcon,
+  ShowDeletedSwitch,
+} from '../../shared/deleted-items';
+import { HistoryActionIcon, RevisionHistoryModal } from '../../../shared/history';
+import { deletedFilterFor, isMarkedDeleted } from '../../../../../utils/deleted.utils';
 
 interface IGroupsListProps {
   onCreateGroup?: () => void;
@@ -83,6 +91,8 @@ export function GroupsList({
 
   // The group whose members are being viewed, or null when the modal is closed.
   const [membersOf, setMembersOf] = useState<{ id: number; name: string } | null>(null);
+  const [historyOf, setHistoryOf] = useState<{ id: number; name: string } | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   const { permissionChecker } = useAuthUser();
   const canManageAcls = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_GROUP_ACL) ?? false;
@@ -94,6 +104,9 @@ export function GroupsList({
   const mayDeleteGroups = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_GROUP_DELETE) ?? false;
   // The members dialog reads the Users list.
   const canViewMembers = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_USER_READ) ?? false;
+  const canReadGroups = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_GROUP_READ) ?? false;
+
+  const restoreGroup = useRestoreGroup();
 
   // Fetch groups data
   const { data: groupsData, isFetching, refetch, error } = useGroups(params);
@@ -168,8 +181,17 @@ export function GroupsList({
       sort: 'name',
       sortDirection: 'asc',
     };
+    setShowDeleted(false);
     setFilterParams(defaultParams);
     setParams(defaultParams);
+  }, []);
+
+  const handleShowDeletedChange = useCallback((checked: boolean) => {
+    setShowDeleted(checked);
+    const deleted = deletedFilterFor(checked);
+    const next = (prev: IGroupsListParams) => ({ ...prev, deleted, page: 1 });
+    setFilterParams(next);
+    setParams(next);
   }, []);
 
   // Define table columns
@@ -189,9 +211,14 @@ export function GroupsList({
         header: ({ column }) => <SortHeader label="Name" column={column} />,
         cell: ({ row }) => (
           <div className={classes.nameText}>
-            <Text size="sm" fw={600} className={classes.groupName}>
-              {row.original.name}
-            </Text>
+            <Group gap="xs" wrap="nowrap" align="center">
+              <Text size="sm" fw={600} className={classes.groupName}>
+                {row.original.name}
+              </Text>
+              {isMarkedDeleted(row.original) && (
+                <DeletedBadge deletedAt={row.original.deleted_at} />
+              )}
+            </Group>
             {row.original.description && (
               <Text size="xs" c="dimmed" className={classes.groupDescription}>
                 {row.original.description}
@@ -227,76 +254,106 @@ export function GroupsList({
       {
         id: "actions",
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
-        cell: ({ row }) => (
-          <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
-            {mayUpdateGroups && row.original.can_update === true && (
-              <Tooltip label="Edit group" withArrow>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  size="sm"
-                  aria-label="Edit group"
-                  onClick={() => onEditGroup?.(row.original.id)}
-                >
-                  <IconEdit size={16} />
-                </ActionIcon>
-              </Tooltip>
-            )}
+        cell: ({ row }) => {
+          const group = row.original;
+          const markedDeleted = isMarkedDeleted(group);
 
-            {canManageAcls && (
-              <Tooltip label="Page access" withArrow>
-                <ActionIcon
-                  variant="subtle"
-                  size="sm"
-                  color="blue"
-                  aria-label="Page access"
-                  onClick={() =>
-                    onManageAcls?.(row.original.id, row.original.name)
-                  }
-                >
-                  <IconShield size={16} />
-                </ActionIcon>
-              </Tooltip>
-            )}
-
-            <Menu shadow="md" width={200} position="bottom-end" withArrow>
-              <Menu.Target>
-                <ActionIcon variant="subtle" color="gray" size="sm" aria-label="More actions">
-                  <IconDots size={16} />
-                </ActionIcon>
-              </Menu.Target>
-
-              <Menu.Dropdown>
-                <Menu.Item
-                  leftSection={<IconUsers size={14} />}
-                  disabled={!canViewMembers}
-                  onClick={() =>
-                    setMembersOf({ id: row.original.id, name: row.original.name })
-                  }
-                >
-                  View members
-                </Menu.Item>
-                {mayDeleteGroups && row.original.can_delete === true && (
-                  <>
-                    <Menu.Divider />
-                    <Menu.Item
-                      leftSection={<IconTrash size={14} />}
-                      color="red"
-                      onClick={() =>
-                        onDeleteGroup?.(row.original.id, row.original.name)
-                      }
-                    >
-                      Delete group
-                    </Menu.Item>
-                  </>
+          if (markedDeleted) {
+            return (
+              <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
+                {canReadGroups && (
+                  <HistoryActionIcon onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
                 )}
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        ),
+                {mayDeleteGroups && group.can_delete !== false && (
+                  <RestoreActionIcon
+                    itemLabel="group"
+                    loading={restoreGroup.isPending}
+                    onRestore={() => restoreGroup.mutate(group.id)}
+                  />
+                )}
+              </Group>
+            );
+          }
+
+          return (
+            <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
+              {canReadGroups && (
+                <HistoryActionIcon onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
+              )}
+
+              {mayUpdateGroups && group.can_update === true && (
+                <Tooltip label="Edit group" withArrow>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size="sm"
+                    aria-label="Edit group"
+                    onClick={() => onEditGroup?.(group.id)}
+                  >
+                    <IconEdit size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+
+              {canManageAcls && (
+                <Tooltip label="Page access" withArrow>
+                  <ActionIcon
+                    variant="subtle"
+                    size="sm"
+                    color="blue"
+                    aria-label="Page access"
+                    onClick={() => onManageAcls?.(group.id, group.name)}
+                  >
+                    <IconShield size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+
+              <Menu shadow="md" width={200} position="bottom-end" withArrow>
+                <Menu.Target>
+                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="More actions">
+                    <IconDots size={16} />
+                  </ActionIcon>
+                </Menu.Target>
+
+                <Menu.Dropdown>
+                  <Menu.Item
+                    leftSection={<IconUsers size={14} />}
+                    disabled={!canViewMembers}
+                    onClick={() => setMembersOf({ id: group.id, name: group.name })}
+                  >
+                    View members
+                  </Menu.Item>
+                  {mayDeleteGroups && group.can_delete === true && (
+                    <>
+                      <Menu.Divider />
+                      <Menu.Item
+                        leftSection={<IconTrash size={14} />}
+                        color="red"
+                        onClick={() => onDeleteGroup?.(group.id, group.name)}
+                      >
+                        Delete group
+                      </Menu.Item>
+                    </>
+                  )}
+                </Menu.Dropdown>
+              </Menu>
+            </Group>
+          );
+        },
       },
     ],
-    [onEditGroup, onDeleteGroup, onManageAcls, canManageAcls, canViewMembers, mayUpdateGroups, mayDeleteGroups],
+    [
+      onEditGroup,
+      onDeleteGroup,
+      onManageAcls,
+      canManageAcls,
+      canViewMembers,
+      canReadGroups,
+      mayUpdateGroups,
+      mayDeleteGroups,
+      restoreGroup,
+    ],
   );
 
   // Initialize table
@@ -365,6 +422,14 @@ export function GroupsList({
             </Group>
 
             <Group justify="flex-end" gap="md" align="flex-end">
+              {mayDeleteGroups && (
+                <ShowDeletedSwitch
+                  checked={showDeleted}
+                  onChange={handleShowDeletedChange}
+                  itemsLabel="groups"
+                  disabled={isFetching}
+                />
+              )}
               <Select
                 label="Rows per page"
                 value={filterParams.pageSize?.toString() || "20"}
@@ -415,7 +480,10 @@ export function GroupsList({
               </TableThead>
               <TableTbody>
                 {table.getRowModel().rows.map((row) => (
-                  <TableTr key={row.id}>
+                  <TableTr
+                    key={row.id}
+                    style={isMarkedDeleted(row.original) ? DELETED_ROW_STYLE : undefined}
+                  >
                     {row.getVisibleCells().map((cell) => (
                       <TableTd key={cell.id} className={tableStyles.tableCell}>
                         {flexRender(
@@ -462,6 +530,14 @@ export function GroupsList({
         opened={membersOf !== null}
         onClose={() => setMembersOf(null)}
         group={membersOf}
+      />
+
+      <RevisionHistoryModal
+        opened={historyOf !== null}
+        onClose={() => setHistoryOf(null)}
+        kind="group"
+        itemId={historyOf?.id ?? null}
+        title={historyOf ? `History · group ${historyOf.name}` : 'History'}
       />
     </Card>
   );

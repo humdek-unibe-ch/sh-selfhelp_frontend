@@ -19,6 +19,9 @@ import { type IAdminPage } from '../../types/responses/admin/admin.types';
 export interface AdminState {
     selectedKeyword: string | null;
     expandedPageIds: Set<number>;
+    /** "Show deleted" for the page tree: people with the page delete right see marked pages (C3). Not persisted. */
+    showDeletedPages: boolean;
+    setShowDeletedPages: (value: boolean) => void;
     setSelectedKeyword: (keyword: string | null) => void;
     setExpandedPageIds: (pageIds: Set<number>) => void;
     togglePageExpanded: (pageId: number) => void;
@@ -30,6 +33,11 @@ export const useAdminStore = create<AdminState>()(
         (set, get) => ({
             selectedKeyword: null,
             expandedPageIds: new Set<number>(),
+            showDeletedPages: false,
+
+            setShowDeletedPages: (value: boolean) => {
+                set({ showDeletedPages: value });
+            },
 
             setSelectedKeyword: (keyword: string | null) => {
                 set({ selectedKeyword: keyword });
@@ -96,8 +104,11 @@ export const useSetSelectedKeyword = () =>
 export const useExpandedPageIds = (): Set<number> =>
     useAdminStore((state) => state.expandedPageIds);
 
-export const useSetExpandedPageIds = () =>
-    useAdminStore((state) => state.setExpandedPageIds);
+export const useShowDeletedPages = (): boolean =>
+    useAdminStore((state) => state.showDeletedPages);
+
+export const useSetShowDeletedPages = () =>
+    useAdminStore((state) => state.setShowDeletedPages);
 
 export const useTogglePageExpanded = () =>
     useAdminStore((state) => state.togglePageExpanded);

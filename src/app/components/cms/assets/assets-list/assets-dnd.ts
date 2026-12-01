@@ -13,6 +13,7 @@ import {
 import { pointerOutsideOfPreview } from '@atlaskit/pragmatic-drag-and-drop/element/pointer-outside-of-preview';
 import { setCustomNativeDragPreview } from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
 import type { IAssetFolder } from '../../../../../api/admin/asset.api';
+import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
 import { folderDescendantIds, folderPathLabel } from '../assets.utils';
 import styles from './assets-tree.module.css';
 
@@ -74,6 +75,10 @@ function isAssetDrag(data: Record<string | symbol, unknown>): data is TAssetDrag
  * subtree or the folder it is already in.
  */
 export function canDropOn(drag: TAssetDrag, targetFolderId: number | null, folders: IAssetFolder[]): boolean {
+  if (targetFolderId !== null) {
+    const target = folders.find((folder) => folder.id === targetFolderId);
+    if (target && isMarkedDeleted(target)) return false;
+  }
   if (drag.type === DRAG_ASSETS) {
     return drag.folderIds.some((folderId) => folderId !== targetFolderId);
   }

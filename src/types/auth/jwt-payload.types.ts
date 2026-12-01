@@ -137,6 +137,10 @@ export const PERMISSIONS = {
     // Action translations
 
     // Actions (CRUD)
+    // `arms.read` shapes responses only (no route): without it a randomized action's arms, texts,
+    // summary and seed are hidden (contracts C10, C19).
+    ADMIN_ACTION_ARMS_READ: 'admin.action.arms.read',
+    ADMIN_ACTION_CREATE: 'admin.action.create',
     ADMIN_ACTION_DELETE: 'admin.action.delete',
     ADMIN_ACTION_READ: 'admin.action.read',
     ADMIN_ACTION_UPDATE: 'admin.action.update',
@@ -216,6 +220,7 @@ export const PERMISSIONS = {
     ADMIN_ROLE_UPDATE: 'admin.role.update',
 
     // Scheduled jobs
+    ADMIN_SCHEDULED_JOB_CANCEL: 'admin.scheduled_job.cancel',
     ADMIN_SCHEDULED_JOB_DELETE: 'admin.scheduled_job.delete',
     ADMIN_SCHEDULED_JOB_EXECUTE: 'admin.scheduled_job.execute',
     ADMIN_SCHEDULED_JOB_MANAGE: 'admin.scheduled_job.manage',
@@ -250,4 +255,7 @@ export const PERMISSIONS = {
     ADMIN_USER_IMPERSONATE: 'admin.user.impersonate',
     ADMIN_USER_READ: 'admin.user.read',
     ADMIN_USER_UPDATE: 'admin.user.update',
+
+    // Forms: write for a participant the person manages (contract C6)
+    FORM_ON_BEHALF: 'form.on_behalf',
 } as const;

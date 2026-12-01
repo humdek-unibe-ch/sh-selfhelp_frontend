@@ -23,7 +23,7 @@ import {
   Checkbox,
   Group,
   LoadingOverlay,
-  Menu,
+  Switch,
   TextInput,
   Table,
   TableTbody,
@@ -38,14 +38,29 @@ import {
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
-import { IconEdit, IconTrash, IconDatabaseOff, IconSearch, IconRefresh, IconDownload, IconFileTypeCsv, IconFileTypeXls, IconJson, IconFileZip, IconHistory } from '@tabler/icons-react';
+import { IconEdit, IconTrash, IconDatabaseOff, IconSearch, IconRefresh, IconDownload, IconFileZip, IconHistory, IconEraser, IconFilterOff, IconFilter } from '@tabler/icons-react';
 import { AdminDataHistoryModal } from '../modals/AdminDataHistoryModal';
-import { useDataRows, useDeleteRecord, useDeleteTable, useExportTable, useTableColumns } from '../../../../../hooks/useData';
+import {
+  useDataRows,
+  useDeleteRecord,
+  useDeleteTable,
+  useEraseDataTable,
+  useExportTable,
+  useExcludeRecord,
+  useIncludeRecord,
+  useTableColumns,
+} from '../../../../../hooks/useData';
 import { useDataTableOptionLabelMaps } from '../../../../../hooks/useDataTableOptionLabelMaps';
 import { usePublicLanguages } from '../../../../../hooks/useLanguages';
-import type { TDataExportFormat } from '../../../../../types/responses/admin/data.types';
+import type { IDataExportTableParams } from '../../../../../types/responses/admin/data.types';
 import { DataTableEditorModal } from '../modals/DataTableEditorModal';
 import { ConfirmDeleteTableModal } from '../modals/ConfirmDeleteTableModal';
+import { EraseTableModal } from '../modals/EraseTableModal';
+import { ExportDataTableModal } from '../modals/ExportDataTableModal';
+import { RecordExclusionModal } from '../modals/RecordExclusionModal';
+import { DELETED_ROW_STYLE } from '../../shared/deleted-items';
+import { dataTableCrudAllowsUpdate } from './data-table-access.utils';
+import { describeApiError, isApiErrorCode } from '../../../../../utils/api-error-texts';
 import {
   getDataCellDisplayValue,
   getDataCellStoredCode,
@@ -62,15 +77,48 @@ interface ISingleDataTableProps {
   displayName: string;
   locked?: boolean; // table label admin-locked (provenance `manual`, issue #56)
   selectedUserId: number; // -1 means all users
-  showDeleted: boolean;
+  showDeletedRows: boolean;
   selectedLanguageId: number;
+  tableCrud?: number | string | null;
+  canDeleteTables?: boolean;
 }
 
-export default function SingleDataTable({ formId, tableName, displayName, locked = false, selectedUserId, showDeleted, selectedLanguageId }: ISingleDataTableProps) {
+function isRecordExcluded(row: Record<string, unknown>): boolean {
+  const at = row._excluded_at;
+  return typeof at === 'string' && at !== '';
+}
+
+function isTestRecord(row: Record<string, unknown>): boolean {
+  return row._is_test === true || row._is_test === 1 || row._is_test === '1';
+}
+
+export default function SingleDataTable({
+  formId,
+  tableName,
+  displayName,
+  locked = false,
+  selectedUserId,
+  showDeletedRows,
+  selectedLanguageId,
+  tableCrud,
+  canDeleteTables = false,
+}: ISingleDataTableProps) {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isDeleteRowOpen, setIsDeleteRowOpen] = useState<null | { id: number; label: string }>(null);
-  const [historyRecord, setHistoryRecord] = useState<null | { id: number; version?: number }>(null);
+  const [historyRecord, setHistoryRecord] = useState<null | {
+    id: number;
+    version?: number;
+    excludedAt?: string | null;
+    excludedReason?: string | null;
+    isTest?: boolean;
+  }>(null);
   const [isDeleteTableOpen, setIsDeleteTableOpen] = useState(false);
+  const [isEraseTableOpen, setIsEraseTableOpen] = useState(false);
+  const [eraseError, setEraseError] = useState<string | null>(null);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exclusionModal, setExclusionModal] = useState<null | { recordId: number; label: string; mode: 'exclude' | 'include' }>(null);
+  const [includeTest, setIncludeTest] = useState(false);
+  const [includeExcluded, setIncludeExcluded] = useState(false);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
   // Meta columns (C19 content_ref) stay hidden until the admin asks for them.
@@ -80,25 +128,40 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
     setSorting([]);
     setGlobalFilter('');
     setColumnVisibility({ content_ref: false });
-  }, [tableName, selectedUserId, showDeleted, selectedLanguageId]);
+  }, [tableName, selectedUserId, showDeletedRows, selectedLanguageId, includeTest, includeExcluded]);
   const deleteRecord = useDeleteRecord();
   const deleteTable = useDeleteTable();
+  const eraseTable = useEraseDataTable();
   const exportTable = useExportTable();
+  const excludeRecord = useExcludeRecord(tableName);
+  const includeRecord = useIncludeRecord(tableName);
+  const canManageExclusion = dataTableCrudAllowsUpdate(tableCrud);
 
-  const handleExport = (format: TDataExportFormat) => {
-    exportTable.mutate({
+  const exportBaseParams = useMemo(
+    (): Omit<IDataExportTableParams, 'format'> => ({
+      user_id: selectedUserId !== -1 ? selectedUserId : undefined,
+      language_id: selectedLanguageId,
+      exclude_deleted: !showDeletedRows,
+    }),
+    [selectedUserId, selectedLanguageId, showDeletedRows],
+  );
+
+  const handleExport = async (params: IDataExportTableParams) => {
+    await exportTable.mutateAsync({
       tableName,
       displayName,
-      params: {
-        format,
-        user_id: selectedUserId !== -1 ? selectedUserId : undefined,
-        language_id: selectedLanguageId,
-        exclude_deleted: !showDeleted,
-      },
+      params,
     });
   };
 
-  const { data, isLoading, isFetching, refetch } = useDataRows({ table_name: tableName, user_id: selectedUserId !== -1 ? selectedUserId : undefined, exclude_deleted: !showDeleted, language_id: selectedLanguageId });
+  const { data, isLoading, isFetching, refetch } = useDataRows({
+    table_name: tableName,
+    user_id: selectedUserId !== -1 ? selectedUserId : undefined,
+    exclude_deleted: !showDeletedRows,
+    language_id: selectedLanguageId,
+    include_test: includeTest || undefined,
+    include_excluded: includeExcluded || undefined,
+  });
   const { data: columnsResp } = useTableColumns(tableName);
   const { languages } = usePublicLanguages();
   const { data: fetchedOptionLabelMaps = {} } = useDataTableOptionLabelMaps(tableName, selectedLanguageId, languages);
@@ -191,6 +254,8 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
           const recordId = Number(row.original.record_id ?? 0);
           if (!recordId || isDeleted) return null;
           const version = Number(row.original.version ?? row.original._version ?? 0) || undefined;
+          const excluded = isRecordExcluded(row.original);
+          const excludedReason = typeof row.original._excluded_reason === 'string' ? row.original._excluded_reason : null;
           return (
             <Group gap={2} wrap="nowrap" justify="flex-end" className={tableStyles.actionsCell}>
               <Tooltip label="History" withArrow>
@@ -198,11 +263,38 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
                   variant="subtle"
                   size="sm"
                   aria-label="Record history"
-                  onClick={() => setHistoryRecord({ id: recordId, version })}
+                  onClick={() =>
+                    setHistoryRecord({
+                      id: recordId,
+                      version,
+                      excludedAt: excluded ? (row.original._excluded_at as string) : null,
+                      excludedReason,
+                      isTest: isTestRecord(row.original),
+                    })
+                  }
                 >
                   <IconHistory size={16} />
                 </ActionIcon>
               </Tooltip>
+              {canManageExclusion && (
+                <Tooltip label={excluded ? 'Include again' : 'Exclude from analysis'} withArrow>
+                  <ActionIcon
+                    variant="subtle"
+                    size="sm"
+                    color={excluded ? 'teal' : 'orange'}
+                    aria-label={excluded ? 'Include again' : 'Exclude from analysis'}
+                    onClick={() =>
+                      setExclusionModal({
+                        recordId,
+                        label: `${displayName} #${recordId}`,
+                        mode: excluded ? 'include' : 'exclude',
+                      })
+                    }
+                  >
+                    {excluded ? <IconFilter size={16} /> : <IconFilterOff size={16} />}
+                  </ActionIcon>
+                </Tooltip>
+              )}
               <Tooltip label="Delete row" withArrow>
                 <ActionIcon variant="subtle" color="red" size="sm" aria-label="Delete row" onClick={() => setIsDeleteRowOpen({ id: recordId, label: `${displayName} #${recordId}` })}>
                   <IconTrash size={16} />
@@ -213,7 +305,7 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
         },
       },
     ];
-  }, [rows, displayName, labelByKey, optionLabelMaps, columnsResp?.columns, fileColumnKeys]);
+  }, [rows, displayName, labelByKey, optionLabelMaps, columnsResp?.columns, fileColumnKeys, canManageExclusion]);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
@@ -253,39 +345,43 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
           <Text c="dimmed">({tableName}) • {rows.length} records</Text>
         </Group>
         <Group gap="xs">
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <Tooltip label="Export table">
-                <ActionIcon variant="subtle" loading={exportTable.isPending} aria-label="Export table">
-                  <IconDownload size={16} />
-                </ActionIcon>
-              </Tooltip>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Label>Export as</Menu.Label>
-              <Menu.Item leftSection={<IconFileTypeCsv size={16} />} onClick={() => handleExport('csv')}>
-                CSV
-              </Menu.Item>
-              <Menu.Item leftSection={<IconFileTypeXls size={16} />} onClick={() => handleExport('xlsx')}>
-                Excel
-              </Menu.Item>
-              <Menu.Item leftSection={<IconJson size={16} />} onClick={() => handleExport('json')}>
-                JSON
-              </Menu.Item>
-              {shownRecordIdsWithFiles.length > 0 && (
-                <>
-                  <Menu.Divider />
-                  <Menu.Item
-                    component="a"
-                    href={`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLE_FILES_ZIP.route(tableName, shownRecordIdsWithFiles)}`}
-                    leftSection={<IconFileZip size={16} />}
-                  >
-                    All files (zip)
-                  </Menu.Item>
-                </>
-              )}
-            </Menu.Dropdown>
-          </Menu>
+          <Tooltip label="Export table">
+            <ActionIcon
+              variant="subtle"
+              loading={exportTable.isPending}
+              aria-label="Export table"
+              onClick={() => setExportModalOpen(true)}
+            >
+              <IconDownload size={16} />
+            </ActionIcon>
+          </Tooltip>
+          {shownRecordIdsWithFiles.length > 0 && (
+            <Tooltip label="Download all files (zip)">
+              <ActionIcon
+                variant="subtle"
+                aria-label="Download all files zip"
+                component="a"
+                href={`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ADMIN_DATA_TABLE_FILES_ZIP.route(tableName, shownRecordIdsWithFiles)}`}
+              >
+                <IconFileZip size={16} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+          {canDeleteTables && (
+            <Tooltip label="Erase table content (permanent)">
+              <ActionIcon
+                aria-label="Erase table content"
+                variant="subtle"
+                color="red"
+                onClick={() => {
+                  setEraseError(null);
+                  setIsEraseTableOpen(true);
+                }}
+              >
+                <IconEraser size={16} />
+              </ActionIcon>
+            </Tooltip>
+          )}
           <Tooltip label="Refresh table data">
             <ActionIcon aria-label="Refresh table data" variant="subtle" onClick={() => refetch()} loading={isFetching}>
               <IconRefresh size={16} />
@@ -312,6 +408,16 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
           onChange={(event) => setGlobalFilter(event.currentTarget.value)}
           w={300}
           size="sm"
+        />
+        <Switch
+          label="Include test participants"
+          checked={includeTest}
+          onChange={(event) => setIncludeTest(event.currentTarget.checked)}
+        />
+        <Switch
+          label="Include excluded records"
+          checked={includeExcluded}
+          onChange={(event) => setIncludeExcluded(event.currentTarget.checked)}
         />
         {hasContentRefColumn && (
           <Checkbox
@@ -342,13 +448,39 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
               ))}
             </TableThead>
             <TableTbody>
-              {table.getRowModel().rows.map((row) => (
-                <TableTr key={row.id}>
-                  {row.getVisibleCells().map((cell) => (
-                    <TableTd key={cell.id} className={tableStyles.tableCell}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableTd>
-                  ))}
-                </TableTr>
-              ))}
+              {table.getRowModel().rows.map((row) => {
+                const excluded = isRecordExcluded(row.original);
+                const test = isTestRecord(row.original);
+                const excludedReason =
+                  typeof row.original._excluded_reason === 'string' ? row.original._excluded_reason : '';
+                return (
+                  <TableTr key={row.id} style={excluded ? DELETED_ROW_STYLE : undefined}>
+                    {row.getVisibleCells().map((cell) => (
+                      <TableTd key={cell.id} className={tableStyles.tableCell}>
+                        {cell.column.id === 'actions' ? (
+                          <Group gap={4} wrap="nowrap" justify="flex-end">
+                            {test && (
+                              <Badge size="xs" color="gray" variant="light">
+                                Test
+                              </Badge>
+                            )}
+                            {excluded && (
+                              <Tooltip label={excludedReason || 'Excluded from analysis'}>
+                                <Badge size="xs" color="orange" variant="light">
+                                  Excluded
+                                </Badge>
+                              </Tooltip>
+                            )}
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </Group>
+                        ) : (
+                          flexRender(cell.column.columnDef.cell, cell.getContext())
+                        )}
+                      </TableTd>
+                    ))}
+                  </TableTr>
+                );
+              })}
             </TableTbody>
           </Table>
         </Box>
@@ -398,6 +530,57 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
         }}
       />
 
+      <ExportDataTableModal
+        opened={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        displayName={displayName}
+        baseParams={exportBaseParams}
+        loading={exportTable.isPending}
+        onExport={handleExport}
+      />
+
+      <EraseTableModal
+        opened={isEraseTableOpen}
+        onClose={() => {
+          setIsEraseTableOpen(false);
+          setEraseError(null);
+        }}
+        displayName={displayName}
+        loading={eraseTable.isPending}
+        errorMessage={eraseError}
+        onConfirm={async (confirmName) => {
+          try {
+            await eraseTable.mutateAsync({ tableId: formId, confirmName, displayName });
+            setIsEraseTableOpen(false);
+            setEraseError(null);
+          } catch (error) {
+            if (isApiErrorCode(error, 'confirm_name_mismatch', 400)) {
+              setEraseError(describeApiError(error, 'The name did not match.'));
+              return;
+            }
+            setIsEraseTableOpen(false);
+          }
+        }}
+      />
+
+      {exclusionModal && (
+        <RecordExclusionModal
+          opened
+          onClose={() => setExclusionModal(null)}
+          mode={exclusionModal.mode}
+          recordLabel={exclusionModal.label}
+          loading={excludeRecord.isPending || includeRecord.isPending}
+          onConfirm={async (reason) => {
+            if (exclusionModal.mode === 'exclude') {
+              await excludeRecord.mutateAsync({ tableId: formId, recordId: exclusionModal.recordId, reason });
+            } else {
+              await includeRecord.mutateAsync({ tableId: formId, recordId: exclusionModal.recordId, reason: reason || undefined });
+            }
+            setExclusionModal(null);
+          }}
+        />
+      )}
+
       {historyRecord && (
         <AdminDataHistoryModal
           opened={!!historyRecord}
@@ -405,6 +588,10 @@ export default function SingleDataTable({ formId, tableName, displayName, locked
           tableName={tableName}
           recordId={historyRecord.id}
           expectedVersion={historyRecord.version}
+          tableId={formId}
+          recordExcludedAt={historyRecord.excludedAt}
+          recordExcludedReason={historyRecord.excludedReason}
+          canManageExclusion={canManageExclusion}
         />
       )}
     </Card>

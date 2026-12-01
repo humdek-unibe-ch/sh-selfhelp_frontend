@@ -21,7 +21,9 @@ import {
 import { AdminShell } from '../../../components/cms/admin-shell/AdminShell';
 import { PageSections } from '../../../components/cms/pages/page-sections/PageSections';
 import { ConfigurationPageEditor } from '../../../components/cms/pages/configuration-page-editor/ConfigurationPageEditor';
-import { useAdminPages ,type  IPageHierarchy } from '../../../../hooks/useAdminPages';
+import { useAdminPages, type IPageHierarchy } from '../../../../hooks/useAdminPages';
+import { isMarkedDeleted } from '../../../../utils/deleted.utils';
+import { DeletedPagePanel } from '../../../components/cms/pages/deleted-page-panel/DeletedPagePanel';
 import { useSelectedAdminPage } from '../../../../hooks/useSelectedAdminPage';
 import { useSyncDocumentMetadata } from '../../../../hooks/useSyncDocumentMetadata';
 
@@ -98,10 +100,11 @@ function AdminPagesContent() {
   // CRITICAL FIX: Extract IDs outside useMemo and ONLY depend on primitive values
   // selectedPage object gets recreated due to useAdminPages select function creating new references
   // This was causing unmount/remount cycles when typing in fields
-  const pageId = selectedPage?.id_pages;
+  const pageDeleted = selectedPage ? isMarkedDeleted(selectedPage) : false;
+  const pageId = selectedPage && !pageDeleted ? selectedPage.id_pages : undefined;
   
   const asideContent = useMemo(() => {
-    if (isConfigurationPage) {
+    if (isConfigurationPage || pageDeleted) {
       return null;
     }
 
@@ -130,7 +133,7 @@ function AdminPagesContent() {
     return null;
     // CRITICAL: Only depend on primitive values (numbers/booleans), NOT objects
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isConfigurationPage, sectionId, pageId]);
+  }, [isConfigurationPage, pageDeleted, sectionId, pageId]);
 
   // Render main content
   const renderMainContent = () => {
@@ -181,6 +184,10 @@ function AdminPagesContent() {
           No page found with keyword: {keyword}
         </Alert>
       );
+    }
+
+    if (isMarkedDeleted(selectedPage)) {
+      return <DeletedPagePanel page={selectedPage} />;
     }
 
     // Show configuration page editor if it's a config page

@@ -5,13 +5,14 @@ SPDX-License-Identifier: MPL-2.0
 import { permissionAwareApiClient } from '../base.api';
 import { API_CONFIG } from '../../config/api.config';
 import type { IBaseApiResponse } from '../../types/responses/common/response-envelope.types';
+import type { IMarkableDeleted, TDeletedFilter } from '../../types/common/deleted.types';
 
 interface IAssetGroupRef {
   id: number;
   name: string;
 }
 
-export interface IAssetFolder {
+export interface IAssetFolder extends IMarkableDeleted {
   id: number;
   name: string;
   parent_id: number | null;
@@ -42,7 +43,7 @@ export interface IAssetDuplicate {
  * not work the rule out from `groups` / `roles` or from the caller's global
  * permission, which says nothing about an individual asset.
  */
-export interface IAsset {
+export interface IAsset extends IMarkableDeleted {
   id: number;
   uuid: string;
   name: string | null;
@@ -84,6 +85,12 @@ export interface IAssetsListParams {
   group_id?: number;
   /** 0 = only assets in no folder. */
   folder_id?: number;
+  /** `include` lists marked-deleted assets with the live ones (needs delete right). */
+  deleted?: TDeletedFilter;
+}
+
+export interface IAssetFoldersListParams {
+  deleted?: TDeletedFilter;
 }
 
 /**
@@ -155,6 +162,7 @@ export const AdminAssetApi = {
     if (params.search) query.search = params.search;
     if (params.group_id) query.group_id = params.group_id.toString();
     if (params.folder_id !== undefined) query.folder_id = params.folder_id.toString();
+    if (params.deleted) query.deleted = params.deleted;
 
     const response = await permissionAwareApiClient.get<IBaseApiResponse<IAssetsListResponse>>(
       API_CONFIG.ENDPOINTS.ADMIN_ASSETS_GET_ALL,
@@ -239,8 +247,13 @@ export const AdminAssetApi = {
     return response.data.data;
   },
 
-  async getFolders(): Promise<IAssetFolder[]> {
-    const response = await permissionAwareApiClient.get<IBaseApiResponse<IAssetFolder[]>>(API_CONFIG.ENDPOINTS.ADMIN_ASSET_FOLDERS_GET_ALL);
+  async getFolders(params: IAssetFoldersListParams = {}): Promise<IAssetFolder[]> {
+    const query: Record<string, string> = {};
+    if (params.deleted) query.deleted = params.deleted;
+    const response = await permissionAwareApiClient.get<IBaseApiResponse<IAssetFolder[]>>(
+      API_CONFIG.ENDPOINTS.ADMIN_ASSET_FOLDERS_GET_ALL,
+      Object.keys(query).length > 0 ? { params: query } : undefined,
+    );
     return response.data.data;
   },
 

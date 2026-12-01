@@ -2,7 +2,9 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-export interface IRoleDetails {
+import type { IMarkableDeleted, TDeletedFilter } from '../../common/deleted.types';
+
+export interface IRoleDetails extends IMarkableDeleted {
   id: number;
   name: string;
   description: string | null;
@@ -58,6 +60,8 @@ export interface IRolesListParams {
   search?: string;
   sort?: 'name' | 'description' | 'permissions_count' | 'users_count' | 'created_at' | 'updated_at';
   sortDirection?: 'asc' | 'desc';
+  /** `include` when "Show deleted" is on (holders of `admin.role.delete` only). */
+  deleted?: TDeletedFilter;
 }
 
 // Data Access Management Types
@@ -112,58 +116,6 @@ export interface IPluginResource {
    * (rule 4.6f / C9). Absent on older backends; treat as true then.
    */
   can_assign?: boolean;
-}
-
-export interface ICreateDataAccessPermissionRequest {
-  resource_type_id: number;
-  resource_id: number;
-  crud_permissions: number; // Bitwise permission flags
-}
-
-export interface IUpdateDataAccessPermissionRequest {
-  crud_permissions: number; // Bitwise permission flags
-}
-
-export interface ICreateDataAccessPermissionResponse {
-  id: number;
-  idRoles: number;
-  idResourceTypes: number;
-  resourceId: number;
-  crudPermissions: number;
-  createdAt: string;
-  updatedAt: string;
-  role: {
-    id: number;
-    name: string;
-    description: string | null;
-  };
-  resourceType: {
-    id: number;
-    lookupCode: string;
-    lookupValue: string;
-    typeCode: string;
-  };
-}
-
-export interface IUpdateDataAccessPermissionResponse {
-  id: number;
-  idRoles: number;
-  idResourceTypes: number;
-  resourceId: number;
-  crudPermissions: number;
-  createdAt: string;
-  updatedAt: string;
-  role: {
-    id: number;
-    name: string;
-    description: string | null;
-  };
-  resourceType: {
-    id: number;
-    lookupCode: string;
-    lookupValue: string;
-    typeCode: string;
-  };
 }
 
 export interface ISetRolePermissionsRequest {

@@ -7,11 +7,21 @@ SPDX-License-Identifier: MPL-2.0
 import { useMemo, useState } from 'react';
 import { ActionIcon, Badge, Button, Divider, Group, MultiSelect, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useTableColumns, useDeleteColumns, useUpdateColumnDisplayName, useUpdateTableDisplayName } from '../../../../../hooks/useData';
+import {
+  useTableColumns,
+  useDeleteColumns,
+  useUpdateColumnDisplayName,
+  useUpdateTableDisplayName,
+  useRestoreDataColumn,
+} from '../../../../../hooks/useData';
 import type { IDataTableColumn } from '../../../../../types/responses/admin/data.types';
 import { IconArrowBackUp, IconDeviceFloppy, IconTrash } from '@tabler/icons-react';
 import { ConfirmDeleteColumnsModal } from './ConfirmDeleteColumnsModal';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
+import { ShowDeletedSwitch, DeletedBadge, DELETED_ROW_STYLE, RestoreActionIcon } from '../../shared/deleted-items';
+import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
+import { useAuthUser } from '../../../../../hooks/useUserData';
+import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 
 interface IDataTableEditorModalProps {
   open: boolean;
@@ -24,11 +34,15 @@ interface IDataTableEditorModalProps {
 }
 
 export function DataTableEditorModal({ open, onClose, formId, tableName, displayName, locked = false }: IDataTableEditorModalProps) {
+  const { permissionChecker } = useAuthUser();
+  const canDeleteColumns = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_DATA_DELETE_COLUMNS) === true;
+  const [showDeletedColumns, setShowDeletedColumns] = useState(false);
   // Load columns only when modal is opened
-  const { data: columnsResp } = useTableColumns(open ? tableName : undefined as unknown as string);
+  const { data: columnsResp } = useTableColumns(open ? tableName : undefined as unknown as string, showDeletedColumns);
   const deleteColumns = useDeleteColumns();
   const updateColumnLabel = useUpdateColumnDisplayName();
   const updateTableLabel = useUpdateTableDisplayName();
+  const restoreColumn = useRestoreDataColumn(tableName);
 
   const columns = useMemo(() => columnsResp?.columns || [], [columnsResp?.columns]);
   // Only the table's own dynamic columns can be relabelled/deleted. Standard
@@ -53,7 +67,10 @@ export function DataTableEditorModal({ open, onClose, formId, tableName, display
   // Delete options: the value is the immutable field_key, the label is the
   // curated display_name (falling back to the key).
   const columnOptions = useMemo(
-    () => keyedColumns.map((c) => ({ value: c.fieldKey, label: c.displayName && c.displayName !== '' ? `${c.displayName} (${c.fieldKey})` : c.fieldKey })),
+  () =>
+      keyedColumns
+        .filter((c) => !isMarkedDeleted(c))
+        .map((c) => ({ value: c.fieldKey, label: c.displayName && c.displayName !== '' ? `${c.displayName} (${c.fieldKey})` : c.fieldKey })),
     [keyedColumns],
   );
 
@@ -176,7 +193,16 @@ export function DataTableEditorModal({ open, onClose, formId, tableName, display
           <Divider />
 
           <div>
-            <Title order={5}>Column labels</Title>
+            <Group justify="space-between" mb="xs">
+              <Title order={5}>Column labels</Title>
+              {canDeleteColumns && (
+                <ShowDeletedSwitch
+                  checked={showDeletedColumns}
+                  onChange={setShowDeletedColumns}
+                  itemsLabel="columns"
+                />
+              )}
+            </Group>
             <Text size="xs" c="dimmed" mb="xs">
               Rename the human-facing label without changing the stable storage key.
               Stored data, exports and interpolation tokens keep using the field key.
@@ -185,13 +211,22 @@ export function DataTableEditorModal({ open, onClose, formId, tableName, display
               <Text size="sm" c="dimmed">No columns yet.</Text>
             ) : (
               <Stack gap="xs">
-                {keyedColumns.map((col) => (
-                  <Group key={col.fieldKey} wrap="nowrap" gap="xs" align="flex-end">
+                {keyedColumns.map((col) => {
+                  const marked = isMarkedDeleted(col);
+                  return (
+                  <Group
+                    key={col.fieldKey}
+                    wrap="nowrap"
+                    gap="xs"
+                    align="flex-end"
+                    style={marked ? DELETED_ROW_STYLE : undefined}
+                  >
                     <Tooltip label="Immutable storage key (field_key)">
                       <Text size="sm" ff="monospace" w={180} style={{ flexShrink: 0 }} truncate>
                         {col.fieldKey}
                       </Text>
                     </Tooltip>
+                    {marked && <DeletedBadge deletedAt={col.deleted_at} />}
                     <Badge
                       color={col.locked ? 'orange' : 'gray'}
                       variant="light"
@@ -200,41 +235,61 @@ export function DataTableEditorModal({ open, onClose, formId, tableName, display
                     >
                       {col.locked ? 'Manual' : 'Auto'}
                     </Badge>
-                    <TextInput
-                      style={{ flex: 1 }}
-                      size="xs"
-                      aria-label={`Display label for column ${col.fieldKey}`}
-                      placeholder={col.fieldKey}
-                      value={editedLabels[col.fieldKey] ?? col.displayName ?? ''}
-                      onChange={(e) => {
-                        const v = e.currentTarget.value;
-                        setEditedLabels((d) => ({ ...d, [col.fieldKey]: v }));
-                      }}
-                    />
-                    <Tooltip label="Save label (locks it)">
-                      <ActionIcon
-                        variant="light"
-                        aria-label={`Save label for column ${col.fieldKey}`}
-                        loading={updateColumnLabel.isPending}
-                        onClick={() => void handleSaveLabel(col.fieldKey, col.displayName)}
-                      >
-                        <IconDeviceFloppy size={16} />
-                      </ActionIcon>
-                    </Tooltip>
-                    <Tooltip label="Reset to auto (follow the form input name)">
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        aria-label={`Reset label for column ${col.fieldKey} to auto`}
-                        disabled={!col.locked}
-                        loading={updateColumnLabel.isPending}
-                        onClick={() => void handleResetColumnLabel(col.fieldKey)}
-                      >
-                        <IconArrowBackUp size={16} />
-                      </ActionIcon>
-                    </Tooltip>
+                    {!marked ? (
+                      <>
+                        <TextInput
+                          style={{ flex: 1 }}
+                          size="xs"
+                          aria-label={`Display label for column ${col.fieldKey}`}
+                          placeholder={col.fieldKey}
+                          value={editedLabels[col.fieldKey] ?? col.displayName ?? ''}
+                          onChange={(e) => {
+                            const v = e.currentTarget.value;
+                            setEditedLabels((d) => ({ ...d, [col.fieldKey]: v }));
+                          }}
+                        />
+                        <Tooltip label="Save label (locks it)">
+                          <ActionIcon
+                            variant="light"
+                            aria-label={`Save label for column ${col.fieldKey}`}
+                            loading={updateColumnLabel.isPending}
+                            onClick={() => void handleSaveLabel(col.fieldKey, col.displayName)}
+                          >
+                            <IconDeviceFloppy size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label="Reset to auto (follow the form input name)">
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            aria-label={`Reset label for column ${col.fieldKey} to auto`}
+                            disabled={!col.locked}
+                            loading={updateColumnLabel.isPending}
+                            onClick={() => void handleResetColumnLabel(col.fieldKey)}
+                          >
+                            <IconArrowBackUp size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                      </>
+                    ) : (
+                      canDeleteColumns &&
+                      col.id !== null && (
+                        <RestoreActionIcon
+                          itemLabel={col.fieldKey}
+                          loading={restoreColumn.isPending}
+                          onRestore={() =>
+                            restoreColumn.mutate({
+                              tableId: formId,
+                              columnId: col.id as number,
+                              label: col.fieldKey,
+                            })
+                          }
+                        />
+                      )
+                    )}
                   </Group>
-                ))}
+                  );
+                })}
               </Stack>
             )}
           </div>

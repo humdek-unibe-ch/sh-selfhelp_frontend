@@ -3,7 +3,8 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/react-query';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
 import { UserFormModal } from '../UserFormModal';
@@ -112,4 +113,70 @@ describe('UserFormModal (edit)', () => {
         expect(invalidate).not.toHaveBeenCalled();
         expect(getUserById).not.toHaveBeenCalled();
     }, 10_000);
+});
+
+describe('UserFormModal (test participant)', () => {
+    it('sends is_test on create when the switch is on', async () => {
+        const user = userEvent.setup();
+        const createUser = vi.spyOn(AdminUserApi, 'createUser').mockResolvedValue(detailsWithGroups([]));
+
+        renderWithProviders(<UserFormModal opened mode="create" onClose={vi.fn()} />);
+
+        await user.type(screen.getByLabelText(/^Email/), 'new@test.example');
+        await user.type(screen.getByLabelText(/^Full Name/), 'New Person');
+        await user.type(screen.getByLabelText(/^Username/), 'newperson');
+        await user.type(screen.getByLabelText(/^Validation Code/), 'code123');
+        await user.click(screen.getByRole('switch', { name: /Test participant/ }));
+        await user.click(screen.getByRole('button', { name: 'Create User' }));
+
+        await waitFor(() =>
+            expect(createUser).toHaveBeenCalledWith(
+                expect.objectContaining({ is_test: true }),
+            ),
+        );
+    });
+
+    it('shows clock readout and turning-off note for a test participant on edit', async () => {
+        vi.spyOn(AdminUserApi, 'getUserById').mockResolvedValue({
+            ...detailsWithGroups([]),
+            is_test: true,
+            test_clock_offset_seconds: 86_400 + 10_800,
+        });
+
+        renderWithProviders(<UserFormModal opened mode="edit" userId={7} onClose={vi.fn()} />);
+
+        expect(await screen.findByText(/Clock: 1 day 3 hours ahead/)).toBeInTheDocument();
+
+        const user = userEvent.setup();
+        await user.click(screen.getByRole('switch', { name: /Test participant/ }));
+        expect(screen.getByText(/Turning this off puts the clock back to real time/)).toBeInTheDocument();
+    });
+
+    it('sends is_test false when the switch is turned off on edit', async () => {
+        const user = userEvent.setup();
+        vi.spyOn(AdminUserApi, 'getUserById').mockResolvedValue({
+            ...detailsWithGroups([]),
+            is_test: true,
+            test_clock_offset_seconds: 3_600,
+        });
+        const updateUser = vi.spyOn(AdminUserApi, 'updateUser').mockResolvedValue(detailsWithGroups([]));
+
+        renderWithProviders(<UserFormModal opened mode="edit" userId={7} onClose={vi.fn()} />);
+        await screen.findByText(/Clock:/);
+
+        await user.click(screen.getByRole('switch', { name: /Test participant/ }));
+        await user.click(screen.getByRole('button', { name: 'Update User' }));
+
+        await waitFor(() =>
+            expect(updateUser).toHaveBeenCalledWith(7, expect.objectContaining({ is_test: false })),
+        );
+    });
+
+    it('links Open timeline to the user timeline route in edit mode', async () => {
+        vi.spyOn(AdminUserApi, 'getUserById').mockResolvedValue(detailsWithGroups([]));
+        renderWithProviders(<UserFormModal opened mode="edit" userId={11} onClose={vi.fn()} />);
+
+        const link = await screen.findByRole('link', { name: 'Open timeline' });
+        expect(link).toHaveAttribute('href', '/admin/users/11/timeline');
+    });
 });

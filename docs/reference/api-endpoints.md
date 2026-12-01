@@ -116,6 +116,26 @@ Core 0.1.44 and later. Used by the `entry-form-list` and `data-view` styles; the
 
 A stale update, delete, quick action or restore answers `409`; the envelope's `data` is `{ reason: 'stale_version', record_id, expected_version, current_version }` (`getFormStaleVersion`).
 
+## Actions, Jobs, History and Restore (core 0.2.0)
+
+Added with the December-2026 revision wave. The exact permission of each route is in `API_CONFIG.ENDPOINTS` (`src/config/api.config.ts`), which `src/config/__tests__/api-route-contract.test.ts` checks against the backend route export. Contract: backend `docs/reference/api/14-admin-actions.md`.
+
+| Method | Endpoint (Symfony) | Description |
+| --- | --- | --- |
+| PUT / DELETE | `/admin/actions/{id}` | Update or delete (mark deleted) an action. A queued-jobs question answers `409 queued_jobs_decision_required` (resend `queued_jobs`: `keep`, `cancel`, `apply_text`; delete takes `keep` or `cancel`); a change of the allocation of a randomized action answers `409 randomization_locked` (resend `randomization_change: "confirm"`). |
+| POST | `/admin/actions/{id}/pause`, `/resume` | Resume with overdue queued jobs answers `409 overdue_decision_required` (resend `overdue: send` or `skip`). |
+| POST | `/admin/actions/{id}/dry-run` | The outcome tree for a user or a record; writes nothing. |
+| GET | `/admin/actions/{id}/history`, `/compare`, `/trigger-logs` | Version history, comparison and the trigger log; `403 arms_hidden` without `admin.action.arms.read`. |
+| POST | `/admin/{kind}/{id}/restore` | Restores a mark-deleted page, asset, asset folder, group, role, CMS app, action, data table or column (`/admin/data/tables/{id}/columns/{column}/restore`); `409 name_taken` carries `data {code, kind, name}`. List routes take `?deleted=only\|include` for holders of the delete right. |
+| POST | `/admin/data/tables/{id}/erase` | Erases the content of a table; `confirm_name` must equal the table name (`400 confirm_name_mismatch`). |
+| POST | `/admin/data/tables/{id}/records/{record}/exclude`, `/include` | Excludes a record from analysis (reason required) or includes it again. |
+| GET | `/admin/{groups\|roles\|assets}/{id}/history`, `/admin/pages/{id}/access-history`, `/admin/users/{id}/memberships/history` | The revision journal of one item (`page`, `page_size`). |
+| GET | `/admin/users/{id}/timeline` | The participant timeline (`from`, `to`, `kinds`, `cursor`, `limit`). |
+| POST | `/admin/users/{id}/test-clock` | Moves the clock of a test participant (`advance` or `reset`). |
+| POST | `/admin/scheduled-jobs/{id}/resolve-delivery` | Closes a job whose delivery is unknown: `sent` or `resend` (`409 job_redacted` for `resend` of a redacted job). |
+| GET / POST | `/admin/attention`, `/admin/attention/{id}/resolve` | The Needs attention list and its open count; resolving needs a note. |
+| GET | `/users/managed` | The participants the caller manages (`form.on_behalf`); feeds the on-behalf picker. |
+
 ## Asset Management
 
 | Method | Endpoint | Description |

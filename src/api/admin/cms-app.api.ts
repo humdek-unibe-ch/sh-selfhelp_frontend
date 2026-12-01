@@ -16,16 +16,20 @@ import {
     type IChangeCmsAppPageRoleRequest,
     type ICreateCmsAppShellRequest,
     type ICmsAppDetail,
-    type ICmsAppSummary,
+    type ICmsAppListItem,
+    type ICmsAppsListParams,
     type IScaffoldCmsAppRequest,
     type IScaffoldCmsAppResult,
     type IUpdateCmsAppRequest,
 } from '../../types/requests/admin/cms-app.types';
 
 export const AdminCmsAppApi = {
-    async list(): Promise<ICmsAppSummary[]> {
-        const response = await permissionAwareApiClient.get<IBaseApiResponse<ICmsAppSummary[]>>(
-            API_CONFIG.ENDPOINTS.ADMIN_CMS_APPS_LIST
+    async list(params: ICmsAppsListParams = {}): Promise<ICmsAppListItem[]> {
+        const query: Record<string, string> = {};
+        if (params.deleted) query.deleted = params.deleted;
+        const response = await permissionAwareApiClient.get<IBaseApiResponse<ICmsAppListItem[]>>(
+            API_CONFIG.ENDPOINTS.ADMIN_CMS_APPS_LIST,
+            Object.keys(query).length > 0 ? { params: query } : undefined,
         );
         return response.data.data;
     },
@@ -34,14 +38,6 @@ export const AdminCmsAppApi = {
         const response = await permissionAwareApiClient.post<IBaseApiResponse<ICmsAppDetail>>(
             API_CONFIG.ENDPOINTS.ADMIN_CMS_APPS_CREATE,
             payload
-        );
-        return response.data.data;
-    },
-
-    async getById(id: number): Promise<ICmsAppDetail> {
-        const response = await permissionAwareApiClient.get<IBaseApiResponse<ICmsAppDetail>>(
-            API_CONFIG.ENDPOINTS.ADMIN_CMS_APPS_GET,
-            id
         );
         return response.data.data;
     },

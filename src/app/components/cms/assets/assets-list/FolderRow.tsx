@@ -21,7 +21,9 @@ import {
   IconUpload,
 } from '@tabler/icons-react';
 import type { IAssetFolder } from '../../../../../api/admin/asset.api';
+import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
 import { adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { DeletedBadge, DELETED_ROW_STYLE, RestoreActionIcon } from '../../shared/deleted-items';
 import { folderSummary } from '../assets.utils';
 import { TREE_INDENT } from './AssetRow';
 import { FolderNameField } from './FolderNameField';
@@ -48,17 +50,19 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
   const rowRef = useRef<HTMLTableRowElement | null>(null);
   const handleRef = useRef<HTMLDivElement | null>(null);
 
+  const marked = isMarkedDeleted(folder);
+
   const open = tree.expanded.has(folder.id);
   const renaming = tree.renamingId === folder.id;
   const hasSubfolders = tree.folders.some((other) => other.parent_id === folder.id);
   const hasContent = hasSubfolders || (folder.subtree_asset_count ?? folder.asset_count) > 0;
 
-  // A folder being renamed is not draggable: dragging inside its text field must select text.
-  useAssetDraggable(rowRef, handleRef, () => folderDragData(folder), tree.dragEnabled && !renaming);
-  useAssetDropTarget(rowRef, folder.id, tree.folders, tree.dragEnabled);
+  const canDragFolder = tree.dragEnabled && !renaming && !marked;
+  useAssetDraggable(rowRef, handleRef, () => folderDragData(folder), canDragFolder);
+  useAssetDropTarget(rowRef, folder.id, tree.folders, tree.dragEnabled && !marked);
   const cue = folderCue(tree, folder.id);
 
-  const hasMenu = permissions.canUpdate || permissions.canCreate || permissions.canDelete;
+  const hasMenu = !marked && (permissions.canUpdate || permissions.canCreate || permissions.canDelete);
 
   return (
     <Table.Tr
@@ -66,7 +70,7 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
       onClick={() => tree.toggleExpanded(folder.id)}
       className={dropRowClass(cue, isBeingDragged(tree, 'folder', folder.id))}
       data-drop-target={cue === 'target' || undefined}
-      style={{ cursor: 'pointer' }}
+      style={{ cursor: 'pointer', ...(marked ? DELETED_ROW_STYLE : undefined) }}
     >
       <Table.Td className={tableStyles.tableCell} />
       <Table.Td className={tableStyles.tableCell}>
@@ -92,10 +96,10 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
             ref={handleRef}
             gap="xs"
             wrap="nowrap"
-            className={tree.dragEnabled && !renaming ? dndStyles.grab : undefined}
+            className={canDragFolder ? dndStyles.grab : undefined}
             style={{ minWidth: 0, flex: 1 }}
           >
-          {tree.dragEnabled ? (
+          {canDragFolder ? (
             <span aria-hidden style={{ display: 'flex', color: 'var(--mantine-color-dimmed)' }}>
               <IconGripVertical size={16} />
             </span>
@@ -112,12 +116,15 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
                 onCancel={tree.onCancelRename}
               />
             ) : (
-              <Text size="sm" fw={600}>{folder.name}</Text>
+              <Group gap="xs" wrap="nowrap">
+                <Text size="sm" fw={600}>{folder.name}</Text>
+                {marked && folder.deleted_at ? <DeletedBadge deletedAt={folder.deleted_at} /> : null}
+              </Group>
             )}
             <Text size="xs" c="dimmed">{folderSummary(tree.folders, folder)}</Text>
           </div>
           </Group>
-          {cue === 'target' && (
+          {!marked && cue === 'target' && (
             <Badge className={dndStyles.dropHint} size="lg" leftSection={<IconArrowDown size={14} />}>
               Drop to move here
             </Badge>
@@ -129,6 +136,15 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
       </Table.Td>
       <Table.Td className={tableStyles.tableCell} />
       <Table.Td className={tableStyles.tableCell} onClick={(e) => e.stopPropagation()}>
+        {marked && permissions.canDelete ? (
+          <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
+            <RestoreActionIcon
+              itemLabel={folder.name}
+              loading={tree.restoringFolderId === folder.id}
+              onRestore={() => tree.onRestoreFolder(folder)}
+            />
+          </Group>
+        ) : null}
         {hasMenu && (
           <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
             <Menu position="bottom-end" withinPortal>

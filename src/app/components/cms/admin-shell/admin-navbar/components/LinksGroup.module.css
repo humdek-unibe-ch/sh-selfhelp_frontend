@@ -110,6 +110,15 @@ SPDX-License-Identifier: MPL-2.0
   background-color: var(--mantine-color-dark-6);
 }
 
+/* A page marked deleted ("Show deleted"): muted, the live pages stay the focus. */
+.link[data-deleted='true'] {
+  opacity: 0.65;
+}
+
+.deletedLabel {
+  min-width: 0;
+}
+
 .link[data-active='true'] {
   background-color: var(--mantine-color-blue-light);
   color: var(--mantine-color-blue-light-color);

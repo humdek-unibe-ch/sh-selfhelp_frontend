@@ -163,6 +163,11 @@ describe('FormStyle status with file inputs (F173)', () => {
             onStale: vi.fn(),
             onCancel: vi.fn(),
             registerDirtyCheck: vi.fn(),
+            onBehalfParticipant: null,
+            setOnBehalfParticipant: vi.fn(),
+            onBehalfChooseAgain: false,
+            requestOnBehalfChooseAgain: vi.fn(),
+            clearOnBehalfChooseAgain: vi.fn(),
         };
         const { container } = renderWithProviders(
             <FormListFormProvider value={listForm}>

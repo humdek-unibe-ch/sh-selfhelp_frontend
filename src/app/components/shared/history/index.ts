@@ -9,3 +9,6 @@ export {
     restorableFieldKeys,
     restoreBlockerKey,
 } from './restore-preview';
+export { RevisionHistoryList, type IRevisionHistoryRow } from './RevisionHistoryList';
+export { RevisionHistoryModal } from './RevisionHistoryModal';
+export { HistoryActionIcon } from './HistoryActionIcon';

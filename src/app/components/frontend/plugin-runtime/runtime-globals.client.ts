@@ -40,6 +40,7 @@ import {
     PLUGIN_RUNTIME_SHIM_SPECIFIERS,
     type TPluginRuntimeShimSpecifier,
 } from '@selfhelp/shared/plugin-sdk';
+import { registerWebHostServices } from './register-web-host-services';
 
 type IPluginRuntimeGlobals = Partial<Record<TPluginRuntimeShimSpecifier, unknown>>
     & Record<string, unknown>;
@@ -97,5 +98,6 @@ export function populatePluginRuntimeGlobals(): void {
         stash[specifier] = HOST_SINGLETONS[specifier];
     }
     window.__SELFHELP_RUNTIME__ = stash;
+    registerWebHostServices();
     populated = true;
 }

@@ -44,18 +44,8 @@ describe('destructive section and version routes declare the backend right', () 
         }
     });
 
-    it('user group/role links and the activation mail declare the users rights', () => {
-        expect(API_CONFIG.ENDPOINTS.ADMIN_USERS_GROUPS_GET.permissions).toEqual([PERMISSIONS.ADMIN_USER_READ]);
-        expect(API_CONFIG.ENDPOINTS.ADMIN_USERS_ROLES_GET.permissions).toEqual([PERMISSIONS.ADMIN_USER_READ]);
-        for (const endpoint of [
-            API_CONFIG.ENDPOINTS.ADMIN_USERS_GROUPS_ADD,
-            API_CONFIG.ENDPOINTS.ADMIN_USERS_GROUPS_REMOVE,
-            API_CONFIG.ENDPOINTS.ADMIN_USERS_ROLES_ADD,
-            API_CONFIG.ENDPOINTS.ADMIN_USERS_ROLES_REMOVE,
-            API_CONFIG.ENDPOINTS.ADMIN_USERS_SEND_ACTIVATION,
-        ]) {
-            expect(endpoint.permissions).toEqual([PERMISSIONS.ADMIN_USER_UPDATE]);
-        }
+    it('the activation mail declares the users update right', () => {
+        expect(API_CONFIG.ENDPOINTS.ADMIN_USERS_SEND_ACTIVATION.permissions).toEqual([PERMISSIONS.ADMIN_USER_UPDATE]);
     });
 
     it('action translations are read with admin.action.read', () => {

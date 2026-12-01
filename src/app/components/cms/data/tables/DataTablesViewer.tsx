@@ -5,20 +5,34 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useMemo, useState } from 'react';
-import { Accordion, Card, Center, Loader, Text } from '@mantine/core';
-import { useDataTables } from '../../../../../hooks/useData';
+import { Accordion, Card, Center, Group, Loader, Text } from '@mantine/core';
+import { useDataTables, useRestoreDataTable } from '../../../../../hooks/useData';
+import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
 import SingleDataTable from './SingleDataTable';
+import { DeletedDataTablePanel } from './DeletedDataTablePanel';
 import { EmptyState } from '../../../shared/common/EmptyState';
+import { DeletedBadge, DELETED_ROW_STYLE } from '../../shared/deleted-items';
+import type { IDataTableSummary } from '../../../../../types/responses/admin/data.types';
 
 interface IDataTablesViewerProps {
   activeTableIds: number[]; // includes -1 for all
   selectedUserId: number; // -1 means all
-  showDeleted: boolean;
+  showDeletedRows: boolean;
+  showDeletedTables: boolean;
+  canDeleteTables: boolean;
   selectedLanguageId: number;
 }
 
-export function DataTablesViewer({ activeTableIds, selectedUserId, showDeleted, selectedLanguageId }: IDataTablesViewerProps) {
-  const { data: tablesResp, isLoading } = useDataTables();
+export function DataTablesViewer({
+  activeTableIds,
+  selectedUserId,
+  showDeletedRows,
+  showDeletedTables,
+  canDeleteTables,
+  selectedLanguageId,
+}: IDataTablesViewerProps) {
+  const { data: tablesResp, isLoading } = useDataTables(showDeletedTables);
+  const restoreTable = useRestoreDataTable();
   const tables = useMemo(() => tablesResp?.dataTables || [], [tablesResp?.dataTables]);
   const [opened, setOpened] = useState<string[]>([]);
 
@@ -47,11 +61,11 @@ export function DataTablesViewer({ activeTableIds, selectedUserId, showDeleted, 
   }
 
   const selectedTables = useMemo(() => {
-    if (!tables.length) return [] as { id: number; name: string; displayName: string; locked: boolean }[];
+    if (!tables.length) return [] as IDataTableSummary[];
     if (!activeTableIds || activeTableIds.length === 0) return [];
-    if (activeTableIds.includes(-1)) return tables.map((t) => ({ id: t.id, name: t.name, displayName: t.displayName || t.name, locked: !!t.locked }));
+    if (activeTableIds.includes(-1)) return tables;
     const set = new Set(activeTableIds);
-    return tables.filter((t) => set.has(t.id)).map((t) => ({ id: t.id, name: t.name, displayName: t.displayName || t.name, locked: !!t.locked }));
+    return tables.filter((t) => set.has(t.id));
   }, [tables, activeTableIds]);
 
   if (isLoading) {
@@ -84,26 +98,47 @@ export function DataTablesViewer({ activeTableIds, selectedUserId, showDeleted, 
 
   return (
     <Accordion multiple value={opened} onChange={setOpened}>
-      {selectedTables.map((t) => (
-        <Accordion.Item key={t.id} value={String(t.id)}>
-          <Accordion.Control>{t.displayName}</Accordion.Control>
-          <Accordion.Panel>
-            {opened.includes(String(t.id)) ? (
-              <SingleDataTable
-                formId={t.id}
-                tableName={t.name}
-                displayName={t.displayName}
-                locked={t.locked}
-                selectedUserId={selectedUserId}
-                showDeleted={showDeleted}
-                selectedLanguageId={selectedLanguageId}
-              />
-            ) : (
-              <Text c="dimmed" size="sm">Expand to load data…</Text>
-            )}
-          </Accordion.Panel>
-        </Accordion.Item>
-      ))}
+      {selectedTables.map((t) => {
+        const displayName = t.displayName || t.name;
+        const tableDeleted = isMarkedDeleted(t);
+        return (
+          <Accordion.Item key={t.id} value={String(t.id)} style={tableDeleted ? DELETED_ROW_STYLE : undefined}>
+            <Accordion.Control>
+              <Group gap="xs" wrap="nowrap">
+                <span>{displayName}</span>
+                {tableDeleted && <DeletedBadge deletedAt={t.deleted_at} />}
+              </Group>
+            </Accordion.Control>
+            <Accordion.Panel>
+              {opened.includes(String(t.id)) ? (
+                tableDeleted ? (
+                  <DeletedDataTablePanel
+                    displayName={displayName}
+                    deletedAt={t.deleted_at}
+                    canRestore={canDeleteTables}
+                    restoreLoading={restoreTable.isPending}
+                    onRestore={() => restoreTable.mutate({ tableId: t.id, label: displayName })}
+                  />
+                ) : (
+                  <SingleDataTable
+                    formId={t.id}
+                    tableName={t.name}
+                    displayName={displayName}
+                    locked={t.locked}
+                    tableCrud={t.crud}
+                    selectedUserId={selectedUserId}
+                    showDeletedRows={showDeletedRows}
+                    selectedLanguageId={selectedLanguageId}
+                    canDeleteTables={canDeleteTables}
+                  />
+                )
+              ) : (
+                <Text c="dimmed" size="sm">Expand to load data…</Text>
+              )}
+            </Accordion.Panel>
+          </Accordion.Item>
+        );
+      })}
     </Accordion>
   );
 }

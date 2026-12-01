@@ -16,6 +16,7 @@ SPDX-License-Identifier: MPL-2.0
  * | `res:<type>:<id>` / `table:<id>` / exact tags | also any plugin `sync` entry whose pattern matches (prefix ending in `*`, or exact); each matched key is invalidated as a prefix |
  * | `section:<id>` | the section details (F56) |
  * | `asset:<id>` | the asset lists; the asset selection is told through {@link subscribeSyncTags} (F121) |
+ * | `attention` | the Needs attention list and its count (the dashboard badge, the menu) |
  * | `page_lock:<id>` | nothing here; the page editor listens through {@link subscribeSyncTags} |
  *
  * The roots come from the query-key registry. A hidden tab only marks queries stale
@@ -167,6 +168,12 @@ export function applySyncTags(queryClient: QueryClient, rawTags: readonly string
 
     if (tags.some((tag) => tag.startsWith('asset:'))) {
         void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ASSETS_ALL, refetchType });
+    }
+
+    if (tagSet.has('attention')) {
+        // An item was opened or closed (a failed job, a paused action with overdue jobs, ...):
+        // the list and its open count are marked stale; only a screen that shows them refetches.
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.ATTENTION_ALL, refetchType });
     }
 
     for (const queryKey of matchPluginSyncEntries(getPluginSyncEntries(), tags)) {

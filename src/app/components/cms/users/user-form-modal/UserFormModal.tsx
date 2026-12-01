@@ -16,7 +16,9 @@ import {
     Text,
     Divider,
     LoadingOverlay,
+    Button,
 } from '@mantine/core';
+import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { USER_QUERY_KEYS, useCreateUser, useUpdateUser, useUser } from '../../../../../hooks/useUsers';
 import { showErrorNotification, showSuccessNotification } from '../../../../../utils/mutation-error-handler';
@@ -24,6 +26,7 @@ import type { ICreateUserRequest, IUpdateUserRequest } from '../../../../../type
 import { useAllGroups } from '../../../../../hooks/useGroups';
 import { useAllRoles } from '../../../../../hooks/useRoles';
 import { validateName, validateValidationCode } from '../../../../../utils/name-validation.utils';
+import { formatClockOffset } from '../../../../../hooks/useUserTimeline';
 import { ModalWrapper } from '../../../shared';
 
 interface IUserFormModalProps {
@@ -41,6 +44,7 @@ interface IUserFormValues {
     blocked: boolean;
     receivesNotifications: boolean;
     receivesEmails: boolean;
+    isTest: boolean;
     groupIds: string[];
     roleIds: string[];
 }
@@ -64,6 +68,7 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
             blocked: false,
             receivesNotifications: true,
             receivesEmails: true,
+            isTest: false,
             groupIds: [],
             roleIds: [],
         },
@@ -103,6 +108,7 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
                 blocked: userDetails.blocked,
                 receivesNotifications: userDetails.receives_notifications,
                 receivesEmails: userDetails.receives_emails,
+                isTest: userDetails.is_test ?? false,
                 groupIds: userDetails.groups?.map((g) => g.id.toString()) || [],
                 roleIds: userDetails.roles?.map((r) => r.id.toString()) || [],
             });
@@ -137,6 +143,7 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
                     receives_emails: values.receivesEmails,
                     group_ids: values.groupIds.map(id => parseInt(id, 10)),
                     role_ids: values.roleIds.map(id => parseInt(id, 10)),
+                    is_test: values.isTest,
                 };
                 await createUserMutation.mutateAsync(createData);
                 showSuccessNotification(
@@ -151,6 +158,7 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
                     receives_emails: values.receivesEmails,
                     group_ids: values.groupIds.map(id => parseInt(id, 10)),
                     role_ids: values.roleIds.map(id => parseInt(id, 10)),
+                    is_test: values.isTest,
                 };
                 await updateUserMutation.mutateAsync({ userId, userData: updateData });
                 showSuccessNotification(
@@ -187,6 +195,14 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
         form.onSubmit(handleSubmit)();
     };
 
+    const clockOffset = userDetails?.test_clock_offset_seconds ?? 0;
+    const showClockReadout =
+        mode === 'edit' && (userDetails?.is_test || form.values.isTest) && clockOffset > 0;
+    const showTestOffNote =
+        mode === 'edit' &&
+        userDetails?.is_test &&
+        !form.values.isTest;
+
     return (
         <ModalWrapper
             opened={opened}
@@ -199,6 +215,13 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
             isLoading={isSubmitting}
             saveLabel={mode === 'create' ? 'Create User' : 'Update User'}
             cancelLabel="Cancel"
+            customActions={
+                mode === 'edit' && userId ? (
+                    <Button component={Link} href={`/admin/users/${userId}/timeline`} variant="light" size="sm">
+                        Open timeline
+                    </Button>
+                ) : undefined
+            }
         >
             <LoadingOverlay visible={isLoading} />
 
@@ -294,11 +317,28 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
                                 <Text size="sm" fw={500} mb="xs">
                                     Status
                                 </Text>
-                                <Switch
-                                    label="Block User"
-                                    description="Blocked users cannot log in to the system"
-                                    {...form.getInputProps('blocked', { type: 'checkbox' })}
-                                />
+                                <Stack gap="sm">
+                                    <Switch
+                                        label="Block User"
+                                        description="Blocked users cannot log in to the system"
+                                        {...form.getInputProps('blocked', { type: 'checkbox' })}
+                                    />
+                                    <Switch
+                                        label="Test participant"
+                                        description="A test participant takes part like everyone else, but its records stay out of the data browser and the exports unless you ask for them, and its clock can be moved forward on its timeline to see jobs run."
+                                        {...form.getInputProps('isTest', { type: 'checkbox' })}
+                                    />
+                                    {showClockReadout && (
+                                        <Text size="sm" c="dimmed">
+                                            Clock: {formatClockOffset(clockOffset)} ahead
+                                        </Text>
+                                    )}
+                                    {showTestOffNote && (
+                                        <Text size="sm" c="orange">
+                                            Turning this off puts the clock back to real time.
+                                        </Text>
+                                    )}
+                                </Stack>
                             </div>
                         </Stack>
                     </Grid.Col>
