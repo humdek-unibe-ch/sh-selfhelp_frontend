@@ -159,7 +159,10 @@ test.describe('access walk helpers', () => {
         recorder.record(403, 'GET', 'http://127.0.0.1:3100/_next/static/x.js');
         recorder.record(500, 'GET', 'http://127.0.0.1:3100/api/auth/user-data');
         recorder.record(500, 'GET', 'http://127.0.0.1:3100/_next/data/x.json');
-        expect(recorder.responses).toBe(5);
+        // The live streams answer 503 when no Mercure hub runs (the CI access job); not a screen failure (F436).
+        recorder.record(503, 'GET', 'http://127.0.0.1:3100/api/auth/events');
+        recorder.record(503, 'GET', 'http://127.0.0.1:3100/api/plugins/events');
+        expect(recorder.responses).toBe(7);
         expect(recorder.describeFailures()).toEqual([
             'HTTP 403 POST /api/admin/languages (screen: Languages)',
             'HTTP 400 GET /api/admin/pages?x=1 (screen: Languages)',

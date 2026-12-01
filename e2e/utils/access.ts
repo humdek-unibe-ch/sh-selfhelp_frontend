@@ -539,7 +539,10 @@ export class ApiRecorder {
         this.responses += 1;
         if (status >= 500) {
             // A server error is never part of normal use and cannot be expected away. Recorded, so a
-            // screen that stays empty because its data call failed says why (F430, F432).
+            // screen that stays empty because its data call failed says why (F430, F432). Not for the
+            // live streams: their 5xx says the Mercure hub is unreachable (the access job runs without
+            // one), not that a screen's data failed; the page draws without them (F436).
+            if (LONG_LIVED.includes(pathname)) return;
             this.failures.push({ status, method, url: `${pathname}${new URL(url, 'http://localhost').search}`, screen: this.screen });
             return;
         }

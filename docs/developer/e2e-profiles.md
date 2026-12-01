@@ -3,7 +3,7 @@
 Audience: Frontend developers and testers.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-12-01 (test database, menu readiness, 5xx in the access walk).
+Last verified: 2026-12-01 (test database, menu readiness, 5xx in the access walk, live streams without a hub).
 Source of truth: `scripts/e2e-stack.mjs` (`PROFILES`), `package.json`, `e2e/`.
 
 Every Playwright suite runs through one harness, `scripts/e2e-stack.mjs`. It starts the test services, resets the test database, starts the backend and the built frontend, runs the suite and stops everything again. A profile is a spec folder plus one line in `PROFILES` plus one npm script.
@@ -31,7 +31,7 @@ For each person the walk opens `/admin` (the only `page.goto`), waits until the 
 - a screen is in the menu without its read right, or missing with it;
 - a visible, enabled write control is shown without its right (one matcher in `e2e/utils/access.ts`: the verbs add, new, create, edit, save, delete, remove, upload, import, publish, unpublish, restore, execute, run, clear, invalidate, assign, duplicate, move; row-action menus are opened and read too). Exceptions are listed with their reason in `WRITE_CONTROL_EXCEPTIONS` and `WRITE_CONTROL_RIGHTS`;
 - the read/update person sees an edit control on the view-only page or group (F234, rule 4.11);
-- any `/api/` answer is 400 or 403 during normal use, or 5xx at any time (the failure names the URL, the method and the screen). A 5xx cannot be expected away: a screen that stays empty because its data call failed says so (F430, F432).
+- any `/api/` answer is 400 or 403 during normal use, or 5xx at any time (the failure names the URL, the method and the screen). A 5xx cannot be expected away: a screen that stays empty because its data call failed says so (F430, F432). The live streams (`/api/auth/events`, `/api/plugins/events`) are the exception: the CI job runs no Mercure hub, so they answer 503, which says nothing about the screen (F436).
 
 The problems of one person are collected and reported together at the end of that person's test.
 
