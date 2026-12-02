@@ -147,7 +147,7 @@ function humanize(name: string): string {
 }
 
 /** `entry-list` -> `Entry list`. */
-export function humanizeStyleName(styleName: string): string {
+function humanizeStyleName(styleName: string): string {
     return humanize(styleName);
 }
 

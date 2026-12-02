@@ -37,7 +37,7 @@ export interface IVersionHistoryResponse {
 }
 
 /** A style field as the section inspector names it; part of a comparison with `include_page_json`. */
-export interface IPageFieldInfo {
+interface IPageFieldInfo {
     title: string | null;
     type: string | null;
     /** True for a content field (one value per language). */

@@ -51,9 +51,9 @@ const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : `${
 
 // How much a big comparison shows before "Show more": groups up to this size start open,
 // a section shows this many setting changes, a language this many places.
-export const OPEN_GROUP_UP_TO = 6;
-export const FIELD_ROWS_SHOWN = 4;
-export const TEXT_PLACES_SHOWN = 8;
+const OPEN_GROUP_UP_TO = 6;
+const FIELD_ROWS_SHOWN = 4;
+const TEXT_PLACES_SHOWN = 8;
 
 const SECTION_GROUPS = [
     { key: 'changed', badge: 'changed', test: (s: ISectionChange) => s.status === 'changed' || s.status === 'unchanged' },

@@ -16,7 +16,7 @@ export interface IDiffLine {
 }
 
 /** Shown lines, or a run of unchanged lines folded into one "… n unchanged lines" row. */
-export type TDiffBlock = { kind: 'lines'; lines: IDiffLine[] } | { kind: 'folded'; lines: IDiffLine[] };
+type TDiffBlock = { kind: 'lines'; lines: IDiffLine[] } | { kind: 'folded'; lines: IDiffLine[] };
 
 // Above this many table cells (about 2000 x 2000 changed lines) the lines are first split at the lines
 // found exactly once on each side (patience diff); a part still too big shows as removed then added.
