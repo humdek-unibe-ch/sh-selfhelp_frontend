@@ -36,12 +36,28 @@ export interface IVersionHistoryResponse {
     current_published_version_id: number | null;
 }
 
+/** A style field as the section inspector names it; part of a comparison with `include_page_json`. */
+export interface IPageFieldInfo {
+    title: string | null;
+    type: string | null;
+    /** True for a content field (one value per language). */
+    translatable: boolean;
+}
+
+/** Style name => field name => info. */
+export type TPageFieldInfo = Record<string, Record<string, IPageFieldInfo>>;
+
 /**
- * Version comparison response
+ * Version comparison response. Two versions come as `version1`/`version2`;
+ * the draft comparison returns `published_version` (older) and `draft` (newer).
+ * `page_json` and `field_info` are only there with `include_page_json`.
  */
 export interface IVersionComparisonResponse {
-    version1: IPageVersion;
-    version2: IPageVersion;
+    version1?: IPageVersion;
+    version2?: IPageVersion;
+    published_version?: { id: number; version_number: number; page_json?: unknown };
+    draft?: { id_pages: number; page_json?: unknown };
+    field_info?: TPageFieldInfo;
     diff: string | Record<string, unknown>; // String for unified/side_by_side, object for json_patch/summary
     format: 'unified' | 'side_by_side' | 'json_patch' | 'summary';
 }

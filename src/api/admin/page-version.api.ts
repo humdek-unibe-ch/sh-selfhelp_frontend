@@ -100,13 +100,16 @@ export const PageVersionApi = {
     async compareDraftWithVersion(
         pageId: number,
         versionId: number,
-        format: 'unified' | 'side_by_side' | 'json_patch' | 'summary' = 'side_by_side'
+        format: 'unified' | 'side_by_side' | 'json_patch' | 'summary' = 'side_by_side',
+        includePageJson = false
     ): Promise<IVersionComparisonResponse> {
+        const params: Record<string, string> = { format };
+        if (includePageJson) params.include_page_json = 'true';
         const response = await permissionAwareApiClient.get<IBaseApiResponse<IVersionComparisonResponse>>(
             API_CONFIG.ENDPOINTS.ADMIN_PAGE_VERSIONS_COMPARE_DRAFT,
             pageId,
             versionId,
-            { params: { format } }
+            { params }
         );
         return response.data.data;
     },
@@ -133,6 +136,7 @@ export const PageVersionApi = {
     ): Promise<IVersionComparisonResponse> {
         const queryParams: Record<string, string> = {};
         if (params?.format) queryParams.format = params.format;
+        if (params?.include_page_json) queryParams.include_page_json = 'true';
 
         const response = await permissionAwareApiClient.get<IBaseApiResponse<IVersionComparisonResponse>>(
             API_CONFIG.ENDPOINTS.ADMIN_PAGE_VERSIONS_COMPARE,
