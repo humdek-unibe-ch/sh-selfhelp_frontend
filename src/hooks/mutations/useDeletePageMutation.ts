@@ -36,14 +36,7 @@ export function useDeletePageMutation(options: IDeletePageMutationOptions = {}) 
     const { pages } = useAdminPages();
 
     return useMutation({
-        mutationFn: (pageId: number) => {
-            // Check if the page is a system page before attempting deletion
-            const page = pages.find(p => p.id_pages === pageId);
-            if (page?.is_system) {
-                throw new Error('System pages cannot be deleted');
-            }
-            return AdminApi.deletePage(pageId);
-        },
+        mutationFn: (pageId: number) => AdminApi.deletePage(pageId),
         
         onSuccess: async (result, pageId: number) => {
             // Read before the list refetch below drops the deleted page.
@@ -73,10 +66,10 @@ export function useDeletePageMutation(options: IDeletePageMutationOptions = {}) 
             
             if (showNotifications) {
                 notifications.show({
-                    title: 'Page Deleted Successfully',
+                    title: 'Page marked deleted',
                     message: keyword
-                        ? `Page "${keyword}" was deleted successfully and removed from all menus!`
-                        : 'The page was deleted successfully and removed from all menus!',
+                        ? `Page "${keyword}" was marked deleted. Turn on "Show deleted" in the page list to restore it.`
+                        : 'The page was marked deleted. Turn on "Show deleted" in the page list to restore it.',
                     icon: React.createElement(IconCheck, { size: '1rem' }),
                     color: 'green',
                     autoClose: 5000,

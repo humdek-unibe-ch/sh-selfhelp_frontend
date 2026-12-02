@@ -55,17 +55,25 @@ export function CleanUserDataModal({
 
         <div>
           <Text size="sm" mb={4}>
-            Cleaning the data of <strong>{userEmail}</strong> permanently removes:
-          </Text>
-          <List size="sm" spacing={2}>
-            <List.Item>all activity logs</List.Item>
-            <List.Item>all input data entered by this user</List.Item>
-            <List.Item>all files uploaded by this user</List.Item>
-            <List.Item>all scheduled actions for this user</List.Item>
-          </List>
-          <Text size="sm" c="dimmed" mt={4}>
+            Cleaning the data of <strong>{userEmail}</strong> will change stored content as follows.
             The user account itself is kept.
           </Text>
+          <List size="sm" spacing={4}>
+            <List.Item>
+              <strong>Erased:</strong> form data records and fields, scheduled actions owned by the person
+              (and recipients that pointed at them), trigger log entries, randomization assignments,
+              needs-attention items, history of their own records, navigation state, request log entries,
+              and files they uploaded through forms.
+            </List.Item>
+            <List.Item>
+              <strong>Detached but kept:</strong> activity entries, access audit entries, and history actor
+              links on other people&apos;s records — the rows stay and lose the link to this person.
+            </List.Item>
+            <List.Item>
+              <strong>Kept with text removed:</strong> scheduled messages about the person that went to other
+              recipients (queued ones are cancelled).
+            </List.Item>
+          </List>
         </div>
 
         <TextInput

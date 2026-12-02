@@ -26,17 +26,6 @@ export const AdminLanguageApi = {
     },
 
     /**
-     * Fetches a single language by ID.
-     * @param {number} languageId - The ID of the language to fetch
-     * @returns {Promise<ILanguage>} Language details
-     * @throws {Error} When API request fails
-     */
-    async getLanguageById(languageId: number): Promise<ILanguage> {
-        const response = await permissionAwareApiClient.get<TLanguageResponse>(API_CONFIG.ENDPOINTS.ADMIN_LANGUAGES_GET_ONE, languageId);
-        return response.data.data;
-    },
-
-    /**
      * Creates a new language.
      * @param {ICreateLanguageRequest} languageData - Language data to create
      * @returns {Promise<ILanguage>} Created language

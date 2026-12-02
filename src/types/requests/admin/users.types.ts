@@ -15,6 +15,7 @@ export interface ICreateUserRequest {
   receives_emails?: boolean;
   group_ids?: number[];
   role_ids?: number[];
+  is_test?: boolean;
 }
 
 export interface IUpdateUserRequest {
@@ -29,6 +30,7 @@ export interface IUpdateUserRequest {
   receives_emails?: boolean;
   group_ids?: number[];
   role_ids?: number[];
+  is_test?: boolean;
 }
 
 export interface IToggleUserBlockRequest {

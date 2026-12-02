@@ -13,15 +13,6 @@ export function pageHasMenuMembership(
     return (membership ?? []).some((badge) => badge.menu_key === menuKey);
 }
 
-export function collectMenuPageIds(
-    membership: INavigationMembershipBadge[] | undefined,
-    menuKey: TAdminMenuKey,
-): number[] {
-    return (membership ?? [])
-        .filter((badge) => badge.menu_key === menuKey)
-        .map((badge) => badge.menu_item_id);
-}
-
 export interface IAdminMenuPreviewLink {
     label: string;
     link: string;
@@ -31,5 +22,9 @@ export interface IAdminMenuPreviewLink {
     selectable?: boolean;
     menuIcon?: string | null;
     menuPlatform?: 'web' | 'mobile';
+    /** The page is marked deleted: the tree shows it muted with a "Deleted" badge (C3, "Show deleted"). */
+    deleted?: boolean;
+    /** When the page was marked deleted (ISO 8601); shown in the badge tooltip. */
+    deletedAt?: string | null;
 }
 

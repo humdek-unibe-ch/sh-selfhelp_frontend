@@ -2,7 +2,9 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-export interface IGroupDetails {
+import type { IMarkableDeleted, TDeletedFilter } from '../../common/deleted.types';
+
+export interface IGroupDetails extends IMarkableDeleted {
   id: number;
   name: string;
   description: string | null;
@@ -48,4 +50,6 @@ export interface IGroupsListParams {
   search?: string;
   sort?: 'name' | 'description' | 'members_count' | 'created_at' | 'updated_at';
   sortDirection?: 'asc' | 'desc';
+  /** `include` when "Show deleted" is on (holders of `admin.group.delete` only). */
+  deleted?: TDeletedFilter;
 }

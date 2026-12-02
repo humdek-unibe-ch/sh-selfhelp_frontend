@@ -48,7 +48,7 @@ import {
   IconUserCheck,
   IconPuzzle,
 } from '@tabler/icons-react';
-import { useRoles } from '../../../../../hooks/useRoles';
+import { useRoles, useRestoreRole } from '../../../../../hooks/useRoles';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { usePluginResourceTypes } from '../../../../../hooks/usePluginResourceTypes';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
@@ -59,6 +59,14 @@ import { EmptyState } from '../../../shared/common/EmptyState';
 import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 import { RoleMembersModal } from './RoleMembersModal';
 import classes from './RolesList.module.css';
+import {
+  DeletedBadge,
+  DELETED_ROW_STYLE,
+  RestoreActionIcon,
+  ShowDeletedSwitch,
+} from '../../shared/deleted-items';
+import { HistoryActionIcon, RevisionHistoryModal } from '../../../shared/history';
+import { deletedFilterFor, isMarkedDeleted } from '../../../../../utils/deleted.utils';
 
 // Why a button is off. The first two are the server's own refusal texts, so a person
 // reads here what they would be told if they forced the call.
@@ -106,6 +114,8 @@ export function RolesList({
 
   // The role whose users are being viewed, or null when the modal is closed.
   const [membersOf, setMembersOf] = useState<{ id: number; name: string } | null>(null);
+  const [historyOf, setHistoryOf] = useState<{ id: number; name: string } | null>(null);
+  const [showDeleted, setShowDeleted] = useState(false);
   // The members dialog reads the Users list.
   const { permissionChecker } = useAuthUser();
   const canViewMembers = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_USER_READ) ?? false;
@@ -115,6 +125,9 @@ export function RolesList({
   const mayDeleteRoles = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_ROLE_DELETE) ?? false;
   // "Create Role" is a write control: shown only to holders of its route right (rule 4.14).
   const mayCreateRoles = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_ROLE_CREATE) ?? false;
+  const canReadRoles = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_ROLE_READ) ?? false;
+
+  const restoreRole = useRestoreRole();
 
   // Fetch roles data
   const { data: rolesData, refetch, isFetching, error } = useRoles(params);
@@ -188,8 +201,17 @@ export function RolesList({
       sort: "name",
       sortDirection: "asc",
     };
+    setShowDeleted(false);
     setFilterParams(defaultParams);
     setParams(defaultParams);
+  }, []);
+
+  const handleShowDeletedChange = useCallback((checked: boolean) => {
+    setShowDeleted(checked);
+    const deleted = deletedFilterFor(checked);
+    const next = (prev: IRolesListParams) => ({ ...prev, deleted, page: 1 });
+    setFilterParams(next);
+    setParams(next);
   }, []);
 
   // Handle page change
@@ -214,6 +236,7 @@ export function RolesList({
         header: ({ column }) => <SortHeader label="Name" column={column} />,
         cell: ({ row }) => {
           const superuser = isSuperuserRole(row.original);
+          const markedDeleted = isMarkedDeleted(row.original);
 
           return (
             <div className={classes.nameText}>
@@ -226,6 +249,7 @@ export function RolesList({
                     Full access
                   </Badge>
                 )}
+                {markedDeleted && <DeletedBadge deletedAt={row.original.deleted_at} />}
               </Group>
               {row.original.description && (
                 <Text size="xs" c="dimmed" className={classes.roleDescription}>
@@ -262,6 +286,25 @@ export function RolesList({
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
         cell: ({ row }) => {
           const role = row.original;
+          const markedDeleted = isMarkedDeleted(role);
+
+          if (markedDeleted) {
+            return (
+              <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
+                {canReadRoles && (
+                  <HistoryActionIcon onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
+                )}
+                {mayDeleteRoles && role.can_delete !== false && (
+                  <RestoreActionIcon
+                    itemLabel="role"
+                    loading={restoreRole.isPending}
+                    onRestore={() => restoreRole.mutate(role.id)}
+                  />
+                )}
+              </Group>
+            );
+          }
+
           const superuser = isSuperuserRole(role);
 
           // What the signed-in person may do with this role is sent with the role
@@ -286,6 +329,10 @@ export function RolesList({
 
           return (
             <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
+              {canReadRoles && (
+                <HistoryActionIcon onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
+              )}
+
               <Tooltip
                 withArrow
                 label={editReason ?? (superuser ? "Rename or edit description" : "Edit role")}
@@ -406,8 +453,10 @@ export function RolesList({
       onManagePluginPermissions,
       pluginResourceTypes,
       canViewMembers,
+      canReadRoles,
       mayUpdateRoles,
       mayDeleteRoles,
+      restoreRole,
     ],
   );
 
@@ -479,6 +528,14 @@ export function RolesList({
             </Group>
 
             <Group justify="flex-end" gap="md" align="flex-end">
+              {mayDeleteRoles && (
+                <ShowDeletedSwitch
+                  checked={showDeleted}
+                  onChange={handleShowDeletedChange}
+                  itemsLabel="roles"
+                  disabled={isFetching}
+                />
+              )}
               <Select
                 label="Rows per page"
                 value={filterParams.pageSize?.toString() || "20"}
@@ -529,7 +586,10 @@ export function RolesList({
               </TableThead>
               <TableTbody>
                 {table.getRowModel().rows.map((row) => (
-                  <TableTr key={row.id}>
+                  <TableTr
+                    key={row.id}
+                    style={isMarkedDeleted(row.original) ? DELETED_ROW_STYLE : undefined}
+                  >
                     {row.getVisibleCells().map((cell) => (
                       <TableTd key={cell.id} className={tableStyles.tableCell}>
                         {flexRender(
@@ -576,6 +636,14 @@ export function RolesList({
         opened={membersOf !== null}
         onClose={() => setMembersOf(null)}
         role={membersOf}
+      />
+
+      <RevisionHistoryModal
+        opened={historyOf !== null}
+        onClose={() => setHistoryOf(null)}
+        kind="role"
+        itemId={historyOf?.id ?? null}
+        title={historyOf ? `History · role ${historyOf.name}` : 'History'}
       />
     </Card>
   );

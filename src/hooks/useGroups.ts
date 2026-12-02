@@ -4,6 +4,8 @@ SPDX-License-Identifier: MPL-2.0
 */
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AdminGroupApi } from '../api/admin/group.api';
+import { AdminRestoreApi } from '../api/admin/restore.api';
+import { useRestoreMutation } from './mutations/useRestoreMutation';
 import { REACT_QUERY_CONFIG, refetchOnMountWhenInvalidated } from '../config/react-query.config';
 import { notifications } from '@mantine/notifications';
 import type { 
@@ -74,15 +76,6 @@ export function useGroupDetails(groupId: number) {
 }
 
 // Get group ACLs
-export function useGroupAcls(groupId: number) {
-  return useQuery({
-    queryKey: GROUPS_QUERY_KEYS.acls(groupId),
-    queryFn: () => AdminGroupApi.getGroupAcls(groupId),
-    enabled: !!groupId,
-    staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
-  });
-}
-
 // Create group mutation
 export function useCreateGroup() {
   const queryClient = useQueryClient();
@@ -149,7 +142,7 @@ export function useDeleteGroup() {
       void queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.SECTION_DETAILS_ALL });
       notifications.show({
         title: 'Success',
-        message: 'Group deleted successfully',
+        message: 'Group marked as deleted. It can be restored with "Show deleted".',
         color: 'green',
       });
     },
@@ -163,6 +156,14 @@ export function useDeleteGroup() {
   });
 }
 
+/** Bring a marked-deleted group back (C3); `409 name_taken` names the live group that holds the name. */
+export function useRestoreGroup() {
+  return useRestoreMutation<number>({
+    kindLabel: 'Group',
+    restore: (groupId) => AdminRestoreApi.group(groupId),
+    invalidate: [GROUPS_QUERY_KEYS.all],
+  });
+}
 
 // Update group ACLs mutation
 export function useUpdateGroupAcls() {

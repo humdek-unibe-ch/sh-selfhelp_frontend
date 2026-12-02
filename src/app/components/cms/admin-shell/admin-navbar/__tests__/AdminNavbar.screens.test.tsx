@@ -15,6 +15,7 @@ import { PermissionChecker } from '../../../../../../utils/permissions.utils';
 import { PERMISSIONS } from '../../../../../../types/auth/jwt-payload.types';
 
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
+const pagesState = vi.hoisted(() => ({ isLoading: false }));
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn() }),
@@ -37,7 +38,7 @@ vi.mock('../../../../../../hooks/useAdminPages', () => ({
         configurationPageLinks: [],
         categorizedSystemPages: { authentication: [], profile: [], errors: [], legal: [], other: [] },
         categorizedRegularPages: { menu: [], footer: [], other: [] },
-        isLoading: false,
+        isLoading: pagesState.isLoading,
     }),
 }));
 
@@ -99,7 +100,21 @@ function renderAs(...permissions: string[]) {
 describe('AdminNavbar static screens from the registry', () => {
     beforeEach(() => {
         auth.permissions = [];
+        pagesState.isLoading = false;
         localStorage.clear();
+    });
+
+    it('marks the menu busy while the page list loads and ready once it is built (F430)', () => {
+        pagesState.isLoading = true;
+        const { unmount } = renderAs(PERMISSIONS.ADMIN_ACCESS, PERMISSIONS.ADMIN_ACTION_READ);
+        expect(screen.getByRole('navigation', { name: 'Admin navigation' })).toHaveAttribute('aria-busy', 'true');
+        expect(screen.queryByRole('button', { name: 'Automation' })).toBeNull();
+        unmount();
+
+        pagesState.isLoading = false;
+        renderAs(PERMISSIONS.ADMIN_ACCESS, PERMISSIONS.ADMIN_ACTION_READ);
+        expect(screen.getByRole('navigation', { name: 'Admin navigation' })).toHaveAttribute('aria-busy', 'false');
+        expect(screen.getByRole('button', { name: 'Automation' })).toBeInTheDocument();
     });
 
     it('shows Unused Sections in menu and search for a role with only the section read right (F241)', async () => {
@@ -132,6 +147,7 @@ describe('AdminNavbar static screens from the registry', () => {
         expect(labels).toContain('Automation');
         expect(labels).toContain('Scheduled Jobs');
         expect(labels).toContain('Jobs Calendar');
+        expect(labels).toContain('Needs Attention');
         expect(labels).not.toContain('Actions');
     });
 
@@ -157,6 +173,7 @@ describe('AdminNavbar static screens from the registry', () => {
             'nav:actions Actions',
             'nav:scheduled-jobs Scheduled Jobs',
             'nav:scheduled-jobs-calendar Jobs Calendar',
+            'nav:attention Needs Attention',
             'nav:languages Languages',
             'nav:data-browser Data Browser',
             'nav:audit-logs Audit Logs',

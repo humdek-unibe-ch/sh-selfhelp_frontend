@@ -12,8 +12,26 @@ import { renderWithProviders } from '../../../../../../test-utils/renderWithProv
  * "Try adjusting your search or filter criteria".
  */
 vi.mock('../../../../../../hooks/useActions', () => ({
-    useActions: () => ({ data: { actions: [], total: 0 }, isFetching: false, refetch: vi.fn() }),
-    useDeleteAction: () => ({ mutate: vi.fn(), isPending: false }),
+    useActions: () => ({
+        data: { actions: [], pagination: { totalCount: 0, totalPages: 0, page: 1, pageSize: 20, hasNext: false, hasPrevious: false } },
+        isFetching: false,
+        refetch: vi.fn(),
+    }),
+    useDeleteAction: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+    usePauseAction: () => ({ mutate: vi.fn(), isPending: false }),
+    useRestoreAction: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useResumeAction: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+vi.mock('../../../../../../hooks/useUserData', () => ({
+    useAuthUser: () => ({ permissionChecker: { hasPermission: () => false } }),
+}));
+vi.mock('../../action-state/useResumeActionFromList', () => ({
+    useResumeActionFromList: () => ({
+        resume: vi.fn(),
+        resumePending: false,
+        overduePrompt: null,
+        clearOverduePrompt: vi.fn(),
+    }),
 }));
 vi.mock('../../../../../../hooks/useData', () => ({ useDataTables: () => ({ data: { dataTables: [] } }) }));
 vi.mock('../../../../../../hooks/useLookups', () => ({ useLookupsByType: () => [] }));

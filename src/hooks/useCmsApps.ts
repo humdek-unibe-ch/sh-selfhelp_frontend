@@ -13,13 +13,16 @@ import { notifications } from '@mantine/notifications';
 import React from 'react';
 import { IconCheck, IconX } from '@tabler/icons-react';
 import { AdminCmsAppApi } from '../api/admin/cms-app.api';
+import { AdminRestoreApi } from '../api/admin/restore.api';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
+import { useRestoreMutation } from './mutations/useRestoreMutation';
 import { parseApiError } from '../utils/mutation-error-handler';
 import {
     type IAssignCmsAppPageRequest,
     type IChangeCmsAppPageRoleRequest,
     type ICreateCmsAppShellRequest,
     type IScaffoldCmsAppRequest,
+    type ICmsAppsListParams,
     type IUpdateCmsAppRequest,
 } from '../types/requests/admin/cms-app.types';
 
@@ -42,13 +45,25 @@ function showError(error: unknown) {
     });
 }
 
-export function useCmsAppsQuery(enabled = true) {
+/** @param paramsOrEnabled List params, or a bare `enabled` flag for legacy call sites. */
+export function useCmsAppsQuery(paramsOrEnabled: ICmsAppsListParams | boolean = {}, enabled = true) {
+    const params = typeof paramsOrEnabled === 'boolean' ? {} : paramsOrEnabled;
+    const queryEnabled = typeof paramsOrEnabled === 'boolean' ? paramsOrEnabled : enabled;
     return useQuery({
-        queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_CMS_APPS,
-        queryFn: () => AdminCmsAppApi.list(),
-        enabled,
+        queryKey: [...REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_CMS_APPS, params],
+        queryFn: () => AdminCmsAppApi.list(params),
+        enabled: queryEnabled,
         staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.ADMIN_PAGES.staleTime,
         gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.ADMIN_PAGES.gcTime,
+    });
+}
+
+/** Bring a marked-deleted CMS app shell back (C3). */
+export function useRestoreCmsApp() {
+    return useRestoreMutation<number>({
+        kindLabel: 'CMS app',
+        restore: (appId) => AdminRestoreApi.cmsApp(appId),
+        invalidate: [REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_CMS_APPS],
     });
 }
 
@@ -102,8 +117,8 @@ export function useDeleteCmsAppMutation() {
         onSuccess: async () => {
             await invalidateCmsAppCaches(queryClient);
             notifications.show({
-                title: 'CMS app removed',
-                message: 'App shell deleted. Pages and records were kept.',
+                title: 'CMS app marked deleted',
+                message: 'The app shell leaves this list until you restore it with "Show deleted". Pages and records stay.',
                 icon: React.createElement(IconCheck, { size: '1rem' }),
                 color: 'green',
                 autoClose: 5000,

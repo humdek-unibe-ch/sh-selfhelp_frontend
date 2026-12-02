@@ -193,6 +193,7 @@ export function UsersPage() {
         onImpersonateUser={canImpersonateUsers ? handleImpersonateUser : undefined}
         onCleanUserData={canUpdateUsers ? handleCleanUserData : undefined}
         permissions={{
+          canRead: canReadUsers,
           canCreate: canCreateUsers,
           canUpdate: canUpdateUsers,
           canDelete: canDeleteUsers,

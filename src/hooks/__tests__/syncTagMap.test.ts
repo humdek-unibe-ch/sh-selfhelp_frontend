@@ -159,6 +159,19 @@ describe('sync tag map', () => {
         expect(heard).toHaveBeenCalledWith(['asset:9']);
     });
 
+    it('attention refreshes the Needs attention list and its count, nothing else (P6-A7)', async () => {
+        const list = onScreen(['attention', 'list', { status: 'open' }], { items: [], open_count: 2 });
+        const count = onScreen(['attention', 'count'], { open_count: 2 });
+        const jobs = onScreen(['scheduledJobs', 'list', { page: 1 }], { jobs: [] });
+
+        applySyncTags(client, ['attention']);
+        await settle();
+
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(count).toHaveBeenCalledTimes(1);
+        expect(jobs).not.toHaveBeenCalled();
+    });
+
     it('a tag the editor chose to ignore never reaches the cache (hook point for the page lock)', async () => {
         const draft = onScreen(['page-by-keyword', '__path__', '/a', 1, 'preview'], page(12, ['page_draft:12']));
         const heard = vi.fn();

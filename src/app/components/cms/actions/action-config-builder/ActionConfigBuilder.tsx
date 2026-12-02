@@ -9,9 +9,9 @@ import { ActionIcon, Button, Card, Group, Grid, MultiSelect, NumberInput, Select
 import { IconPlus, IconTrash, IconCopy } from '@tabler/icons-react';
 import { useLookupsByType } from '../../../../../hooks/useLookups';
 import { ACTION_SCHEDULE_TYPES, TIME_PERIOD, WEEKDAYS } from '../../../../../constants/lookups.constants';
-import { AdminGroupApi } from '../../../../../api/admin/group.api';
-import { AdminDataApi } from '../../../../../api/admin/data.api';
-import { AdminAssetApi } from '../../../../../api/admin/asset.api';
+import { useAllGroups } from '../../../../../hooks/useGroups';
+import { useDataTables } from '../../../../../hooks/useData';
+import { useAssets } from '../../../../../hooks/useAssets';
 import { assetFileLabel } from '../../assets/assets.utils';
 import { ConditionBuilderField } from '../../shared/field-components/ConditionBuilderField';
 import dynamic from 'next/dynamic';
@@ -31,6 +31,19 @@ import type {
     IActionScheduleTimeConfig,
     IActionNotificationConfig,
 } from '../../../../../types/requests/admin/actions.types';
+import { ActionStopRulesEditor } from '../action-stop-rules/ActionStopRulesEditor';
+import { RandomizationModeSelect } from '../action-randomization/RandomizationModeSelect';
+import { FromRecordFieldScheduleFields } from '../action-schedule/FromRecordFieldScheduleFields';
+import { useActionTableDateColumns } from '../action-schedule/useActionTableDateColumns';
+import {
+    copyBlockWithoutKeys,
+    copyJobWithoutKeys,
+    copyReminderWithoutKey,
+    notificationTranslationBase,
+    plainTextOf,
+    textInEveryLanguage,
+} from './config-keys';
+import { OVERWRITE_VARIABLE_OPTIONS, sanitizeActionConfigOnLoad } from './sanitize-config';
 // Removed custom CSS import - using Mantine and Tailwind instead
 
 const CORE_JOB_TYPE_OPTIONS = [
@@ -105,6 +118,8 @@ const MonacoFieldEditor = dynamic(() => import('../../shared/monaco-field-editor
 
 interface IActionConfigBuilderProps {
     actionId?: number;
+    /** The action's record table (record triggers); used for record-date schedule columns. */
+    recordDataTableId?: number;
     value?: IActionConfig;
     onChange: (cfg: IActionConfig) => void;
     onTranslationsChange?: (translations: { [key: string]: { [languageId: number]: string } }) => void;
@@ -132,8 +147,8 @@ const repeatEveryOptions = Array.from({ length: 30 }, (_, i) => {
 const ordinal20Options = Array.from({ length: 20 }, (_, i) => ({ value: String(i + 1), label: toOrdinal(i + 1) }));
 const daysOfMonthOptions = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }));
 
-export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsChange, dataVariables }: IActionConfigBuilderProps) {
-    const [config, setConfig] = useState<IActionConfig>(value || { blocks: [] });
+export function ActionConfigBuilder({ actionId, recordDataTableId, value, onChange, onTranslationsChange, dataVariables }: IActionConfigBuilderProps) {
+    const [config, setConfig] = useState<IActionConfig>(sanitizeActionConfigOnLoad(value) || { blocks: [] });
     const lastPropJsonRef = useRef<string>(JSON.stringify(value || { blocks: [] }));
     const lastEmittedJsonRef = useRef<string>(JSON.stringify(value || { blocks: [] }));
 
@@ -179,7 +194,7 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
         // Only accept prop when it differs from current AND is not just our last emitted
         if (incoming !== current && incoming !== lastEmittedJsonRef.current) {
             lastPropJsonRef.current = incoming;
-            setConfig(value);
+            setConfig(sanitizeActionConfigOnLoad(value));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally syncs only on incoming `value`; depending on `config` would revert local edits (feedback loop with the emit effect). Loop prevention via lastEmittedJsonRef/lastPropJsonRef.
     }, [value]);
@@ -205,13 +220,38 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
         [pluginJobTypes],
     );
 
-    const [groupsOptions, setGroupsOptions] = useState<{ value: string; label: string }[]>([]);
-    const [formOptions, setFormOptions] = useState<{ value: string; label: string }[]>([]);
-    const [assetOptions, setAssetOptions] = useState<{ value: string; label: string }[]>([]);
+    // The lists of the pickers are queries. A caller without `admin.group.read`, `admin.data.read` or
+    // `admin.asset.read` has the refused list end as a query error: that picker stays empty, the others and the
+    // rest of the editor work. (A bare `await` in an effect turned each refusal into an unhandled rejection and
+    // stopped the lists behind it from loading.)
+    const { data: allGroups } = useAllGroups();
+    const groupsOptions = useMemo(
+        () => (allGroups?.groups ?? []).map((g) => ({ value: String(g.id), label: g.name })),
+        [allGroups],
+    );
+    const { data: dataTables } = useDataTables();
+    const formOptions = useMemo(
+        () => (dataTables?.dataTables ?? []).map((t) => ({ value: String(t.id), label: t.displayName || t.name })),
+        [dataTables],
+    );
+    const tableNameById = useMemo(() => {
+        const byId: Record<string, string> = {};
+        (dataTables?.dataTables ?? []).forEach((t) => {
+            byId[String(t.id)] = t.name;
+        });
+        return byId;
+    }, [dataTables]);
+    const { data: assetsPage } = useAssets({ page: 1, pageSize: 1000 });
+    // The delivery URL is what an attachment stores.
+    const assetOptions = useMemo(
+        () => (assetsPage?.assets ?? []).map((a) => ({ value: a.url, label: assetFileLabel(a) })),
+        [assetsPage],
+    );
 
     // Load page keywords for redirect field
     const { data: pageKeywords } = usePageKeywords();
     const { languages: publicLanguages } = usePublicLanguages();
+    const publicLanguageIds = useMemo(() => (publicLanguages ?? []).map((l) => l.id), [publicLanguages]);
 
     // Per-language placeholder hints shown inside the empty notification subject/body
     // fields. These are display-only suggestions (not seeded values) demonstrating the
@@ -227,18 +267,6 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
         return map;
     }, [publicLanguages]);
 
-    useEffect(() => {
-        void (async () => {
-            const groups = await AdminGroupApi.getAllGroups();
-            setGroupsOptions(groups.map(g => ({ value: String(g.id), label: g.name })));
-            const tables = await AdminDataApi.listDataTables();
-            setFormOptions((tables.dataTables || []).map((t) => ({ value: String(t.id), label: t.displayName || t.name })));
-            const assets = await AdminAssetApi.getAssets({ page: 1, pageSize: 1000 });
-            // Persist the delivery URL.
-            setAssetOptions(assets.assets.map(a => ({ value: a.url, label: assetFileLabel(a) })));
-        })();
-    }, []);
-
     // Emit to parent when config changes, but only when it differs from last emitted
     useEffect(() => {
         const nextJson = JSON.stringify(config);
@@ -248,6 +276,8 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
         }
     }, [config, onChange]);
 
+    const recordTableName = recordDataTableId ? tableNameById[String(recordDataTableId)] : undefined;
+    const { data: dateColumnsData } = useActionTableDateColumns(recordTableName, !!recordTableName);
     const scheduleTypeData = useMemo(() => scheduleTypes.map(l => ({ value: l.lookupCode, label: l.lookupValue })), [scheduleTypes]);
     const timePeriodData = useMemo(() => timePeriod.map(l => ({ value: l.lookupCode, label: l.lookupValue })), [timePeriod]);
     const weekdaysData = useMemo(() => weekdays.map(l => ({ value: l.lookupCode, label: l.lookupValue })), [weekdays]);
@@ -278,7 +308,7 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
         if (!blockToCopy) return prev;
 
         const copiedBlock = {
-            ...blockToCopy,
+            ...copyBlockWithoutKeys(blockToCopy),
             block_name: `${blockToCopy.block_name || 'Block'} (Copy)`
         };
 
@@ -295,9 +325,11 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
     const setBlock = (index: number, patch: Partial<IActionBlockConfig>) => setConfig((prev) => ({ ...prev, blocks: ensureArray(prev.blocks).map((b, i) => i === index ? { ...b, ...patch } : b) }));
 
     const addJob = (bIndex: number) => {
-        const newJobIndex = ensureArray(config.blocks?.[bIndex]?.jobs).length;
+        const block = config.blocks?.[bIndex];
+        const newJobIndex = ensureArray(block?.jobs).length;
+        const tBase = notificationTranslationBase(block ?? {}, { }, bIndex, newJobIndex);
         setBlock(bIndex, {
-            jobs: [...ensureArray(config.blocks?.[bIndex]?.jobs), {
+            jobs: [...ensureArray(block?.jobs), {
                 job_name: 'Job',
                 job_type: 'notification',
                 schedule_time: {
@@ -306,8 +338,8 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                 notification: {
                     notification_types: 'email',
                     recipient: '{{recipient.email}}',
-                    subject: `block_${bIndex}.job_${newJobIndex}.notification.subject`,
-                    body: `block_${bIndex}.job_${newJobIndex}.notification.body`
+                    subject: `${tBase}.subject`,
+                    body: `${tBase}.body`
                 }
             }]
         });
@@ -319,7 +351,7 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
             if (!jobToCopy) return jobs;
 
             const copiedJob = {
-                ...jobToCopy,
+                ...copyJobWithoutKeys(jobToCopy),
                 job_name: `${jobToCopy.job_name || 'Job'} (Copy)`
             };
 
@@ -334,8 +366,17 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
     const setJob = (bIndex: number, jIndex: number, patch: Partial<IActionJobConfig>) => setBlock(bIndex, { jobs: ensureArray(config.blocks?.[bIndex]?.jobs).map((j, i) => i === jIndex ? { ...j, ...patch } : j) });
 
     const addReminder = (bIndex: number, jIndex: number) => {
-        const newReminderIndex = ensureArray(config.blocks?.[bIndex]?.jobs?.[jIndex]?.reminders).length;
-        const reminderPrefix = `block_${bIndex}.job_${jIndex}.reminders.${newReminderIndex}.notification`;
+        const block = config.blocks?.[bIndex];
+        const job = block?.jobs?.[jIndex];
+        const newReminderIndex = ensureArray(job?.reminders).length;
+        const reminderPrefix = notificationTranslationBase(
+            block ?? {},
+            job ?? {},
+            bIndex,
+            jIndex,
+            {},
+            newReminderIndex,
+        );
 
         setJob(bIndex, jIndex, {
             reminders: [...ensureArray(config.blocks?.[bIndex]?.jobs?.[jIndex]?.reminders), {
@@ -363,7 +404,7 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
 
             return [
                 ...reminders.slice(0, rIndex + 1),
-                { ...reminderToCopy },
+                copyReminderWithoutKey(reminderToCopy),
                 ...reminders.slice(rIndex + 1)
             ];
         })()
@@ -463,7 +504,14 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                                 <Group gap="lg" align="center">
                                     <Switch
                                         checked={!!config.randomize}
-                                        onChange={(e) => setConfig({ ...config, randomize: e.currentTarget.checked })}
+                                        onChange={(e) => {
+                                            const checked = e.currentTarget.checked;
+                                            setConfig({
+                                                ...config,
+                                                randomize: checked,
+                                                ...(!checked ? { randomization_mode: undefined } : {}),
+                                            });
+                                        }}
                                         label="Randomize"
                                         size="sm"
                                     />
@@ -530,6 +578,10 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                         <Card withBorder className="overflow-y-hidden">
                             <Stack gap="sm">
                                 <Text fw={600} size="sm">Randomization</Text>
+                                <RandomizationModeSelect
+                                    value={config.randomization_mode}
+                                    onChange={(randomization_mode) => setConfig({ ...config, randomization_mode })}
+                                />
                                 <Group grow>
                                     <Switch
                                         checked={!!(config.randomizer?.even_presentation)}
@@ -578,13 +630,7 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                                 <Text fw={600} size="sm">Variable Overrides</Text>
                                 <MultiSelect
                                     label="Variables to override"
-                                    data={[
-                                        { value: 'send_after', label: 'send_after' },
-                                        { value: 'send_after_type', label: 'send_after_type' },
-                                        { value: 'send_on_day_at', label: 'send_on_day_at' },
-                                        { value: 'custom_time', label: 'custom_time' },
-                                        { value: 'impersonate_user_code', label: 'impersonate_user_code' },
-                                    ]}
+                                    data={[...OVERWRITE_VARIABLE_OPTIONS]}
                                     value={config.selected_overwrite_variables || []}
                                     onChange={(v) => setConfig({ ...config, selected_overwrite_variables: v })}
                                     searchable
@@ -736,6 +782,13 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                     </Stack>
                 </Card>
             )}
+
+            <ActionStopRulesEditor
+                value={config.stop_rules ?? []}
+                onChange={(stop_rules) => setConfig({ ...config, stop_rules })}
+                dataTableOptions={formOptions}
+                groupOptions={groupsOptions}
+            />
         </Stack>
     );
 
@@ -849,18 +902,40 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                             size="sm"
                         />
                     )}
+
+                    {st.job_schedule_types === 'from_record_field' && (
+                        <FromRecordFieldScheduleFields
+                            schedule={st}
+                            onChange={(schedule_time) => onPatch({ schedule_time })}
+                            dateColumnOptions={dateColumnsData?.options ?? []}
+                            noDateColumns={!recordTableName || (dateColumnsData?.empty ?? true)}
+                        />
+                    )}
                 </Stack>
             </Card>
         );
     };
 
-    const renderNotification = (job: { notification?: IActionNotificationConfig }, onPatch: (patch: { notification?: IActionNotificationConfig }) => void, blockIndex: number, jobIndex: number, reminderIndex?: number) => {
+    const renderNotification = (
+        job: { notification?: IActionNotificationConfig },
+        onPatch: (patch: { notification?: IActionNotificationConfig }) => void,
+        blockIndex: number,
+        jobIndex: number,
+        reminderIndex?: number,
+        block?: IActionBlockConfig,
+        parentJob?: IActionJobConfig,
+        reminder?: IActionReminderConfig,
+    ) => {
         const n = job.notification || {};
+        // A plain text in `subject` / `body` (an action written through the API) is shown, as the text of every language,
+        // until the person edits it: then the text key takes its place.
+        const subjectPlain = plainTextOf(n.subject, localTranslations);
+        const bodyPlain = plainTextOf(n.body, localTranslations);
 
         const isReminder = reminderIndex !== undefined;
-        const prefix = isReminder 
-        ? `block_${blockIndex}.job_${jobIndex}.reminders.${reminderIndex}.notification`
-        : `block_${blockIndex}.job_${jobIndex}.notification`;
+        const prefix = isReminder
+            ? notificationTranslationBase(block ?? {}, parentJob ?? {}, blockIndex, jobIndex, reminder ?? {}, reminderIndex)
+            : notificationTranslationBase(block ?? {}, parentJob ?? {}, blockIndex, jobIndex);
         return (
             <Card withBorder>
                 <Stack gap="sm">
@@ -938,8 +1013,8 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                     {/* Subject and Body fields for both email and push notifications */}
                     <GroupedTranslationInput
                         dataVariables={dataVariables}
-                        subjectValue={localTranslations[`${prefix}.subject`] || {}}
-                        bodyValue={localTranslations[`${prefix}.body`] || {}}
+                        subjectValue={subjectPlain !== null ? textInEveryLanguage(subjectPlain, publicLanguageIds) : localTranslations[`${prefix}.subject`] || {}}
+                        bodyValue={bodyPlain !== null ? textInEveryLanguage(bodyPlain, publicLanguageIds) : localTranslations[`${prefix}.body`] || {}}
                         subjectPlaceholder={n.notification_types === 'email' ? "Enter email subject" : "Enter notification title"}
                         bodyPlaceholder={n.notification_types === 'email' ? "Enter email body content" : "Enter notification message"}
                         subjectPlaceholders={n.notification_types === 'email' ? templateSubjectPlaceholders : undefined}
@@ -950,8 +1025,8 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                                 [`${prefix}.subject`]: translations
 
                             }));
-                            // Only store the translation key if it doesn't exist
-                        if (!n.subject) {
+                            // Only store the translation key if it doesn't exist, or if the value is a plain text that the key replaces
+                        if (!n.subject || subjectPlain !== null) {
                           onPatch({
                             notification: {
                               ...n,
@@ -965,8 +1040,8 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                               ...prev,
                               [`${prefix}.body`]: translations,
                             }));
-                            // Only store the translation key if it doesn't exist
-                            if (!n.body) {
+                            // Only store the translation key if it doesn't exist, or if the value is a plain text that the key replaces
+                            if (!n.body || bodyPlain !== null) {
                               onPatch({
                                 notification: { ...n, body: `${prefix}.body` },
                               });
@@ -1036,7 +1111,16 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
         );
     };
 
-    const renderReminder = (reminder: IActionReminderConfig, onPatch: (patch: Partial<IActionReminderConfig>) => void, blockIndex: number, jobIndex: number, reminderIndex: number, parentJobType: string) => {
+    const renderReminder = (
+        reminder: IActionReminderConfig,
+        onPatch: (patch: Partial<IActionReminderConfig>) => void,
+        blockIndex: number,
+        jobIndex: number,
+        reminderIndex: number,
+        parentJobType: string,
+        block: IActionBlockConfig,
+        job: IActionJobConfig,
+    ) => {
         return (
             <Stack gap="sm">
                 {/* Reminder conditions on same row */}
@@ -1063,7 +1147,7 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                 {renderReminderScheduleTime(reminder, onPatch, parentJobType)}
 
                 {/* Reminder notification */}
-            {renderNotification(reminder, onPatch, blockIndex, jobIndex, reminderIndex)}
+            {renderNotification(reminder, onPatch, blockIndex, jobIndex, reminderIndex, block, job, reminder)}
             </Stack>
         );
     };
@@ -1200,14 +1284,15 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
 
                                                                             // Initialize notification object when switching to notification type
                                                                             if (isNotificationType && !wasNotificationType) {
+                                                                                const tBase = notificationTranslationBase(block, job, bIndex, jIndex);
                                                                                 setJob(bIndex, jIndex, {
                                                                                     job_type: newJobType,
                                                                                     plugin_config: undefined,
                                                                                     notification: {
                                                                                         notification_types: 'email',
                                                                                         recipient: '{{recipient.email}}',
-                                                                                        subject: `block_${bIndex}.job_${jIndex}.notification.subject`,
-                                                                                        body: `block_${bIndex}.job_${jIndex}.notification.body`
+                                                                                        subject: `${tBase}.subject`,
+                                                                                        body: `${tBase}.body`
                                                                                     }
                                                                                 });
                                                                             } else {
@@ -1268,7 +1353,7 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
 
                                                                 {/* Notification */}
                                                                 {['notification', 'notification_with_reminder', 'notification_with_reminder_for_diary'].includes(job.job_type ?? '') && (
-                                                                    renderNotification(job, (patch) => setJob(bIndex, jIndex, patch), bIndex, jIndex)
+                                                                    renderNotification(job, (patch) => setJob(bIndex, jIndex, patch), bIndex, jIndex, undefined, block, job)
                                                                 )}
 
                                                                 {/* Reminders */}
@@ -1316,7 +1401,7 @@ export function ActionConfigBuilder({ actionId, value, onChange, onTranslationsC
                                                                             {ensureArray(job.reminders).map((reminder, rIndex) => (
                                                                                 <Tabs.Panel key={rIndex} value={String(rIndex)}>
                                                                                     <Stack gap="sm">
-                                                                                        {renderReminder(reminder, (patch) => setReminder(bIndex, jIndex, rIndex, patch), bIndex, jIndex, rIndex, job.job_type ?? '')}
+                                                                                        {renderReminder(reminder, (patch) => setReminder(bIndex, jIndex, rIndex, patch), bIndex, jIndex, rIndex, job.job_type ?? '', block, job)}
                                                                                     </Stack>
                                                                                 </Tabs.Panel>
                                                                             ))}

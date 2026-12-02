@@ -94,11 +94,8 @@ import {
     pageFieldToSearchable,
     PAGE_ROUTES_META,
 } from './pageInspectorSearch';
-
-export enum MenuType {
-    HEADER = 'header',
-    FOOTER = 'footer'
-}
+import { CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
+import { PageAccessHistoryButton } from '../page-access-history/PageAccessHistoryButton';
 
 interface PageInspectorProps {
     page: IAdminPage | null;
@@ -164,7 +161,7 @@ export const PageInspector = React.memo(function PageInspector({ page, isConfigu
     const readOnly = !canUpdate;
     const { permissionChecker } = useAuthUser();
     const canCreatePages = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_PAGE_CREATE) ?? false;
-    // Show version-delete when the caller may update (server) and holds the route right; the lock
+    // Show version-hide when the caller may update (server) and holds the route right; the lock
     // only disables it (tooltip), so the control stays visible while someone else holds the lock.
     const allowDeleteVersions =
         pageFieldsData?.rights?.can_update === true &&
@@ -555,7 +552,16 @@ export const PageInspector = React.memo(function PageInspector({ page, isConfigu
               >
                 <ReadOnlyFieldset readOnly={readOnly}>
                 {showBasic ? <PageBasicInfoFields /> : null}
-                {showAccess ? <PageAccessTypeGroup options={pageAccessTypes} /> : null}
+                {showAccess ? (
+                    <Stack gap="sm">
+                        <Group justify="flex-end">
+                            {page?.id_pages ? (
+                                <PageAccessHistoryButton pageId={page.id_pages} keyword={page.keyword} />
+                            ) : null}
+                        </Group>
+                        <PageAccessTypeGroup options={pageAccessTypes} />
+                    </Stack>
+                ) : null}
                 {showNavigation ? (
                   <PageNavigationMembership pageId={page.id_pages} />
                 ) : null}
@@ -680,18 +686,6 @@ export const PageInspector = React.memo(function PageInspector({ page, isConfigu
                 <Stack gap="md">
                   <Title order={4}>Actions</Title>
 
-                  {Boolean(page?.is_system) && (
-                    <Alert
-                      icon={<IconInfoCircle size="1rem" />}
-                      title="System Page"
-                      color="blue"
-                      variant="light"
-                    >
-                      This is a system page that provides core functionality. It
-                      can be styled and edited but cannot be deleted.
-                    </Alert>
-                  )}
-
                   <Group>
                     <Button
                       leftSection={<IconFileExport size="1rem" />}
@@ -714,11 +708,9 @@ export const PageInspector = React.memo(function PageInspector({ page, isConfigu
 
                     {allowDelete && <Tooltip
                       label={
-                        page?.is_system
-                          ? "System pages cannot be deleted"
-                          : !canDelete && lockPausedLabel
+                        !canDelete && lockPausedLabel
                             ? lockPausedLabel
-                            : "Delete this page"
+                            : 'Mark this page deleted'
                       }
                       position="top"
                     >
@@ -728,7 +720,7 @@ export const PageInspector = React.memo(function PageInspector({ page, isConfigu
                           color="red"
                           variant="outline"
                           onClick={() => setDeleteModalOpened(true)}
-                          disabled={Boolean(page?.is_system) || !canDelete}
+                          disabled={!canDelete}
                           data-testid="page-delete-button"
                         >
                           Delete Page
@@ -777,9 +769,8 @@ export const PageInspector = React.memo(function PageInspector({ page, isConfigu
           centered
         >
           <Stack gap="md">
-            <Alert color="red" title="Warning">
-              This action cannot be undone. The page and all its content will be
-              permanently deleted.
+            <Alert color="orange" title="Mark deleted">
+              {CAN_BE_RESTORED_TEXT} The page keeps its draft, versions and history on the server.
             </Alert>
 
             <Text>

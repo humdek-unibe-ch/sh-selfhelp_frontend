@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Alert, List, Stack, TextInput, ThemeIcon } from '@mantine/core';
 import { IconAlertTriangle, IconCircleCheck } from '@tabler/icons-react';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
+import { CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
 
 interface IConfirmDeleteColumnsModalProps {
   open: boolean;
@@ -40,8 +41,9 @@ export function ConfirmDeleteColumnsModal({ open, onClose, tableDisplayName, col
       disabled={disabled}
     >
       <Stack>
-        <Alert variant="light" color="red" icon={<IconAlertTriangle />}>
-          This will delete the selected columns from &quot;{tableDisplayName}&quot;. Type the table name to confirm.
+        <Alert variant="light" color="orange" icon={<IconAlertTriangle />}>
+          This marks the selected columns deleted in &quot;{tableDisplayName}&quot;. They take no more writes while
+          marked. {CAN_BE_RESTORED_TEXT} Type the table name to confirm.
         </Alert>
         <List
           spacing="xs"

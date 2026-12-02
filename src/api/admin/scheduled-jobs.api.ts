@@ -4,6 +4,11 @@ SPDX-License-Identifier: MPL-2.0
 */
 import { permissionAwareApiClient } from '../base.api';
 import { API_CONFIG } from '../../config/api.config';
+import type {
+    IDeliveryResolvedData,
+    IDeliveryResolvedResponse,
+    IResolveDeliveryRequest,
+} from '../../shared';
 import {
     type TScheduledJobsListResponse,
     type TScheduledJobDetailResponse,
@@ -83,6 +88,20 @@ export class AdminScheduledJobsApi {
     static async deleteScheduledJob(jobId: number): Promise<TScheduledJobDetailResponse> {
         const response = await permissionAwareApiClient.delete<TScheduledJobDetailResponse>(API_CONFIG.ENDPOINTS.ADMIN_SCHEDULED_JOBS_DELETE, jobId);
         return response.data;
+    }
+
+    /**
+     * Decide a job whose delivery is unknown (C18): `sent` closes it as delivered, `resend` queues a
+     * new attempt. `resend` on a redacted job answers 409 `job_redacted`; a job that is not waiting
+     * for a decision answers 409 `not_delivery_unknown`. The note is kept on the job.
+     */
+    static async resolveDelivery(jobId: number, body: IResolveDeliveryRequest): Promise<IDeliveryResolvedData> {
+        const response = await permissionAwareApiClient.post<IDeliveryResolvedResponse>(
+            API_CONFIG.ENDPOINTS.ADMIN_SCHEDULED_JOBS_RESOLVE_DELIVERY,
+            body,
+            jobId,
+        );
+        return response.data.data;
     }
 
     /**

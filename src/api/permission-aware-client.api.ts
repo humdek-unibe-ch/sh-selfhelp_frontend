@@ -117,10 +117,10 @@ async function get<T = unknown>(
  * await permissionAwareApiClient.post(API_CONFIG.ENDPOINTS.ADMIN_USERS_CREATE, userData, { headers: {...} });
  * 
  * // Dynamic route with parameter
- * await permissionAwareApiClient.post(API_CONFIG.ENDPOINTS.ADMIN_USERS_GROUPS_ADD, groupData, userId);
+ * await permissionAwareApiClient.post(API_CONFIG.ENDPOINTS.ADMIN_USERS_UPDATE, userData, userId);
  * 
  * // Dynamic route with parameter and config
- * await permissionAwareApiClient.post(API_CONFIG.ENDPOINTS.ADMIN_USERS_GROUPS_ADD, groupData, userId, { headers: {...} });
+ * await permissionAwareApiClient.post(API_CONFIG.ENDPOINTS.ADMIN_USERS_UPDATE, userData, userId, { headers: {...} });
  */
 async function post<T = unknown>(
     endpointConfig: TEndpointConfig,

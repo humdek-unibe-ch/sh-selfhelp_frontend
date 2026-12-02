@@ -29,6 +29,9 @@ import { DataTablesViewer } from '../tables/DataTablesViewer';
 import { BulkExportModal } from '../modals/BulkExportModal';
 import { FilterActions } from '../../../shared/common/FilterControls';
 import { PageHeader } from '../../../shared/common/PageHeader';
+import { ShowDeletedSwitch } from '../../shared/deleted-items';
+import { useAuthUser } from '../../../../../hooks/useUserData';
+import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import {
   readLanguageIdFromSearchParams,
   resolveDataAdminLanguageId,
@@ -59,7 +62,9 @@ export function DataAdminPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const canAccessDataBrowser = useCanAccessDataBrowser();
+  const { permissionChecker } = useAuthUser();
   const queryClient = useQueryClient();
+  const canDeleteTables = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_DATA_DELETE) === true;
   const urlLanguageId = useMemo(
     () => readLanguageIdFromSearchParams(searchParams),
     [searchParams],
@@ -80,8 +85,12 @@ export function DataAdminPage() {
       : [];
   });
 
-  const [showDeleted, setShowDeleted] = useState<boolean>(() =>
+  const [showDeletedRows, setShowDeletedRows] = useState<boolean>(() =>
     searchParams.get('showDeleted') === 'true'
+  );
+
+  const [showDeletedTables, setShowDeletedTables] = useState<boolean>(() =>
+    searchParams.get('showDeletedTables') === 'true'
   );
 
   const [selectedLanguageId, setSelectedLanguageId] = useState<number | null>(urlLanguageId);
@@ -107,7 +116,7 @@ export function DataAdminPage() {
       ? tableIds.split(',').map(id => parseInt(id, 10)).filter(id => !isNaN(id))
       : [];
   });
-  const [activeShowDeleted, setActiveShowDeleted] = useState<boolean>(() =>
+  const [activeShowDeletedRows, setActiveShowDeletedRows] = useState<boolean>(() =>
     searchParams.get('showDeleted') === 'true'
   );
   const [activeSelectedLanguageId, setActiveSelectedLanguageId] = useState<number | null>(urlLanguageId);
@@ -129,7 +138,7 @@ export function DataAdminPage() {
     { page: 1, pageSize: 100, sort: 'email', sortDirection: 'asc' },
     { enabled: shouldLoadUsers }
   );
-  const { data: tablesResp, isFetching: isTablesFetching } = useDataTables();
+  const { data: tablesResp, isFetching: isTablesFetching } = useDataTables(showDeletedTables);
   const { languages, refetch: refetchLanguages } = usePublicLanguages();
 
   const userOptions = useMemo(() => {
@@ -205,7 +214,7 @@ export function DataAdminPage() {
     const tableIds = selectedTableIds.includes(-1) ? [-1] : [...selectedTableIds];
 
     setActiveSelectedUserId(userId);
-    setActiveShowDeleted(showDeleted);
+    setActiveShowDeletedRows(showDeletedRows);
     setActiveSelectedLanguageId(languageId);
     setActiveTableIds(tableIds);
 
@@ -219,7 +228,7 @@ export function DataAdminPage() {
     if (tableIds.length > 0 && !tableIds.includes(-1)) sp.set('tableIds', tableIds.join(','));
     else sp.delete('tableIds');
 
-    if (showDeleted) sp.set('showDeleted', 'true');
+    if (showDeletedRows) sp.set('showDeleted', 'true');
     else sp.delete('showDeleted');
 
     if (shouldPersistLanguageIdInUrl(languageId, cmsDefaultLanguageId)) {
@@ -229,18 +238,30 @@ export function DataAdminPage() {
     }
 
     router.replace(`${url.pathname}?${sp.toString()}`, { scroll: false });
-  }, [selectedUserId, selectedTableIds, showDeleted, selectedLanguageId, cmsPreferences?.default_language_id, cmsDefaultLanguageId, router]);
+  }, [selectedUserId, selectedTableIds, showDeletedRows, selectedLanguageId, cmsPreferences?.default_language_id, cmsDefaultLanguageId, router]);
+
+  const handleShowDeletedTablesChange = useCallback(
+    (checked: boolean) => {
+      setShowDeletedTables(checked);
+      const url = new URL(window.location.href);
+      if (checked) url.searchParams.set('showDeletedTables', 'true');
+      else url.searchParams.delete('showDeletedTables');
+      router.replace(`${url.pathname}?${url.searchParams.toString()}`, { scroll: false });
+    },
+    [router],
+  );
 
   // Reset Filters
   const handleResetFilters = useCallback(() => {
     setSelectedUserId(-1);
     setSelectedTableIds([]);
-    setShowDeleted(false);
+    setShowDeletedRows(false);
+    setShowDeletedTables(false);
     setSelectedLanguageId(cmsDefaultLanguageId);
 
     setActiveSelectedUserId(-1);
     setActiveTableIds([]);
-    setActiveShowDeleted(false);
+    setActiveShowDeletedRows(false);
     setActiveSelectedLanguageId(cmsDefaultLanguageId);
 
     const currentPath = globalThis.location.pathname;
@@ -326,10 +347,17 @@ export function DataAdminPage() {
                 disabled={!hasTables}
               />
 
+              {canDeleteTables && (
+                <ShowDeletedSwitch
+                  checked={showDeletedTables}
+                  onChange={handleShowDeletedTablesChange}
+                  itemsLabel="data tables"
+                />
+              )}
               <Checkbox
                 label="Show deleted rows"
-                checked={showDeleted}
-                onChange={(e) => setShowDeleted(e.currentTarget.checked)}
+                checked={showDeletedRows}
+                onChange={(e) => setShowDeletedRows(e.currentTarget.checked)}
                 mt={24}
               />
             </Group>
@@ -349,7 +377,9 @@ export function DataAdminPage() {
         <DataTablesViewer
           activeTableIds={activeTableIds}
           selectedUserId={activeSelectedUserId}
-          showDeleted={activeShowDeleted}
+          showDeletedRows={activeShowDeletedRows}
+          showDeletedTables={showDeletedTables}
+          canDeleteTables={canDeleteTables}
           selectedLanguageId={resolveDataAdminLanguageId(activeSelectedLanguageId, cmsPreferences?.default_language_id)}
         />
       </Stack>

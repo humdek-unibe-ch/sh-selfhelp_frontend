@@ -27,7 +27,6 @@ import {
     type IFormListRestoreBlocker,
     type IFormListRestorePreview,
     type IFormListRestoreResult,
-    type IFormListRevision,
     type TFormListChange,
 } from '../../../../../shared';
 import { FormListApi } from '../../../../../api/frontend/form-list.api';
@@ -40,30 +39,12 @@ import {
 } from '../../../../../hooks/useFormList';
 import { formatEntryDate } from '../../../../../utils/form-list.utils';
 import { formatContentRef } from '../../../../../utils/content-ref.utils';
+import { describeRevision } from '../../../../../utils/revision-words';
 import { FormListChanges } from './FormListChanges';
 import { FormListConfirmDialog } from './FormListConfirmDialog';
 import { FORM_LIST_TEXT } from './form-list.constants';
 import styles from './FormList.module.css';
 import { RestoreBlockers, RestoreChanges, restorableFieldKeys } from '../../../shared/history';
-
-const OPERATION_WORDS: Record<IFormListRevision['operation'], string> = {
-    create: 'Created',
-    update: 'Updated',
-    delete: 'Deleted',
-    restore: 'Restored',
-    baseline: 'Earlier state',
-};
-
-const SOURCE_WORDS: Record<IFormListRevision['source'], string> = {
-    form: 'form',
-    admin: 'administration',
-    quick_action: 'quick action',
-    job: 'scheduled job',
-    import: 'import',
-    system: 'system',
-    plugin: 'plugin',
-};
-
 
 interface IFormListHistoryProps {
     pageId: number;
@@ -73,15 +54,6 @@ interface IFormListHistoryProps {
     canRestore: boolean;
     /** A restore was applied: the caller refreshes what it shows. */
     onRestored: (result: IFormListRestoreResult) => void;
-}
-
-function describe(revision: IFormListRevision): string {
-    const actor = revision.actor?.name ?? (revision.actor ? `user ${revision.actor.id}` : 'unknown');
-    const by = revision.impersonated_by ? `${actor} (by ${revision.impersonated_by.name ?? `user ${revision.impersonated_by.id}`})` : actor;
-    const restored = revision.operation === 'restore' && revision.restored_from_version !== null
-        ? ` from version ${revision.restored_from_version}`
-        : '';
-    return `${OPERATION_WORDS[revision.operation]}${restored} by ${by} via ${SOURCE_WORDS[revision.source]}`;
 }
 
 /**
@@ -165,7 +137,7 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
                                                 {isCurrent && <Badge size="xs">{FORM_LIST_TEXT.historyCurrent}</Badge>}
                                                 {revision.is_checkpoint && <Badge size="xs" variant="outline">checkpoint</Badge>}
                                             </Group>
-                                            <Text size="sm" className={styles.changeValue}>{describe(revision)}</Text>
+                                            <Text size="sm" className={styles.changeValue} data-testid="revision-description">{describeRevision(revision)}</Text>
                                             <Text size="xs" c="dimmed" data-testid="content-ref-revision">
                                                 Content version: {formatContentRef(revision.content_ref)}
                                             </Text>
@@ -242,7 +214,8 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
                                 <Text fw={600} size="sm" mb={4}>What this version changed</Text>
                                 <FormListChanges
                                     changes={version.data.revision.changes}
-                                    fileHref={fileHref(detail)}
+                                    // The Before side of a version is the version before it (F390).
+                                    fileHref={(change, file, side) => fileHref(side === 'before' ? detail - 1 : detail)(change, file)}
                                 />
                             </div>
                             <div>
@@ -270,7 +243,12 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
                     <Title order={5} mb="xs">Version {compare.from} compared with version {compare.to}</Title>
                     {comparison.isLoading && <Loader size="sm" aria-label={FORM_LIST_TEXT.loading} />}
                     {comparison.error ? <Alert color="red">{FORM_LIST_TEXT.loadFailed}</Alert> : null}
-                    {comparison.data && <FormListChanges changes={comparison.data.changes} />}
+                    {comparison.data && (
+                        <FormListChanges
+                            changes={comparison.data.changes}
+                            fileHref={(change, file, side) => fileHref(side === 'before' ? compare.from : compare.to)(change, file)}
+                        />
+                    )}
                 </Paper>
             )}
 

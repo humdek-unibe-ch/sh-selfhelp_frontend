@@ -17,8 +17,7 @@ import type { AxiosRequestConfig } from 'axios';
 import {
     type IAddSectionInSectionData,
     type ICreateSectionInPageData,
-    type ICreateSectionInSectionData,
-    type IUpdateSectionInPageData
+    type ICreateSectionInSectionData
 } from '../../types/requests/admin/create-section.types';
 import type { ISectionPage } from '../../types/responses/admin/section-utility.types';
 
@@ -39,24 +38,6 @@ export const AdminSectionApi = {
             API_CONFIG.ENDPOINTS.ADMIN_PAGES_ADD_SECTION,
             requestBody,
             pageId
-        );
-        return response.data.data;
-    },
-
-    /**
-     * Updates a section in a page
-     * @param {number} pageId - The page ID
-     * @param {number} sectionId - The section ID to update
-     * @param {IUpdateSectionInPageData} sectionData - The section data to update (position)
-     * @returns {Promise<unknown>} The updated section data
-     * @throws {Error} When API request fails
-     */
-    async updateSectionInPage(pageId: number, sectionId: number, sectionData: IUpdateSectionInPageData): Promise<unknown> {
-        const response = await permissionAwareApiClient.put<IBaseApiResponse<unknown>>(
-            API_CONFIG.ENDPOINTS.ADMIN_SECTIONS_UPDATE,
-            sectionData,
-            pageId,
-            sectionId
         );
         return response.data.data;
     },

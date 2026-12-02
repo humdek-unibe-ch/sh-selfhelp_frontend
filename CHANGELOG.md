@@ -31,6 +31,66 @@ No engineering diary, no implementation detail — that belongs in
   site theme does not reach. The SurveyJS survey follows the site language.
   Needs `@selfhelp/shared` with these fields (after 1.32.0).
 
+## v0.2.0 — 2026-11-28
+
+Requires core **0.2.0** and plugin API **0.3.0**; pins `@selfhelp/shared`
+**1.32.0**.
+
+### Added
+- **Participant timeline** (`/admin/users/<id>/timeline`, opened from the Users
+  list and the user form): the story of one participant by day, with a card per
+  kind of event, the chain record → jobs → reminders drawn as connectors
+  (expand or collapse a chain), filters for kinds, action and dates, and endless
+  scrolling. Events the caller may not see show as neutral muted cards.
+- **Test participants**: a "Test participant" switch on the user form, a "Test"
+  badge in the list and on the timeline, and the test clock ("Skip 1 day", "Skip
+  1 week", "Reset clock" with the current offset).
+- **Actions**: a trigger picker (record triggers, group joined / left, user
+  registered, inactive for N days, time with weekdays), stop rules, the
+  randomization mode with the summary, the seed and a copy button, the schedule
+  "relative to a date in the record", pause and resume with the overdue question,
+  a dry run with the outcome tree, version history and compare, and the trigger
+  log. A save or a delete that touches queued jobs asks "keep, cancel or apply
+  the new text" with the counts; a change to the allocation of a randomized
+  action asks for confirmation first. People without the right to see arms read
+  "Hidden (randomized)".
+- **Scheduled jobs** show the action version (a link to its history), the record,
+  the position, the arm, the reason and the status "skipped"; a redacted job
+  reads "Content removed"; a job whose delivery is unknown can be marked as sent
+  or sent again.
+- **Needs attention** (`/admin/attention`, in the Automation menu): open and
+  resolved problems with their cause, a link to the action, job or participant
+  and "Mark as handled" with a note; a count on the dashboard that follows the
+  live `attention` notice.
+- **Show deleted and restore** on pages (the page tree), assets and folders,
+  groups, roles, data tables and columns, CMS apps and actions, for holders of
+  the delete right. Restore shows the server's text when the name is taken. Every
+  delete dialog says that the item can be restored. A data table can be erased for
+  good behind a typed-name confirmation.
+- **History screens** for groups, roles, assets, memberships and page access, on
+  one shared history list that shows the actor kind and "on behalf by"; the
+  compare view of files shows thumbnails.
+- **On-behalf entry**: a form that allows it shows a participant picker (search
+  and paging, only the participants the caller manages) above the form; the
+  record history shows who entered the record on behalf of whom.
+- **Records**: "Exclude from analysis" (with a reason) and "Include again" in the
+  data browser and the record history; the export dialog has switches for test
+  participants and excluded records.
+- **Clean user data** tells what was erased, what was detached and which scheduled
+  jobs were cancelled or redacted, from the server's counts.
+
+### Changed
+- The page version "Delete" is now "Hide" (the version stays in the history).
+- Page Delete and Publish follow the rights the server sends for the page, not the
+  type of the page.
+- The jobs list filters by action; the action version of a job is a link to the
+  action's history.
+
+### Removed
+- `impersonate_user_code` is no longer offered in the variable overrides of an
+  action; a config that still contains it opens, and the entry is dropped on
+  save.
+
 ## v0.1.79 — 2026-11-26
 
 ### Changed

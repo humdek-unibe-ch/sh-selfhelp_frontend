@@ -4,12 +4,15 @@ SPDX-License-Identifier: MPL-2.0
 */
 "use client";
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Table, Text, ActionIcon, Group, Tooltip, Badge, Checkbox, Anchor } from '@mantine/core';
-import { IconTrash, IconDownload, IconEye, IconPencil, IconFolder, IconGripVertical } from '@tabler/icons-react';
+import { IconTrash, IconDownload, IconEye, IconPencil, IconFolder, IconGripVertical, IconHistory } from '@tabler/icons-react';
 import type { IAsset } from '../../../../../api/admin/asset.api';
 import { getAssetUrl } from '../../../../../utils/asset-url.utils';
+import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
 import { adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { DeletedBadge, DELETED_ROW_STYLE, RestoreActionIcon } from '../../shared/deleted-items';
+import { RevisionHistoryModal } from '../../../shared/history';
 import { assetLabel, getAssetTypeInfo, isImageAsset } from '../assets.utils';
 import { AssetThumbnail } from './AssetThumbnail';
 import { assetDragData, useAssetDraggable, useAssetDropTarget } from './assets-dnd';
@@ -49,20 +52,22 @@ export function AssetRow({ asset, depth, folderLink }: IAssetRowProps) {
   const { permissions } = tree;
   const rowRef = useRef<HTMLTableRowElement | null>(null);
   const handleRef = useRef<HTMLDivElement | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
-  const canDrag = tree.dragEnabled && asset.can_update;
+  const marked = isMarkedDeleted(asset);
+
+  const canDrag = tree.dragEnabled && asset.can_update && !marked;
   useAssetDraggable(rowRef, handleRef, () => {
     // Dragging a selected row drags the whole selection; any other row drags itself.
     const selection = tree.selectedRef.current;
     const dragged = selection.has(asset.id) ? Array.from(selection.values()) : [asset];
-    if (!dragged.every((item) => item.can_update)) return null;
+    if (!dragged.every((item) => item.can_update) || dragged.some((item) => isMarkedDeleted(item))) return null;
     const label = dragged.length === 1 ? assetLabel(dragged[0]) : `${dragged.length} assets`;
     return assetDragData(dragged.map((item) => item.id), dragged.map((item) => item.folder_id), label);
   }, canDrag);
 
-  // Dropping on an asset drops into the folder it lives in (the top level for a top-level asset),
-  // so the whole open folder is a target, not only its row. Flat search results have no folders.
-  useAssetDropTarget(rowRef, asset.folder_id, tree.folders, tree.dragEnabled && depth !== null);
+  const dropTargetEnabled = tree.dragEnabled && depth !== null && !marked;
+  useAssetDropTarget(rowRef, asset.folder_id, tree.folders, dropTargetEnabled);
   const inside = contentIsInside(tree, asset.folder_id) && depth !== null;
 
   // `url` is the access-checked delivery route, the only fetchable source.
@@ -71,17 +76,21 @@ export function AssetRow({ asset, depth, folderLink }: IAssetRowProps) {
   const label = assetLabel(asset);
 
   return (
+    <>
     <Table.Tr
       ref={rowRef}
       className={`${tree.onAssetSelect ? 'cursor-pointer' : 'cursor-default'} ${dropRowClass(inside ? 'content-inside' : null, isBeingDragged(tree, 'asset', asset.id))}`}
       onClick={() => tree.onAssetSelect?.(asset)}
+      style={marked ? DELETED_ROW_STYLE : undefined}
     >
       <Table.Td className={tableStyles.tableCell} onClick={(e) => e.stopPropagation()}>
-        <Checkbox
-          aria-label={`Select ${label}`}
-          checked={tree.selected.has(asset.id)}
-          onChange={() => tree.toggleSelected(asset)}
-        />
+        {!marked ? (
+          <Checkbox
+            aria-label={`Select ${label}`}
+            checked={tree.selected.has(asset.id)}
+            onChange={() => tree.toggleSelected(asset)}
+          />
+        ) : null}
       </Table.Td>
       <Table.Td className={tableStyles.tableCell}>
         <Group gap="sm" wrap="nowrap" style={{ paddingLeft: depth === null ? 0 : depth * TREE_INDENT + CHEVRON_WIDTH }}>
@@ -94,7 +103,10 @@ export function AssetRow({ asset, depth, folderLink }: IAssetRowProps) {
           ) : null}
           {isImageAsset(asset) && <AssetThumbnail src={deliveryUrl} alt={asset.alt || label} canView={asset.can_view} />}
           <div style={{ minWidth: 0 }}>
-            <Text size="sm" fw={500} truncate>{label}</Text>
+            <Group gap="xs" wrap="nowrap">
+              <Text size="sm" fw={500} truncate>{label}</Text>
+              {marked && asset.deleted_at ? <DeletedBadge deletedAt={asset.deleted_at} /> : null}
+            </Group>
             {label !== asset.uuid && (
               <Text size="xs" c="dimmed" ff="monospace" truncate>{asset.uuid}</Text>
             )}
@@ -168,7 +180,22 @@ export function AssetRow({ asset, depth, folderLink }: IAssetRowProps) {
               </Tooltip>
             </>
           )}
-          {permissions.canUpdate && asset.can_update && (
+          {permissions.canRead && !marked && (
+            <Tooltip label="History">
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                aria-label="History"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setHistoryOpen(true);
+                }}
+              >
+                <IconHistory size={16} />
+              </ActionIcon>
+            </Tooltip>
+          )}
+          {!marked && permissions.canUpdate && asset.can_update && (
             <Tooltip label="Edit">
               <ActionIcon
                 variant="subtle"
@@ -183,7 +210,14 @@ export function AssetRow({ asset, depth, folderLink }: IAssetRowProps) {
               </ActionIcon>
             </Tooltip>
           )}
-          {permissions.canDelete && asset.can_delete && (
+          {marked && permissions.canDelete && asset.can_delete !== false ? (
+            <RestoreActionIcon
+              itemLabel={label}
+              loading={tree.restoringAssetId === asset.id}
+              onRestore={() => tree.onRestoreAsset(asset)}
+            />
+          ) : null}
+          {!marked && permissions.canDelete && asset.can_delete && (
             <Tooltip label="Delete">
               <ActionIcon
                 variant="subtle"
@@ -202,5 +236,13 @@ export function AssetRow({ asset, depth, folderLink }: IAssetRowProps) {
         </Group>
       </Table.Td>
     </Table.Tr>
+    <RevisionHistoryModal
+      opened={historyOpen}
+      onClose={() => setHistoryOpen(false)}
+      kind="asset"
+      itemId={asset.id}
+      title={`History · asset ${label}`}
+    />
+    </>
   );
 }

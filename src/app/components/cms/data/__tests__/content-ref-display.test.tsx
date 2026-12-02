@@ -39,6 +39,9 @@ vi.mock('../../../../../hooks/useData', () => ({
     useDeleteRecord: () => ({ mutate: vi.fn(), isPending: false }),
     useDeleteTable: () => ({ mutate: vi.fn(), isPending: false }),
     useExportTable: () => ({ mutate: vi.fn(), isPending: false }),
+    useEraseDataTable: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useExcludeRecord: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useIncludeRecord: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useDeleteColumns: () => ({ mutate: vi.fn(), isPending: false }),
     useUpdateColumnDisplayName: () => ({ mutate: vi.fn(), isPending: false }),
     useUpdateTableDisplayName: () => ({ mutate: vi.fn(), isPending: false }),
@@ -52,6 +55,12 @@ vi.mock('../../../../../hooks/useLanguages', () => ({
     usePublicLanguages: () => ({ languages: [] }),
 }));
 
+vi.mock('../modals/DataTableEditorModal', () => ({ DataTableEditorModal: () => null }));
+vi.mock('../modals/ConfirmDeleteTableModal', () => ({ ConfirmDeleteTableModal: () => null }));
+vi.mock('../modals/ExportDataTableModal', () => ({ ExportDataTableModal: () => null }));
+vi.mock('../modals/EraseTableModal', () => ({ EraseTableModal: () => null }));
+vi.mock('../modals/RecordExclusionModal', () => ({ RecordExclusionModal: () => null }));
+
 describe('content_ref display (P4-A6)', () => {
     beforeEach(() => {
         historyMock.mockReset();
@@ -64,7 +73,7 @@ describe('content_ref display (P4-A6)', () => {
                 tableName="section_1"
                 displayName="Form"
                 selectedUserId={-1}
-                showDeleted={false}
+                showDeletedRows={false}
                 selectedLanguageId={2}
             />,
         );

@@ -16,6 +16,7 @@ import {
   LoadingOverlay,
 } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
+import { CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
 
 interface IDeleteGroupModalProps {
   opened: boolean;
@@ -66,9 +67,9 @@ export function DeleteGroupModal({
       <LoadingOverlay visible={isLoading} />
       
       <Stack gap="md">
-        <Alert color="red" variant="light">
+        <Alert color="orange" variant="light">
           <Text size="sm">
-            <strong>Warning:</strong> This action cannot be undone. All data related to this group will be permanently deleted.
+            <strong>Mark as deleted:</strong> {CAN_BE_RESTORED_TEXT}
           </Text>
         </Alert>
 

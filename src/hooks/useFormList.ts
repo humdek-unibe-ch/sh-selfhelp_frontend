@@ -232,6 +232,8 @@ interface IDeleteRecordVariables {
     recordId: number;
     /** The version the person saw; the server refuses a stale delete with 409. */
     expectedVersion: number;
+    /** Participant the delete is for; omitted when saving as oneself (C6). */
+    onBehalfOfUserId?: number;
 }
 
 /**
@@ -243,12 +245,13 @@ export function useFormListDeleteMutation(pageId: number, sectionId: number) {
     const queryClient = useQueryClient();
     const { isPreviewMode } = usePreviewMode();
     return useMutation<IFormDeleteData, unknown, IDeleteRecordVariables>({
-        mutationFn: async ({ recordId, expectedVersion }) => {
+        mutationFn: async ({ recordId, expectedVersion, onBehalfOfUserId }) => {
             const response = await FormSubmissionApi.deleteForm(withPreview({
                 record_id: recordId,
                 page_id: pageId,
                 section_id: sectionId,
                 expected_version: expectedVersion,
+                ...(typeof onBehalfOfUserId === 'number' ? { on_behalf_of_user_id: onBehalfOfUserId } : {}),
             }, isPreviewMode));
             return response.data;
         },

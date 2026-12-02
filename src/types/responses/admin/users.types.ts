@@ -21,6 +21,10 @@ export interface IUserBasic {
   user_activity: number;
   user_type_code: string;
   user_type: string;
+  /** Test participant (contract C11); records stay out of exports unless include_test=1. */
+  is_test?: boolean;
+  /** Seconds the test clock runs ahead; 0 for non-test users. */
+  test_clock_offset_seconds?: number;
 }
 
 export interface IUserGroup {
@@ -55,6 +59,8 @@ export interface IUserDetails {
   roles: IUserRole[];
   created_at: string;
   updated_at: string;
+  is_test?: boolean;
+  test_clock_offset_seconds?: number;
 }
 
 interface IUsersPagination {
@@ -131,19 +137,30 @@ export interface IBulkOperationResult {
  * wrongly read as "there were none". Keys are therefore optional and the map is
  * treated as additive: a new backend key needs no frontend change.
  */
+/** Counts per entity from POST .../clean-data; every key is present on success (schema). */
+export type TCleanUserDataRemovedKey =
+  | 'scheduled_job_recipients'
+  | 'scheduled_jobs'
+  | 'scheduled_jobs_redacted'
+  | 'scheduled_jobs_cancelled'
+  | 'action_trigger_logs'
+  | 'action_assignments'
+  | 'attention_items'
+  | 'data_revisions'
+  | 'data_revision_changes'
+  | 'data_revision_values'
+  | 'data_revision_actor_links'
+  | 'data_cells'
+  | 'data_rows'
+  | 'user_navigation_state'
+  | 'transactions'
+  | 'data_access_audits'
+  | 'api_request_logs'
+  | 'form_files';
+
 export interface ICleanUserDataResult {
   cleaned: boolean;
-  removed?: Partial<Record<
-    | 'scheduled_job_recipients'
-    | 'scheduled_jobs'
-    | 'data_cells'
-    | 'data_rows'
-    | 'transactions'
-    | 'data_access_audits'
-    | 'api_request_logs'
-    | 'form_files',
-    number
-  >>;
+  removed?: Partial<Record<TCleanUserDataRemovedKey, number>> & Record<string, number | undefined>;
 }
 
 /**

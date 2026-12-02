@@ -3,8 +3,8 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 /**
- * Release-manifest floor guard for the plugin host hooks wave (frontend 0.1.79,
- * which needs the routes and contracts of core 0.1.52).
+ * Release-manifest floor guard for the December-2026 revision wave (frontend 0.2.0,
+ * which needs the routes and contracts of core 0.2.0 and plugin API 0.3.0).
  * Registry pairing uses `supports.core` (not mobile package SemVer).
  */
 import { describe, expect, it } from 'vitest';
@@ -17,10 +17,14 @@ const manifest = JSON.parse(
 const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
 
 describe('release-manifest wave floors', () => {
-    it('requires core >=0.1.52 for this frontend', () => {
+    it('requires core >=0.2.0 for this frontend', () => {
         expect(manifest.kind).toBe('frontend');
-        expect(manifest.supports.core).toBe('>=0.1.52 <0.2.0');
-        expect(manifest.requiredApiVersion).toBe('0.2.0');
+        expect(manifest.supports.core).toBe('>=0.2.0 <0.3.0');
+        expect(manifest.requiredApiVersion).toBe('0.3.0');
+    });
+
+    it('is released as 0.2.0', () => {
+        expect(pkg.version).toBe('0.2.0');
     });
 
     it('pins @selfhelp/shared to one exact published version', () => {
@@ -40,13 +44,13 @@ describe('release-manifest wave floors', () => {
 
     it('rejects pairing below the declared core floor via semver', () => {
         // Avoid importing `semver` (no @types in this package); mirror the
-        // wave's `>=X.Y.Z <0.2.0` range with version_compare-style checks.
+        // wave's `>=X.Y.Z <0.3.0` range with version_compare-style checks.
         const range = manifest.supports.core as string;
-        expect(range).toBe('>=0.1.52 <0.2.0');
+        expect(range).toBe('>=0.2.0 <0.3.0');
         const floorOk = (v: string) => {
             const [maj, min, pat] = v.split('.').map(Number);
-            const [fMaj, fMin, fPat] = [0, 1, 52];
-            const [cMaj, cMin] = [0, 2];
+            const [fMaj, fMin, fPat] = [0, 2, 0];
+            const [cMaj, cMin] = [0, 3];
             const geFloor =
                 maj > fMaj ||
                 (maj === fMaj && min > fMin) ||
@@ -54,7 +58,8 @@ describe('release-manifest wave floors', () => {
             const ltCap = maj < cMaj || (maj === cMaj && min < cMin);
             return geFloor && ltCap;
         };
-        expect(floorOk('0.1.52')).toBe(true);
-        expect(floorOk('0.1.51')).toBe(false);
+        expect(floorOk('0.2.0')).toBe(true);
+        expect(floorOk('0.1.52')).toBe(false);
+        expect(floorOk('0.3.0')).toBe(false);
     });
 });

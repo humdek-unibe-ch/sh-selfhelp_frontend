@@ -60,7 +60,7 @@ export function DeleteVersionModal({
         <Group gap="xs">
           <IconAlertTriangle size={20} color="red" />
           <Text size="lg" fw={600} c="red">
-            Delete Version
+            Hide Version
           </Text>
         </Group>
       }
@@ -70,18 +70,19 @@ export function DeleteVersionModal({
       <LoadingOverlay visible={isLoading} />
 
       <Stack gap="md">
-        <Alert color="red" variant="light">
+        <Alert color="orange" variant="light">
           <Text size="sm">
-            <strong>Warning:</strong> This action cannot be undone. The version and all its data will be permanently deleted.
+            The version stays in the history and in every record that names it; it only leaves this list.
+            The version the page serves cannot be hidden — unpublish first.
           </Text>
         </Alert>
 
         <div>
           <Text size="sm" mb="xs">
-            You are about to delete: <strong>{expectedText}</strong>
+            You are about to hide: <strong>{expectedText}</strong>
           </Text>
           <Text size="sm" c="dimmed">
-            To confirm deletion, please type the version name below:
+            To confirm, type the version name below:
           </Text>
         </div>
 
@@ -103,7 +104,7 @@ export function DeleteVersionModal({
             disabled={!isValidConfirmation || isLoading}
             loading={isLoading}
           >
-            Delete Version
+            Hide Version
           </Button>
         </Group>
       </Stack>

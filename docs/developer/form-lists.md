@@ -65,6 +65,10 @@ The list does not have a separate write API. An `entry-form-list` **is** the for
 
 Delete and quick actions use the existing delete endpoint and `POST /lists/{section}/records/{record}/actions/{action}`. The server refuses what the person may not do, whatever the page shows.
 
+### Entering on behalf of a participant (C6)
+
+A form with `allow_on_behalf` shows a participant picker above the form when the caller holds `form.on_behalf` (`styles/shared/on-behalf/`: `OnBehalfPicker`, `OnBehalfWriteContext`, `on-behalf.utils.ts`). The picker lists only what `GET /users/managed` answers (search, paging; `useManagedUsers`, root `MANAGED_USERS_ALL`) and never filters or invents participants on the client. "Myself" saves as the signed-in person. The chosen participant stays selected across the records of one list; after a refusal the picker asks again. A create, update or delete sends `on_behalf_of_user_id` (`form-write.utils.ts`); the server answers `403 user_not_managed` with a reason (`on_behalf_not_allowed`, `on_behalf_not_permitted`, `not_managed`) or `400 invalid_on_behalf_of_user_id`, and `api-error-texts.ts` words each. The record history says "Updated on behalf by <interviewer> via form" (`describeRevision`). A plugin gets the same search through the host services (`users.searchManaged`, registered in `plugin-runtime/register-web-host-services.ts`).
+
 ## Unsaved input
 
 `FormStyle` registers an `isDirty` check (the serialized form value compared with the value at the first interaction, or any real user input). `FormListStyle` asks "Discard your changes?" (Keep editing / Discard changes) before it leaves: the Cancel button, the dialog's close button, Escape, a click outside the dialog (off by default), and Back.

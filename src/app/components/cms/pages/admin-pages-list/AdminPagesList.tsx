@@ -34,8 +34,17 @@ import { PageExportImportModal } from './PageExportImportModal';
 import Link from 'next/link';
 import { useAdminPages } from '../../../../../hooks/useAdminPages';
 import { useCmsAppsQuery } from '../../../../../hooks/useCmsApps';
-import { useAuth } from '../../../../../hooks/useAuth';
+import { useAuthUser } from '../../../../../hooks/useUserData';
 import { type IAdminPage } from '../../../../../types/responses/admin/admin.types';
+import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
+import {
+    DeletedBadge,
+    DELETED_ROW_STYLE,
+    RestoreActionIcon,
+    ShowDeletedSwitch,
+} from '../../shared/deleted-items';
+import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
+import { useRestorePage } from '../../../../../hooks/usePageRestore';
 import {
     groupRootPagesByCmsApp,
     isCmsSurfaceAdminPage,
@@ -46,7 +55,9 @@ import {
     useSetSelectedKeyword,
     useExpandedPageIds,
     useTogglePageExpanded,
-    useExpandPagePath
+    useExpandPagePath,
+    useSetShowDeletedPages,
+    useShowDeletedPages,
 } from '../../../../store/admin.store';
 import classes from './AdminPagesList.module.css';
 
@@ -61,8 +72,12 @@ interface PageTreeItem extends IAdminPage {
 
 export function AdminPagesList({ onPageSelect }: AdminPagesListProps) {
     const router = useRouter();
-    const { permissionChecker } = useAuth();
+    const { permissionChecker } = useAuthUser();
+    const showDeleted = useShowDeletedPages();
+    const setShowDeleted = useSetShowDeletedPages();
     const { pages, isLoading, error } = useAdminPages();
+    const restorePage = useRestorePage();
+    const mayShowDeletedSwitch = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_PAGE_DELETE) ?? false;
     const { data: cmsApps = [] } = useCmsAppsQuery(permissionChecker?.canReadCmsApps() ?? false);
     const [searchQuery, setSearchQuery] = useState('');
     const [exportImportOpen, setExportImportOpen] = useState(false);
@@ -175,6 +190,10 @@ export function AdminPagesList({ onPageSelect }: AdminPagesListProps) {
         router.push(pageUrl);
     };
 
+    const handleRestorePage = (page: IAdminPage) => {
+        restorePage.mutate({ pageId: page.id_pages, keyword: page.keyword });
+    };
+
     const getPageLevelClass = (level: number): string => {
         switch (level) {
             case 0: return classes.pageLevel0;
@@ -191,48 +210,67 @@ export function AdminPagesList({ onPageSelect }: AdminPagesListProps) {
         const hasChildren = page.children.length > 0;
         const isOpen = expandedPageIds.has(page.id_pages);
         const isSelected = selectedKeyword === page.keyword;
+        const markedDeleted = isMarkedDeleted(page);
+        const mayRestore =
+            markedDeleted
+            && mayShowDeletedSwitch
+            && page.can_delete !== false;
 
         return (
-            <Box key={page.id_pages}>
-                <UnstyledButton
+            <Box key={page.id_pages} style={markedDeleted ? DELETED_ROW_STYLE : undefined}>
+                <Group
+                    gap="xs"
+                    wrap="nowrap"
                     className={`${classes.pageItem} ${getPageLevelClass(page.level)} w-full`}
-                    data-selected={isSelected || undefined}
-                    onClick={() => {
-                        // Always handle page click for navigation
-                        handlePageClick(page);
-
-                        // Toggle expansion if has children
-                        if (hasChildren) {
-                            togglePageExpanded(page.id_pages);
-                        }
-                    }}
+                    data-testid={markedDeleted ? `page-tree-deleted-${page.keyword}` : undefined}
                 >
-                    <Group justify="space-between" gap="xs" wrap="nowrap">
-                        <Group gap="xs" wrap="nowrap" className="flex-1 min-w-0">
-                            <ThemeIcon
-                                variant="light"
-                                size="sm"
-                                color={hasChildren ? 'blue' : 'gray'}
-                            >
-                                {hasChildren ? <IconFile size="0.8rem" /> : <IconFileText size="0.8rem" />}
-                            </ThemeIcon>
-                            <Box className="flex-1 min-w-0">
-                                <Text size="sm" fw={500} truncate>
-                                    {page.keyword}
-                                </Text>
-                                <Text size="xs" c="dimmed" truncate>
-                                    {page.url}
-                                </Text>
-                            </Box>
+                    <UnstyledButton
+                        className="flex-1 min-w-0"
+                        data-selected={isSelected || undefined}
+                        onClick={() => {
+                            handlePageClick(page);
+                            if (hasChildren) {
+                                togglePageExpanded(page.id_pages);
+                            }
+                        }}
+                    >
+                        <Group justify="space-between" gap="xs" wrap="nowrap">
+                            <Group gap="xs" wrap="nowrap" className="flex-1 min-w-0">
+                                <ThemeIcon
+                                    variant="light"
+                                    size="sm"
+                                    color={hasChildren ? 'blue' : 'gray'}
+                                >
+                                    {hasChildren ? <IconFile size="0.8rem" /> : <IconFileText size="0.8rem" />}
+                                </ThemeIcon>
+                                <Box className="flex-1 min-w-0">
+                                    <Group gap={6} wrap="nowrap">
+                                        <Text size="sm" fw={500} truncate>
+                                            {page.keyword}
+                                        </Text>
+                                        {markedDeleted && <DeletedBadge deletedAt={page.deleted_at} />}
+                                    </Group>
+                                    <Text size="xs" c="dimmed" truncate>
+                                        {page.url}
+                                    </Text>
+                                </Box>
+                            </Group>
+                            {hasChildren && (
+                                <IconChevronRight
+                                    size="1rem"
+                                    className={isOpen ? classes.chevronRotated : classes.chevronNormal}
+                                />
+                            )}
                         </Group>
-                        {hasChildren && (
-                            <IconChevronRight
-                                size="1rem"
-                                className={isOpen ? classes.chevronRotated : classes.chevronNormal}
-                            />
-                        )}
-                    </Group>
-                </UnstyledButton>
+                    </UnstyledButton>
+                    {mayRestore && (
+                        <RestoreActionIcon
+                            itemLabel="page"
+                            loading={restorePage.isPending}
+                            onRestore={() => handleRestorePage(page)}
+                        />
+                    )}
+                </Group>
 
                 {hasChildren && (
                     <Collapse expanded={isOpen}>
@@ -269,6 +307,13 @@ export function AdminPagesList({ onPageSelect }: AdminPagesListProps) {
 
     return (
         <Stack gap="sm">
+            {mayShowDeletedSwitch && (
+                <ShowDeletedSwitch
+                    checked={showDeleted}
+                    onChange={setShowDeleted}
+                    itemsLabel="pages"
+                />
+            )}
             <TextInput aria-label="Search pages"
                 placeholder="Search pages..."
                 leftSection={<IconSearch size="1rem" />}

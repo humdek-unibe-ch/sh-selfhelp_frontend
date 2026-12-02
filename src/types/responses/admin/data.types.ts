@@ -2,6 +2,8 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
+import type { TDeletedFilter } from '../../common/deleted.types';
+
 export interface IDataTableSummary {
   id: number;
   name: string;
@@ -13,6 +15,17 @@ export interface IDataTableSummary {
    */
   locked: boolean;
   created: string;
+  /**
+   * The caller's grant on this table. The server sends a bit mask (create 1, read 2, update 4, delete 8,
+   * for example `15`); the written API reference shows a string of four `0`/`1` digits. Read it with
+   * `dataTableCrudAllowsUpdate`.
+   */
+  crud?: number | string | null;
+  deleted_at?: string | null;
+}
+
+export interface IDataTablesListParams {
+  deleted?: TDeletedFilter;
 }
 
 export interface IDataTablesListResponse {
@@ -57,6 +70,11 @@ export interface IDataTableColumn {
    * file links only for these columns and never guesses from a cell's value.
    */
   isFile: boolean;
+  deleted_at?: string | null;
+}
+
+export interface IDataTableColumnsParams {
+  deleted?: TDeletedFilter;
 }
 
 export interface IDataTableColumnsResponse {
@@ -111,12 +129,52 @@ export interface IDeleteTableResponse {
   deleted: boolean;
 }
 
+export interface IEraseDataTableRequest {
+  confirm_name: string;
+}
+
+export interface IEraseDataTableResponse {
+  erased: boolean;
+  records: number;
+  history_revisions: number;
+  jobs: number;
+  files: number;
+}
+
+export interface IExcludeRecordRequest {
+  reason: string;
+}
+
+export interface IIncludeRecordRequest {
+  reason?: string;
+}
+
+export interface IRecordExclusionResponse {
+  table_id: number;
+  record_id: number;
+  version: number;
+  excluded: boolean;
+  excluded_at?: string | null;
+  excluded_reason?: string | null;
+}
+
 export type TDataExportFormat = 'csv' | 'json' | 'xlsx';
 
 export interface IDataExportFilters {
   user_id?: number;
   language_id?: number;
   exclude_deleted?: boolean;
+  include_test?: boolean;
+  include_excluded?: boolean;
+}
+
+export interface IDataRowsParams {
+  table_name: string;
+  user_id?: number;
+  exclude_deleted?: boolean;
+  language_id?: number;
+  include_test?: boolean;
+  include_excluded?: boolean;
 }
 
 export interface IDataExportTableParams extends IDataExportFilters {

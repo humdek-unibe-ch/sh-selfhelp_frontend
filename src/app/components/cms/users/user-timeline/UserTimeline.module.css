@@ -1,0 +1,111 @@
+/*
+SPDX-FileCopyrightText: 2026 Humdek, University of Bern
+SPDX-License-Identifier: MPL-2.0
+*/
+
+.filterCard {
+  overflow-wrap: anywhere;
+}
+
+.kindChipGroup {
+  flex-wrap: wrap;
+}
+
+.dayHeading {
+  margin-top: var(--mantine-spacing-md);
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+.chain {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.chainChildren {
+  margin-left: var(--mantine-spacing-lg);
+  padding-left: var(--mantine-spacing-md);
+  border-left: 2px solid var(--mantine-color-gray-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+
+.eventCard {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.eventCard:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-filled);
+  outline-offset: 2px;
+}
+
+.eventCardInteractive {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The one transparent button that opens the card; it covers the card, buttons inside the card sit above it. */
+.eventCardOpen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.eventCardOpen:focus-visible {
+  outline: 2px solid var(--mantine-color-blue-filled);
+  outline-offset: 2px;
+}
+
+.eventCardInteractive button:not(.eventCardOpen),
+.eventCardInteractive a {
+  position: relative;
+  z-index: 1;
+}
+
+.eventCardMuted {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.eventTitle {
+  overflow-wrap: anywhere;
+}
+
+.hiddenIcon {
+  color: var(--mantine-color-gray-6);
+}
+
+.testClockPanel {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 390px) {
+  .filterStack {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dateRangeInput {
+    width: 100%;
+  }
+
+  .kindChipGroup {
+    width: 100%;
+  }
+
+  .chainChildren {
+    margin-left: var(--mantine-spacing-sm);
+    padding-left: var(--mantine-spacing-sm);
+  }
+}

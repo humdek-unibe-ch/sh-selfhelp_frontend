@@ -4,7 +4,6 @@ SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
 import type { IDataTableColumn } from '../../../../../../types/responses/admin/data.types';
 
@@ -27,6 +26,9 @@ vi.mock('../../../../../../hooks/useData', () => ({
     useDeleteRecord: () => ({ mutate: vi.fn(), isPending: false }),
     useDeleteTable: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useExportTable: () => ({ mutate: vi.fn(), isPending: false }),
+    useEraseDataTable: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useExcludeRecord: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useIncludeRecord: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 vi.mock('../../../../../../hooks/useDataTableOptionLabelMaps', () => ({
     useDataTableOptionLabelMaps: () => ({ data: {} }),
@@ -50,7 +52,7 @@ function renderTable() {
             tableName="0000004113"
             displayName="Contact"
             selectedUserId={-1}
-            showDeleted={false}
+            showDeletedRows={false}
             selectedLanguageId={1}
         />,
     );
@@ -85,14 +87,11 @@ describe('SingleDataTable file columns', () => {
             { record_id: 165, upload: STORED_PATH, comment: 'fine' },
             { record_id: 164, upload: null, comment: STORED_PATH },
         ];
-        const user = userEvent.setup();
         renderTable();
         await screen.findByRole('link', { name: 'View report.pdf' });
 
-        await user.click(screen.getByRole('button', { name: 'Export table' }));
-        // By text, not by role: computing roles over the open menu is slow in jsdom.
-        const zip = (await screen.findByText(/all files \(zip\)/i, {}, { timeout: 5000 })).closest('a');
-        const href = zip?.getAttribute('href') ?? '';
+        const zip = screen.getByRole('link', { name: 'Download all files zip' });
+        const href = zip.getAttribute('href') ?? '';
 
         expect(href).toContain('165');
         expect(href).not.toContain('164');
@@ -101,14 +100,9 @@ describe('SingleDataTable file columns', () => {
     it('offers no zip when no column is a file column, even if a cell looks like a path', async () => {
         state.columns = [column('comment', false)];
         state.rows = [{ record_id: 165, comment: STORED_PATH }];
-        const user = userEvent.setup();
         renderTable();
         await screen.findByText(STORED_PATH);
 
-        await user.click(screen.getByRole('button', { name: 'Export table' }));
-        // The menu is open once its regular entries show; only then is the absence meaningful.
-        await screen.findByText('CSV', {}, { timeout: 5000 });
-
-        expect(screen.queryByText(/all files \(zip\)/i)).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Download all files zip' })).not.toBeInTheDocument();
     });
 });

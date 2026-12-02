@@ -27,6 +27,7 @@ One browser holds one stream, `GET /api/auth/events` (same origin, a Next.js rou
 | `page:<id>`, `page_draft:<id>`, `table:<id>`, `global_values` | the cached page payloads whose `sync.depends_on` names the tag (`pageDependsOn`); for `table:` also the form lists and data views of those pages (all lists when no cached page can be matched); for `page:` also the admin page list |
 | `section:<id>` | the section details of that section (F56) |
 | `asset:<id>` | the asset lists; the asset selection reads or drops that asset (F121) |
+| `attention` | the Needs attention list and its open count (`ATTENTION_ALL`: the screen and the dashboard badge); only a screen that shows them reads again |
 | `page_lock:<id>` | nothing here; the page editor listens through `subscribeSyncTags` |
 
 A message is applied after a random delay of 0 to 300 ms (`syncRefetchDelayMs`), so many tabs do not read at the same instant. A hidden tab only marks queries stale (`refetchType: 'none'`).

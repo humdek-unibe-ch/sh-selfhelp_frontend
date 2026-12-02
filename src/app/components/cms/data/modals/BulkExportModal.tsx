@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useMemo, useState } from 'react';
-import { MultiSelect, SegmentedControl, Stack, Text } from '@mantine/core';
+import { MultiSelect, SegmentedControl, Stack, Switch, Text } from '@mantine/core';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { useExportTablesZip } from '../../../../../hooks/useData';
 import type { IDataTableSummary, TDataExportFormat } from '../../../../../types/responses/admin/data.types';
@@ -20,6 +20,8 @@ export function BulkExportModal({ open, onClose, tables }: IBulkExportModalProps
   const exportZip = useExportTablesZip();
   const [selectedNames, setSelectedNames] = useState<string[]>([]);
   const [format, setFormat] = useState<TDataExportFormat>('csv');
+  const [includeTest, setIncludeTest] = useState(false);
+  const [includeExcluded, setIncludeExcluded] = useState(false);
 
   const tableOptions = useMemo(
     () => tables.map((t) => ({ value: t.name, label: t.displayName || t.name })),
@@ -28,7 +30,12 @@ export function BulkExportModal({ open, onClose, tables }: IBulkExportModalProps
 
   const handleExport = async () => {
     if (selectedNames.length === 0) return;
-    await exportZip.mutateAsync({ table_names: selectedNames, format });
+    await exportZip.mutateAsync({
+      table_names: selectedNames,
+      format,
+      include_test: includeTest || undefined,
+      include_excluded: includeExcluded || undefined,
+    });
     setSelectedNames([]);
     onClose();
   };
@@ -57,6 +64,16 @@ export function BulkExportModal({ open, onClose, tables }: IBulkExportModalProps
           onChange={setSelectedNames}
           searchable
           clearable
+        />
+        <Switch
+          label="Include test participants"
+          checked={includeTest}
+          onChange={(event) => setIncludeTest(event.currentTarget.checked)}
+        />
+        <Switch
+          label="Include excluded records"
+          checked={includeExcluded}
+          onChange={(event) => setIncludeExcluded(event.currentTarget.checked)}
         />
         <SegmentedControl
           value={format}

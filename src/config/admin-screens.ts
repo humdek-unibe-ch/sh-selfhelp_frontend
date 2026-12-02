@@ -70,6 +70,7 @@ export const ADMIN_SCREENS = [
     { id: 'actions', label: 'Actions', path: '/admin/actions', group: 'automation', read_permission: PERMISSIONS.ADMIN_ACTION_READ, in_menu: true },
     { id: 'scheduled-jobs', label: 'Scheduled Jobs', path: '/admin/scheduled-jobs', group: 'automation', read_permission: PERMISSIONS.ADMIN_SCHEDULED_JOB_READ, in_menu: true },
     { id: 'scheduled-jobs-calendar', label: 'Jobs Calendar', path: '/admin/scheduled-jobs/calendar', group: 'automation', read_permission: PERMISSIONS.ADMIN_SCHEDULED_JOB_READ, in_menu: true },
+    { id: 'attention', label: 'Needs Attention', path: '/admin/attention', group: 'automation', read_permission: PERMISSIONS.ADMIN_SCHEDULED_JOB_READ, in_menu: true },
     { id: 'languages', label: 'Languages', path: '/admin/languages', group: 'system', read_permission: PERMISSIONS.ADMIN_LANGUAGE_READ, in_menu: true },
     { id: 'data-browser', label: 'Data Browser', path: '/admin/data', group: 'system', read_permission: PERMISSIONS.ADMIN_DATA_READ, in_menu: true },
     { id: 'audit-logs', label: 'Audit Logs', path: '/admin/data-access', group: 'system', read_permission: PERMISSIONS.ADMIN_AUDIT_READ, in_menu: true },

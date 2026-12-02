@@ -37,6 +37,11 @@ SPDX-License-Identifier: MPL-2.0
  *   SELFHELP_BACKEND_DIR          — backend repo path (default ../sh-selfhelp_backend).
  *   SELFHELP_E2E_EXTERNAL_STACK=1 — stack is already running; just run Playwright.
  *   SELFHELP_E2E_SKIP_DOCKER=1    — don't manage Docker (services already up).
+ *   DATABASE_URL                  — the test database. Unset (a developer machine), the
+ *                                   harness uses `ci_mysql` of the backend's
+ *                                   docker-compose.migration.yml: MySQL 8.0 with a strict
+ *                                   sql_mode, like CI's service container. A local server
+ *                                   with an empty sql_mode accepts what CI refuses (F432).
  *   SELFHELP_E2E_SKIP_RESET=1     — don't reset the DB (keep current data).
  *   SELFHELP_E2E_SKIP_BUILD=1     — reuse the existing Next build (.next).
  *   SELFHELP_E2E_SKIP_PW_INSTALL=1— don't run `playwright install chromium`.
@@ -68,6 +73,19 @@ const requireFromHere = createRequire(import.meta.url);
 
 const FRONTEND_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IS_WIN = process.platform === 'win32';
+
+/**
+ * The local test database when DATABASE_URL is not set: `ci_mysql` of the backend's
+ * docker-compose.migration.yml (MySQL 8.0, strict sql_mode, port 3320, in memory), the
+ * same server `concepts/tools/ci-env.py` uses. Symfony appends `_test` (doctrine
+ * `dbname_suffix`), so the walk runs in `selfhelp_e2e_test`.
+ */
+const CI_LIKE_DATABASE_URL = 'mysql://root:root@127.0.0.1:3320/selfhelp_e2e?serverVersion=8.0&charset=utf8mb4';
+
+/** A database URL without its credentials, for the log. */
+function redactUrl(url) {
+    return url.replace(/\/\/[^@/]*@/, '//***@');
+}
 
 // Router for the PHP built-in server: bridges the process env (APP_ENV, …) into
 // `$_SERVER` so Symfony boots the `test` env. `php -S` does NOT do this on its
@@ -496,6 +514,9 @@ async function main() {
                 // Let the built-in server handle the login/home page's parallel
                 // API calls concurrently (POSIX fork only — ignored on Windows).
                 ...(IS_WIN ? {} : { PHP_CLI_SERVER_WORKERS: '4' }),
+                // CI sets DATABASE_URL to its MySQL 8.0 service. Locally the same strict
+                // server is used instead of whatever `.env.test.local` names (F432).
+                ...(process.env.DATABASE_URL ? {} : { DATABASE_URL: CI_LIKE_DATABASE_URL }),
             };
 
             if (!boolEnv('SELFHELP_E2E_SKIP_DOCKER')) {
@@ -504,6 +525,14 @@ async function main() {
                     cwd: backendDir,
                 });
             }
+
+            if (!process.env.DATABASE_URL && !boolEnv('SELFHELP_E2E_SKIP_DOCKER')) {
+                log('Starting the CI-like MySQL 8.0 (docker compose -f docker-compose.migration.yml up -d --wait ci_mysql)…');
+                await run('docker', ['compose', '-f', 'docker-compose.migration.yml', 'up', '-d', '--wait', 'ci_mysql'], {
+                    cwd: backendDir,
+                });
+            }
+            log(`Test database: ${redactUrl(backendEnv.DATABASE_URL ?? process.env.DATABASE_URL ?? '(backend env files)')}`);
 
             log('Ensuring JWT test keys exist…');
             await runSoft(

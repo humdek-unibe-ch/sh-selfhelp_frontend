@@ -39,6 +39,8 @@ import {
   useAssetFolders,
   useSaveAssetFolder,
   useDeleteAssetFolder,
+  useRestoreAsset,
+  useRestoreAssetFolder,
 } from '../../../../../hooks/useAssets';
 import { useAllGroups } from '../../../../../hooks/useGroups';
 import { DeleteAssetModal } from '../delete-asset-modal';
@@ -54,6 +56,8 @@ import { EmptyState } from '../../../shared/common/EmptyState';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import { parseApiError } from '../../../../../utils/mutation-error-handler';
+import { deletedFilterFor, isMarkedDeleted } from '../../../../../utils/deleted.utils';
+import { ShowDeletedSwitch, CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
 import { assetLabel, childFolders, folderDescendantIds, folderPathLabel, folderTrail } from '../assets.utils';
 import { AssetRow } from './AssetRow';
 import { useSyncedAssetSelection } from './useSyncedAssetSelection';
@@ -121,14 +125,21 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
   const [renamingId, setRenamingId] = useState<number | null>(null);
   // undefined = no new folder is being named; null = at the top level; id = inside that folder.
   const [creatingIn, setCreatingIn] = useState<number | null | undefined>(undefined);
+  const [showDeleted, setShowDeleted] = useState(false);
+  const [restoringAssetId, setRestoringAssetId] = useState<number | null>(null);
+  const [restoringFolderId, setRestoringFolderId] = useState<number | null>(null);
+
+  const deletedFilter = deletedFilterFor(showDeleted);
 
   const deleteAssetMutation = useDeleteAsset();
+  const restoreAssetMutation = useRestoreAsset();
+  const restoreFolderMutation = useRestoreAssetFolder();
   const bulkGroupsMutation = useBulkAssetGroups();
   const bulkDeleteMutation = useBulkDeleteAssets();
   const bulkMoveMutation = useBulkMoveAssets();
   const saveFolderMutation = useSaveAssetFolder();
   const deleteFolderMutation = useDeleteAssetFolder();
-  const { data: folders = [] } = useAssetFolders();
+  const { data: folders = [] } = useAssetFolders({ deleted: deletedFilter });
 
   const searching = filters.search !== '' || filters.groupId !== null;
 
@@ -147,6 +158,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
   const { permissionChecker } = useAuthUser();
   const permissions = {
     canCreate: permissionChecker?.hasPermission(PERMISSIONS.ADMIN_ASSET_CREATE) ?? false,
+    canRead: permissionChecker?.hasPermission(PERMISSIONS.ADMIN_ASSET_READ) ?? false,
     canUpdate: permissionChecker?.hasPermission(PERMISSIONS.ADMIN_ASSET_UPDATE) ?? false,
     canDelete: permissionChecker?.hasPermission(PERMISSIONS.ADMIN_ASSET_DELETE) ?? false,
   };
@@ -159,7 +171,8 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
     // 0 = assets in no folder; searching looks in every folder. Folders open on
     // their own (each loads its first page when it opens).
     folder_id: searching ? undefined : 0,
-  }), [page, pageSize, filters, searching]);
+    deleted: deletedFilter,
+  }), [page, pageSize, filters, searching, deletedFilter]);
 
   const { data: assetsData, isLoading, isFetching, error, refetch } = useAssets(queryParams);
   const { data: allAssetsData } = useAssets({ page: 1, pageSize: 1 });
@@ -185,27 +198,30 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
   // server says per asset whether THIS caller may (`can_update` / `can_delete`),
   // so a bulk action is only offered when it holds for every asset selected.
   // `selected` holds the assets of every open folder, not only of this page.
-  const canBulkUpdate = permissions.canUpdate && selectedAssets.every((asset) => asset.can_update);
-  const canBulkDelete = permissions.canDelete && selectedAssets.every((asset) => asset.can_delete);
+  const canBulkUpdate = permissions.canUpdate && selectedAssets.every((asset) => asset.can_update && !isMarkedDeleted(asset));
+  const canBulkDelete = permissions.canDelete && selectedAssets.every((asset) => asset.can_delete && !isMarkedDeleted(asset));
   const sharedGroupIds = selectedAssets
     .map((asset) => asset.groups.map((group) => group.id))
     .reduce<number[] | null>((shared, ids) => (shared === null ? ids : shared.filter((id) => ids.includes(id))), null) ?? [];
-  const pageIds = assets.map((asset) => asset.id);
+  const selectableOnPage = assets.filter((asset) => !isMarkedDeleted(asset));
+  const pageIds = selectableOnPage.map((asset) => asset.id);
   const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
   const someOnPageSelected = pageIds.some((id) => selected.has(id));
 
-  const toggleSelected = (asset: IAsset) =>
+  const toggleSelected = (asset: IAsset) => {
+    if (isMarkedDeleted(asset)) return;
     setSelected((prev) => {
       const next = new Map(prev);
       if (next.has(asset.id)) next.delete(asset.id);
       else next.set(asset.id, asset);
       return next;
     });
+  };
 
   const toggleAllOnPage = () =>
     setSelected((prev) => {
       const next = new Map(prev);
-      for (const asset of assets) {
+      for (const asset of selectableOnPage) {
         if (allOnPageSelected) next.delete(asset.id);
         else next.set(asset.id, asset);
       }
@@ -296,7 +312,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
 
     try {
       await deleteAssetMutation.mutateAsync(deleteTarget.id);
-      notifications.show({ title: 'Success', message: 'Asset deleted successfully', color: 'green' });
+      notifications.show({ title: 'Asset marked deleted', message: 'The file stays on the server and can be restored with "Show deleted".', color: 'green' });
       dropFromSelection([deleteTarget.id]);
       setDeleteTarget(null);
     } catch (err) {
@@ -309,7 +325,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
 
     try {
       await deleteFolderMutation.mutateAsync(deleteFolderTarget.id);
-      notifications.show({ title: 'Success', message: 'Folder deleted', color: 'green' });
+      notifications.show({ title: 'Folder marked deleted', message: 'It can be restored with "Show deleted".', color: 'green' });
       setDeleteFolderTarget(null);
     } catch (err) {
       // 409: the folder is not empty (something was added meanwhile, or the caller cannot see all of it).
@@ -347,7 +363,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
   const confirmBulkDelete = async () => {
     try {
       const result = await bulkDeleteMutation.mutateAsync(selectedIds);
-      notifications.show({ title: 'Success', message: `${plural(result.deleted, 'asset')} deleted`, color: 'green' });
+      notifications.show({ title: 'Assets marked deleted', message: `${plural(result.deleted, 'asset')} marked deleted. Restore them with "Show deleted".`, color: 'green' });
       clearSelection();
       setBulkDeleteOpen(false);
     } catch (err) {
@@ -367,6 +383,17 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
     onEditAsset: setEditTarget,
     onDeleteAsset: setDeleteTarget,
     deletingAssetId: deleteAssetMutation.isPending ? deleteTarget?.id ?? null : null,
+    onRestoreAsset: (asset) => {
+      setRestoringAssetId(asset.id);
+      restoreAssetMutation.mutate(asset.id, { onSettled: () => setRestoringAssetId(null) });
+    },
+    restoringAssetId,
+    onRestoreFolder: (folder) => {
+      setRestoringFolderId(folder.id);
+      restoreFolderMutation.mutate(folder.id, { onSettled: () => setRestoringFolderId(null) });
+    },
+    restoringFolderId,
+    deletedFilter,
     renamingId,
     onRename: renameFolder,
     onCancelRename: () => setRenamingId(null),
@@ -473,6 +500,13 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
                 allowDeselect={false}
                 w={110}
               />
+              {permissions.canDelete ? (
+                <ShowDeletedSwitch
+                  checked={showDeleted}
+                  onChange={setShowDeleted}
+                  itemsLabel="assets"
+                />
+              ) : null}
               <FilterActions
                 onApply={applyFilters}
                 onReset={resetFilters}
@@ -662,7 +696,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         deleteLabel="Delete folder"
         isLoading={deleteFolderMutation.isPending}
       >
-        <Text size="sm">Only an empty folder can be deleted. The folder is removed; no asset is touched.</Text>
+        <Text size="sm">Only an empty folder can be marked deleted. {CAN_BE_RESTORED_TEXT}</Text>
         {deleteFolderError && <Text size="sm" c="red" mt="sm" role="alert">{deleteFolderError}</Text>}
       </ModalWrapper>
 
@@ -675,9 +709,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         deleteLabel="Delete"
         isLoading={bulkDeleteMutation.isPending}
       >
-        <Text size="sm" c="red">
-          The files are deleted permanently. Pages still using them will show a broken image.
-        </Text>
+        <Text size="sm">{CAN_BE_RESTORED_TEXT} The files and history stay on the server.</Text>
       </ModalWrapper>
 
     </Card>

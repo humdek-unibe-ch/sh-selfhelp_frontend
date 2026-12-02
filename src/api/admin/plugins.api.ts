@@ -247,11 +247,6 @@ export const AdminPluginApi = {
         return response.data;
     },
 
-    async getOperation(operationId: number): Promise<IBaseApiResponse<IAdminPluginOperation>> {
-        const response = await permissionAwareApiClient.get<IBaseApiResponse<IAdminPluginOperation>>(API_CONFIG.ENDPOINTS.ADMIN_PLUGIN_OPERATION_DETAIL, operationId);
-        return response.data;
-    },
-
     async rollbackOperation(operationId: number): Promise<IBaseApiResponse<IAdminPluginOperation>> {
         const response = await permissionAwareApiClient.post<IBaseApiResponse<IAdminPluginOperation>>(API_CONFIG.ENDPOINTS.ADMIN_PLUGIN_OPERATION_ROLLBACK, undefined, operationId);
         return response.data;
@@ -264,11 +259,6 @@ export const AdminPluginApi = {
      */
     async cancelOperation(operationId: number): Promise<IBaseApiResponse<IAdminPluginOperation>> {
         const response = await permissionAwareApiClient.post<IBaseApiResponse<IAdminPluginOperation>>(API_CONFIG.ENDPOINTS.ADMIN_PLUGIN_OPERATION_CANCEL, undefined, operationId);
-        return response.data;
-    },
-
-    async listFeatureFlags(pluginId: string): Promise<IBaseApiResponse<IAdminPluginFeatureFlag[]>> {
-        const response = await permissionAwareApiClient.get<IBaseApiResponse<IAdminPluginFeatureFlag[]>>(API_CONFIG.ENDPOINTS.ADMIN_PLUGIN_FEATURE_FLAGS_LIST, pluginId);
         return response.data;
     },
 

@@ -53,7 +53,13 @@ interface IFolderAssetPageProps {
  * every page stay in a component of their own.
  */
 function FolderAssetPage({ folderId, page, pagesShown, onShowMore, depth, mayBeEmpty }: IFolderAssetPageProps) {
-  const { data, isLoading, error } = useAssets({ page, pageSize: FOLDER_PAGE_SIZE, folder_id: folderId });
+  const tree = useAssetTree();
+  const { data, isLoading, error } = useAssets({
+    page,
+    pageSize: FOLDER_PAGE_SIZE,
+    folder_id: folderId,
+    deleted: tree.deletedFilter,
+  });
 
   if (error) {
     return <NoteRow depth={depth} folderId={folderId}><Text size="sm" c="red">Could not load this folder: {error.message}</Text></NoteRow>;
