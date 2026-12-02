@@ -29,7 +29,10 @@ No engineering diary, no implementation detail — that belongs in
   example `de-CH`) and the light/dark mode (`page.colorScheme`), so a plugin
   shows its own texts in the page's language and follows dark mode where the
   site theme does not reach. The SurveyJS survey follows the site language.
-  Needs `@selfhelp/shared` with these fields (after 1.32.0).
+  Needs `@selfhelp/shared` with these fields (1.33.0).
+
+### Changed
+- Pins `@selfhelp/shared` 1.33.0.
 
 ## v0.2.0 — 2026-11-28
 
