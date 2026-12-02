@@ -29,7 +29,7 @@ interface IProvidersProps {
     children: ReactNode;
     queryClient: QueryClient;
     previewMode: boolean;
-    colorScheme: 'light' | 'dark';
+    colorScheme?: 'light' | 'dark';
 }
 
 function AllProviders({ children, queryClient, previewMode, colorScheme }: IProvidersProps): ReactElement {
@@ -46,12 +46,12 @@ export interface IRenderWithProvidersOptions extends Omit<RenderOptions, 'wrappe
     queryClient?: QueryClient;
     /** The person looks at the draft of the page (an editor in preview mode). Default: the published version. */
     previewMode?: boolean;
-    /** The light or dark mode the page is shown in. Default: light. */
+    /** Forces the light or dark mode the page is shown in. Default: not forced, so a theme switch can change it. */
     colorScheme?: 'light' | 'dark';
 }
 
 export function renderWithProviders(ui: ReactElement, options: IRenderWithProvidersOptions = {}) {
-    const { queryClient = createTestQueryClient(), previewMode = false, colorScheme = 'light', ...rest } = options;
+    const { queryClient = createTestQueryClient(), previewMode = false, colorScheme, ...rest } = options;
     const result = render(ui, {
         wrapper: ({ children }) => (
             <AllProviders queryClient={queryClient} previewMode={previewMode} colorScheme={colorScheme}>
