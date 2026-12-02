@@ -13,6 +13,7 @@ SPDX-License-Identifier: MPL-2.0
  * of its section.
  */
 
+import { LANGUAGE_INDEPENDENT_ID } from '@selfhelp/shared';
 import { type TPageFieldInfo } from '../../../../../types/responses/admin/page-version.types';
 
 /** A value ready to show; `code` is shown in a monospace font. */
@@ -98,8 +99,8 @@ interface IFlatSection {
     order: number[];
 }
 
-/** The language id of property fields: one value for every language. */
-const ALL_LANGUAGES = '1';
+/** The language id of property fields (the language-independent row): one value for every language. */
+const ALL_LANGUAGES = String(LANGUAGE_INDEPENDENT_ID);
 
 // Section keys that are no fields: structure, ids and what the tree already shows.
 const STRUCTURE_KEYS = new Set([
