@@ -374,6 +374,11 @@ export const API_CONFIG = {
             permissions: [PERMISSIONS.ADMIN_LANGUAGE_UPDATE]
         },
 
+        ADMIN_NAVIGATION_MENU_ITEM_HISTORY: {
+            route: (itemId: number) => `/admin/navigation/items/${itemId}/history`,
+            permissions: [PERMISSIONS.ADMIN_NAVIGATION_READ],
+        },
+
         // Admin styles endpoints
         ADMIN_STYLES_GET_ALL: {
             route: '/admin/styles',
