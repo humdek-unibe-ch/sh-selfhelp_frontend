@@ -47,11 +47,11 @@ vi.mock('../../../../../frontend/plugin-runtime', () => ({
     usePluginMenuItems: () => [],
 }));
 
-function renderSearch() {
+function renderSearch(adminPagesData: Parameters<typeof NavigationSearch>[0]['adminPagesData'] = {}) {
     return renderWithProviders(
         <div>
             <button type="button">outside</button>
-            <NavigationSearch adminPagesData={{}} onItemSelect={() => {}} />
+            <NavigationSearch adminPagesData={adminPagesData} onItemSelect={() => {}} />
         </div>,
     );
 }
@@ -174,6 +174,33 @@ describe('NavigationSearch results panel', () => {
         await userEvent.type(getInput(), 'tra');
 
         expect(screen.getByRole('link', { name: /Translations/ })).toHaveAttribute('href', '/admin/translations');
+    });
+
+    // Configuration pages are not menu screens: they arrive via
+    // configurationPageLinks (useAdminPages). A new settings page such as
+    // sh-mobile-config is searchable the same way as sh-mail-config (rule 12.3).
+    it('finds sh-mobile-config from configurationPageLinks like sh-mail-config', async () => {
+        renderSearch({
+            configurationPageLinks: [
+                { keyword: 'sh-mail-config', label: 'sh-mail-config' },
+                { keyword: 'sh-mobile-config', label: 'sh-mobile-config' },
+            ],
+        });
+
+        await userEvent.type(getInput(), 'sh-mobile-config');
+
+        expect(screen.getByRole('link', { name: /sh-mobile-config/ })).toHaveAttribute(
+            'href',
+            '/admin/pages/sh-mobile-config',
+        );
+
+        await userEvent.clear(getInput());
+        await userEvent.type(getInput(), 'sh-mail-config');
+
+        expect(screen.getByRole('link', { name: /sh-mail-config/ })).toHaveAttribute(
+            'href',
+            '/admin/pages/sh-mail-config',
+        );
     });
 
     it('closes the panel when the clear button is pressed', async () => {

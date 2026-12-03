@@ -2,13 +2,10 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-.fullHeight {
-    height: 100%;
-}
-
 .backgroundGray {
     background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
-    min-height: 100vh;
+    height: 100%;
+    overflow-y: auto;
 }
 
 .headerSection {
