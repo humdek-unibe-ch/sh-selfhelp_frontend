@@ -1,0 +1,159 @@
+/*
+SPDX-FileCopyrightText: 2026 Humdek, University of Bern
+SPDX-License-Identifier: MPL-2.0
+*/
+
+.workCard {
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.workBody {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 390px) {
+  .workBody {
+    grid-template-columns: 1fr;
+  }
+
+  .workBody[data-mobile-panel='true'] .listPane {
+    display: none;
+  }
+
+  .workBody[data-mobile-panel='false'] .panelPane {
+    display: none;
+  }
+}
+
+.listPane {
+  border-right: 1px solid var(--mantine-color-default-border);
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+  max-height: 70vh;
+}
+
+.panelPane {
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+  max-height: 70vh;
+  overflow: auto;
+  padding: var(--mantine-spacing-md);
+}
+
+.listScroll {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+
+.group {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.groupHeader {
+  padding: 8px 12px 4px;
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.row[data-selected] {
+  border-left-color: var(--mantine-color-blue-6);
+  background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-5));
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+  background: var(--mantine-color-gray-5);
+}
+
+.statusDot[data-color='orange'] {
+  background: var(--mantine-color-orange-6);
+}
+
+.statusDot[data-color='teal'] {
+  background: var(--mantine-color-teal-6);
+}
+
+.statusDot[data-color='green'] {
+  background: var(--mantine-color-green-6);
+}
+
+.statusDot[data-color='red'] {
+  background: var(--mantine-color-red-6);
+}
+
+.sourceLine {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+}
+
+.panelEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 240px;
+  color: var(--mantine-color-dimmed);
+}
+
+.sourceSurface {
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-text);
+  max-height: 180px;
+  overflow: auto;
+  padding: var(--mantine-spacing-sm);
+  word-break: break-word;
+}
+
+.sourceHtml :global(p) {
+  margin: 0 0 0.4em;
+}
+
+.sourceHtml :global(p:last-child) {
+  margin-bottom: 0;
+}
+
+.footerBar {
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding: 8px 12px;
+}

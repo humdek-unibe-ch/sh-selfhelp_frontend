@@ -29,10 +29,40 @@ No engineering diary, no implementation detail — that belongs in
   example `de-CH`) and the light/dark mode (`page.colorScheme`), so a plugin
   shows its own texts in the page's language and follows dark mode where the
   site theme does not reach. The SurveyJS survey follows the site language.
-  Needs `@selfhelp/shared` with these fields (1.33.0).
+  Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
+
+## v0.2.1 — 2026-12-02
+
+Requires core **0.2.0** and plugin API **0.3.0**; pins `@selfhelp/shared`
+**1.34.0**.
+
+### Added
+- **Translations** screen (`/admin/translations`, Languages menu): summary of
+  missing texts per language and kind, in-place editing with Save / Save changed,
+  refusal messages, a queued-jobs choice when an action save touches planned jobs,
+  a **pages to publish** panel with Publish, and **Export** / **Import** (XLIFF 1.2
+  and CSV) with preview, conflict accept and apply. Opened with `admin.language.read`;
+  writes and import-apply still use each item’s own right.
+- Menu builder **History** on each item (navigation item revision history).
 
 ### Changed
-- Pins `@selfhelp/shared` 1.33.0.
+- Pins `@selfhelp/shared` **1.34.0** (translation workbench types and endpoints; includes the plugin SDK of 1.33.0).
+- **Translations** screen redesign: compact list (grouped by item, plain-text
+  source) plus one editor panel that reuses each item’s own editor, live
+  formatting/variable checks, Save and next (Ctrl+Enter), and import/export that
+  show readable text and lock tags/variables in the file.
+- **Translations** editors follow the server `format` (storage kind): plain input
+  for `text` (menus, titles, codes), Monaco for `markdown`, rich/mention editors
+  for `html`; live checks count formatting tags only for HTML.
+- Cache tier `REAL_TIME` refetches when its screen opens (F472).
+
+### Fixed
+- The admin search finds every menu screen. Translations, CMS Apps, Pages, Menus,
+  Registration Codes, Needs Attention and System Maintenance were missing; the
+  search now comes from the screen registry, so a new screen cannot be left out.
+- On narrow screens, Tab skips search and other controls in the closed admin sidebar.
+- The Translations screen reloads its lists each time it opens, so a text edited
+  in the page editor (or any other editor) meanwhile is listed without a page reload.
 
 ## v0.2.0 — 2026-11-28
 
@@ -88,6 +118,12 @@ Requires core **0.2.0** and plugin API **0.3.0**; pins `@selfhelp/shared`
   type of the page.
 - The jobs list filters by action; the action version of a job is a link to the
   action's history.
+- The example bundles (the CMS app templates of the gallery, the hero and the
+  onboarding page) hold their image addresses, placeholders and date hints under
+  each content language (`de-CH`, `en-GB`) and not under the language-independent
+  row: the server no longer takes text there. The bundle script
+  `scripts/build-cms-example-bundles.mjs` writes them that way, and
+  `examples/README.md` states the rule for authors.
 
 ### Removed
 - `impersonate_user_code` is no longer offered in the variable overrides of an

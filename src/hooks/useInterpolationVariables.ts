@@ -17,9 +17,10 @@ import { REACT_QUERY_CONFIG } from '../config/react-query.config';
  * immutable interpolation key persisted as `{{token}}`; the label is the human
  * display name shown in the picker.
  *
- * Uses the REAL_TIME tier (staleTime 0) and refetches on mount + window focus,
- * so a data column added by a later form submission appears in the picker
- * without re-saving — the data does not ride along in any cached entity payload.
+ * Uses the REAL_TIME tier (staleTime 0, refetchOnMount) plus window-focus
+ * refetch, so a data column added by a later form submission appears in the
+ * picker without re-saving — the data does not ride along in any cached
+ * entity payload.
  *
  * @param context section | page | action | global
  * @param id      Context target: section id (`section`), page id (`page`), or
@@ -45,9 +46,7 @@ export function useInterpolationVariables(
         queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.INTERPOLATION_VARIABLES(context, id),
         queryFn: async () => AdminInterpolationApi.getVariables(context, id),
         enabled: isEnabled,
-        staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.staleTime,
-        gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.gcTime,
-        refetchOnMount: 'always',
+        ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
         refetchOnWindowFocus: true,
         retry: 2,
         retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),

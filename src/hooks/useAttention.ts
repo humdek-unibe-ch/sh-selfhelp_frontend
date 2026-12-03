@@ -28,8 +28,7 @@ export function useAttentionList(params: IAttentionListParams, { enabled = true 
     return useQuery({
         queryKey: ATTENTION_QUERY_KEYS.list(params),
         queryFn: () => AdminAttentionApi.list(params),
-        staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.staleTime,
-        refetchOnMount: refetchOnMountWhenInvalidated,
+        ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
         placeholderData: keepPreviousData,
         enabled,
     });

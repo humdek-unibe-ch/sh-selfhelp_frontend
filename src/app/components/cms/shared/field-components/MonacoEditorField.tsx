@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import { useMantineColorScheme } from '@mantine/core';
+import { useComputedColorScheme } from '@mantine/core';
 import { MonacoFieldEditor, type TMonacoLanguage } from '../monaco-field-editor/MonacoFieldEditor';
 
 interface IMonacoEditorFieldProps {
@@ -27,11 +27,13 @@ export function MonacoEditorField({
     disabled = false,
     dataVariables
 }: IMonacoEditorFieldProps) {
-    const { colorScheme } = useMantineColorScheme();
+    // Resolve `auto` to the real surface; `useMantineColorScheme().colorScheme`
+    // stays `'auto'` and would keep Monaco on the light `vs` theme in dark UI.
+    const computedColorScheme = useComputedColorScheme('light');
 
     return (
         <MonacoFieldEditor
-            key={fieldId}
+            key={`${fieldId}-${computedColorScheme}`}
             value={value}
             onChange={(newValue) => {
                 // Ensure the change is propagated immediately
@@ -40,7 +42,7 @@ export function MonacoEditorField({
             language={language}
             height={height}
             readOnly={disabled}
-            theme={colorScheme === 'dark' ? 'vs-dark' : 'vs'}
+            theme={computedColorScheme === 'dark' ? 'vs-dark' : 'vs'}
             dataVariables={dataVariables}
         />
     );

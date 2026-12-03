@@ -242,8 +242,7 @@ export function useActionTriggerLogs(actionId: number, page = 1, pageSize = 20, 
         queryKey: ACTION_QUERY_KEYS.triggerLogs(actionId, page, pageSize),
         queryFn: () => AdminActionApi.getActionTriggerLogs(actionId, page, pageSize),
         enabled: enabled && actionId > 0,
-        staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.staleTime,
+        ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
         placeholderData: keepPreviousData,
-        refetchOnMount: refetchOnMountWhenInvalidated,
     });
 }

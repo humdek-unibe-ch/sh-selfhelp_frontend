@@ -3,7 +3,7 @@
 Audience: Frontend developers and testers.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-12-01 (test database, menu readiness, 5xx in the access walk, live streams without a hub).
+Last verified: 2026-12-02 (fixture plugin install path and test-database URL).
 Source of truth: `scripts/e2e-stack.mjs` (`PROFILES`), `package.json`, `e2e/`.
 
 Every Playwright suite runs through one harness, `scripts/e2e-stack.mjs`. It starts the test services, resets the test database, starts the backend and the built frontend, runs the suite and stops everything again. A profile is a spec folder plus one line in `PROFILES` plus one npm script.
@@ -37,7 +37,11 @@ The problems of one person are collected and reported together at the end of tha
 
 ## Test database
 
-The harness uses the database in `DATABASE_URL` when it is set (CI sets it to its MySQL 8.0 service). When it is not set (a developer machine), the harness starts `ci_mysql` of the backend's `docker-compose.migration.yml` (MySQL 8.0, strict `sql_mode`, port 3320, data in memory) and uses it, never the server named in the backend's `.env.test.local`: a local server with an empty `sql_mode` accepts writes that CI refuses (F432). With `SELFHELP_E2E_SKIP_DOCKER=1` the harness starts nothing, so `ci_mysql` must already run.
+The harness uses the database in `DATABASE_URL` when it is set (CI sets it to its MySQL 8.0 service). When it is not set (a developer machine), the harness starts `ci_mysql` of the backend's `docker-compose.migration.yml` (MySQL 8.0, strict `sql_mode`, port 3320, data in memory) and uses it, never the server named in the backend's `.env.test.local`: a local server with an empty `sql_mode` accepts writes that CI refuses (F432). With `SELFHELP_E2E_SKIP_DOCKER=1` the harness starts nothing, so `ci_mysql` must already run. Symfony's test doctrine config appends `_test` (and `TEST_TOKEN` when set) to that database name, so a URL of `…/selfhelp_e2e` is used as `selfhelp_e2e_test`.
+
+## Fixture plugins (golden / plugin profiles)
+
+The golden and plugin profiles install every backend `tests/fixtures/plugins/*/scripts/install-qa-fixture.mjs` before `php -S` starts (skip with `SELFHELP_E2E_SKIP_FIXTURE_PLUGINS=1`; uninstall again on exit unless `SELFHELP_E2E_KEEP_FIXTURE_PLUGINS=1`). Install runs under `APP_ENV=dev` (unsigned reviewed plugins), so the harness sets `SELFHELP_QA_LIVE_DATABASE_URL` to the final test schema name (suite `DATABASE_URL` plus the doctrine `_test` suffix). The path is lowercase `fixtures`, matching git, so Linux CI finds the scripts.
 
 Before a pull request, run the suites with the Node major of the workflows (`setup-node`, 22) and against the backend commit CI will use: the e2e workflows check out the pushed backend branch of the same name (else `main`), not your local checkout (workspace `concepts/commands/testing.md` section 8).
 

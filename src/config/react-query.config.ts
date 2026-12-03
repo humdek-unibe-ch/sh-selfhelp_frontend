@@ -29,8 +29,11 @@ SPDX-License-Identifier: MPL-2.0
  *   or edits a language.
  * - USER_DATA: 30s stale / 5m gc with `refetchOnWindowFocus` so
  *   `acl_version` rotations are picked up promptly.
- * - REAL_TIME: 0s stale / 30s gc. Opt-in for queries that must always
- *   re-fetch on mount (e.g. freshly-edited admin data tables).
+ * - REAL_TIME: 0s stale / 30s gc with `refetchOnMount: true`. Opt-in for
+ *   queries that must always re-fetch when their screen opens (e.g.
+ *   freshly-edited admin data tables). The app default is
+ *   `refetchOnMount: false`, so the tier itself carries the opt-in; hooks
+ *   spread the tier object instead of copying only `staleTime`.
  * - FORM_LIST: 15s stale / 2m gc with `refetchOnWindowFocus`. The state of an
  *   `entry-form-list` / `data-view` (records other people change); the list's
  *   own writes invalidate it immediately.
@@ -78,6 +81,8 @@ const CACHE_TIERS = {
     REAL_TIME: {
         staleTime: 0,
         gcTime: 30_000,
+        // Overrides the app default `refetchOnMount: false` (F472).
+        refetchOnMount: true,
     },
     // `entry-form-list` / `data-view` state. A list shows records that other
     // people and other tabs change, so it is only briefly fresh; every write the
@@ -288,6 +293,15 @@ export const REACT_QUERY_CONFIG = {
         //    invalidated by the cache + section-utility clear mutations) ─────
         CACHE_STATS: ['cache-stats'],
         CACHE_HEALTH: ['cache-health'],
+
+        // ── Translation workbench ─────────────────────────────────────────
+        // Roots only. Readers append language / filters; writers and change
+        // notices invalidate the prefix so every open list refreshes.
+        TRANSLATIONS_ALL: ['admin-translations'],
+        TRANSLATIONS_SUMMARY: ['admin-translations', 'summary'],
+        TRANSLATIONS_ENTRIES: (languageId: number) =>
+            ['admin-translations', 'entries', languageId] as const,
+        TRANSLATIONS_UNPUBLISHED: ['admin-translations', 'unpublished'],
 
         // ── Static / misc ─────────────────────────────────────────────────
         LANGUAGES: ['languages'],

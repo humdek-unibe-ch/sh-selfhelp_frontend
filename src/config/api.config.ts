@@ -374,6 +374,50 @@ export const API_CONFIG = {
             permissions: [PERMISSIONS.ADMIN_LANGUAGE_UPDATE]
         },
 
+        // Translation workbench (C3–C7, C11–C12).
+        ADMIN_TRANSLATIONS_ENTRIES_GET: {
+            route: '/admin/translations/entries',
+            permissions: [PERMISSIONS.ADMIN_LANGUAGE_READ],
+        },
+        ADMIN_TRANSLATIONS_ENTRIES_SAVE: {
+            route: '/admin/translations/entries',
+            permissions: [
+                PERMISSIONS.ADMIN_PAGE_UPDATE,
+                PERMISSIONS.ADMIN_ACTION_UPDATE,
+                PERMISSIONS.ADMIN_NAVIGATION_UPDATE,
+                PERMISSIONS.ADMIN_DATA_READ,
+            ],
+        },
+        ADMIN_TRANSLATIONS_SUMMARY: {
+            route: '/admin/translations/summary',
+            permissions: [PERMISSIONS.ADMIN_LANGUAGE_READ],
+        },
+        ADMIN_TRANSLATIONS_UNPUBLISHED: {
+            route: '/admin/translations/unpublished',
+            permissions: [PERMISSIONS.ADMIN_LANGUAGE_READ],
+        },
+        ADMIN_TRANSLATIONS_EXPORT: {
+            route: '/admin/translations/export',
+            permissions: [PERMISSIONS.ADMIN_LANGUAGE_READ],
+        },
+        ADMIN_TRANSLATIONS_IMPORT_PREVIEW: {
+            route: '/admin/translations/import/preview',
+            permissions: [PERMISSIONS.ADMIN_LANGUAGE_READ],
+        },
+        ADMIN_TRANSLATIONS_IMPORT_APPLY: {
+            route: '/admin/translations/import/apply',
+            permissions: [
+                PERMISSIONS.ADMIN_PAGE_UPDATE,
+                PERMISSIONS.ADMIN_ACTION_UPDATE,
+                PERMISSIONS.ADMIN_NAVIGATION_UPDATE,
+                PERMISSIONS.ADMIN_DATA_READ,
+            ],
+        },
+        ADMIN_NAVIGATION_MENU_ITEM_HISTORY: {
+            route: (itemId: number) => `/admin/navigation/items/${itemId}/history`,
+            permissions: [PERMISSIONS.ADMIN_NAVIGATION_READ],
+        },
+
         // Admin styles endpoints
         ADMIN_STYLES_GET_ALL: {
             route: '/admin/styles',

@@ -7,7 +7,7 @@ import { notifications } from '@mantine/notifications';
 import { LANGUAGE_INDEPENDENT_ID } from '@selfhelp/shared';
 import { AdminDataApi } from '../api/admin/data.api';
 import { AdminRestoreApi } from '../api/admin/restore.api';
-import { REACT_QUERY_CONFIG, refetchOnMountWhenInvalidated } from '../config/react-query.config';
+import { REACT_QUERY_CONFIG } from '../config/react-query.config';
 import type {
   IDataTablesListResponse,
   IDataRowsResponse,
@@ -71,11 +71,9 @@ export function useDataRows(params: IDataRowsParams) {
     queryKey: DATA_QUERY_KEYS.rows(params),
     queryFn: () => AdminDataApi.getDataRows({ table_name, user_id, exclude_deleted, language_id, include_test, include_excluded }),
     enabled: !!table_name,
-    staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.staleTime,
-    gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.gcTime,
-    // Erasing a user (Users page) empties rows here: refetch at the next mount
-    // when that invalidated them while this table was not on screen.
-    refetchOnMount: refetchOnMountWhenInvalidated,
+    // REAL_TIME refetches on every open (F472). That also covers an erasure on
+    // the Users page that empties these rows while this table was not on screen.
+    ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
     placeholderData: keepPreviousData,
   });
 }
@@ -88,8 +86,7 @@ export function useTableColumns(tableName?: string, showDeletedColumns: boolean 
         deleted: deletedFilterFor(showDeletedColumns),
       } satisfies IDataTableColumnsParams),
     enabled: !!tableName,
-    staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.staleTime,
-    gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.gcTime,
+    ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
   });
 }
 
