@@ -112,7 +112,11 @@ export function AdminShell({ children, aside, asideWidth = 400, fullHeightMain =
                         />
                     </Group>
                 </AppShell.Header>
-                <AppShell.Navbar id="admin-navbar" className={classes.navbar}>
+                <AppShell.Navbar
+                    id="admin-navbar"
+                    className={classes.navbar}
+                    inert={isClient && !isDesktop && !opened}
+                >
                     <AdminNavbar collapsed={collapsed} onToggleCollapsed={toggleSidebar} />
                 </AppShell.Navbar>
                 {/* `100dvh` (not `h-screen`) — Mantine pads Main by the
