@@ -175,6 +175,7 @@ describe('AdminNavbar static screens from the registry', () => {
             'nav:scheduled-jobs-calendar Jobs Calendar',
             'nav:attention Needs Attention',
             'nav:languages Languages',
+            'nav:translations Translations',
             'nav:data-browser Data Browser',
             'nav:audit-logs Audit Logs',
             'nav:cache Cache Management',

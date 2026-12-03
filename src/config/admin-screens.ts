@@ -72,6 +72,7 @@ export const ADMIN_SCREENS = [
     { id: 'scheduled-jobs-calendar', label: 'Jobs Calendar', path: '/admin/scheduled-jobs/calendar', group: 'automation', read_permission: PERMISSIONS.ADMIN_SCHEDULED_JOB_READ, in_menu: true },
     { id: 'attention', label: 'Needs Attention', path: '/admin/attention', group: 'automation', read_permission: PERMISSIONS.ADMIN_SCHEDULED_JOB_READ, in_menu: true },
     { id: 'languages', label: 'Languages', path: '/admin/languages', group: 'system', read_permission: PERMISSIONS.ADMIN_LANGUAGE_READ, in_menu: true },
+    { id: 'translations', label: 'Translations', path: '/admin/translations', group: 'system', read_permission: PERMISSIONS.ADMIN_LANGUAGE_READ, in_menu: true },
     { id: 'data-browser', label: 'Data Browser', path: '/admin/data', group: 'system', read_permission: PERMISSIONS.ADMIN_DATA_READ, in_menu: true },
     { id: 'audit-logs', label: 'Audit Logs', path: '/admin/data-access', group: 'system', read_permission: PERMISSIONS.ADMIN_AUDIT_READ, in_menu: true },
     { id: 'cache', label: 'Cache Management', path: '/admin/cache', group: 'system', read_permission: PERMISSIONS.ADMIN_CACHE_READ, in_menu: true },
@@ -79,6 +80,13 @@ export const ADMIN_SCREENS = [
 ] as const satisfies readonly IAdminScreen[];
 
 export type TAdminScreenId = (typeof ADMIN_SCREENS)[number]['id'];
+
+/**
+ * Ids of the screens drawn in the menu. Every one of them is also in the admin
+ * search: `NavigationSearch` keys its search entries by this type, so a new
+ * menu screen without a search entry fails `tsc` (workspace rule 12.3).
+ */
+export type TAdminMenuScreenId = Extract<(typeof ADMIN_SCREENS)[number], { in_menu: true }>['id'];
 
 /** The registry entry with this id. */
 export function getAdminScreen(id: TAdminScreenId): IAdminScreen {

@@ -294,6 +294,15 @@ export const REACT_QUERY_CONFIG = {
         CACHE_STATS: ['cache-stats'],
         CACHE_HEALTH: ['cache-health'],
 
+        // ── Translation workbench ─────────────────────────────────────────
+        // Roots only. Readers append language / filters; writers and change
+        // notices invalidate the prefix so every open list refreshes.
+        TRANSLATIONS_ALL: ['admin-translations'],
+        TRANSLATIONS_SUMMARY: ['admin-translations', 'summary'],
+        TRANSLATIONS_ENTRIES: (languageId: number) =>
+            ['admin-translations', 'entries', languageId] as const,
+        TRANSLATIONS_UNPUBLISHED: ['admin-translations', 'unpublished'],
+
         // ── Static / misc ─────────────────────────────────────────────────
         LANGUAGES: ['languages'],
         PUBLIC_LANGUAGES: ['public-languages'],

@@ -589,7 +589,7 @@ These are the canonical SelfHelp testing policy, shared verbatim across the back
 
 ## Common Tasks
 - Add an API feature: update `api.config.ts`, add/extend a domain API file under `src/api`, add request/response types, add a React Query hook, and invalidate precise keys after mutations.
-- Add an admin screen: create route under `src/app/admin`, wrap with `AdminShell`, place UI under `src/app/components/cms/<feature>`, use existing hooks and permission helpers.
+- Add an admin screen: create route under `src/app/admin`, wrap with `AdminShell`, place UI under `src/app/components/cms/<feature>`, use existing hooks and permission helpers. Register it in `src/config/admin-screens.ts` and give it its search entry in `NavigationSearch` (`SEARCH_SCREENS`; `tsc` fails without one). Everything the admin offers is searchable (workspace `concepts/rules.md` 12.3): a new function inside a screen (export, import, history) goes into that screen's search words.
 - Add a public CMS style: create the style component under `src/app/components/frontend/styles`, export it from `SelfHelpStyles.ts`, add its case to `BasicStyle.tsx`, update style types, and keep backend field definitions aligned.
 - Add shared UI: place cross-context pieces under `src/app/components/shared`; place CMS-only shared pieces under `src/app/components/cms/shared`.
 - Update docs: update the current architecture docs when changing SSR/BFF/cache/auth behavior.

@@ -349,6 +349,37 @@ export const WRITE_CONTROL_RIGHTS: readonly IWriteControlRight[] = [
         permission: 'admin.navigation.update',
         reason: 'menu item create and delete need admin.navigation.update',
     },
+    // Import apply (C12) is "any one of" the four item write rights; Export stays read-only.
+    {
+        screen: 'translations',
+        pattern: /^import$/,
+        permission: 'admin.page.update',
+        reason: 'POST /admin/translations/import/apply accepts admin.page.update among the four apply rights',
+    },
+    {
+        screen: 'translations',
+        pattern: /^import$/,
+        permission: 'admin.action.update',
+        reason: 'POST /admin/translations/import/apply accepts admin.action.update among the four apply rights',
+    },
+    {
+        screen: 'translations',
+        pattern: /^import$/,
+        permission: 'admin.navigation.update',
+        reason: 'POST /admin/translations/import/apply accepts admin.navigation.update among the four apply rights',
+    },
+    {
+        screen: 'translations',
+        pattern: /^import$/,
+        permission: 'admin.data.read',
+        reason: 'POST /admin/translations/import/apply accepts admin.data.read among the four apply rights',
+    },
+    {
+        screen: 'translations',
+        pattern: /^publish( selected)?/,
+        permission: 'admin.page_version.publish',
+        reason: 'Publish on the Translations screen calls the existing page publish route',
+    },
 ];
 
 function normaliseName(name: string): string {
