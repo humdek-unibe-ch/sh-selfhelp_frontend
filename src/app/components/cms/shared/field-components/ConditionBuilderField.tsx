@@ -141,6 +141,7 @@ export function ConditionBuilderField({
                 initialValue={value}
                 title={`Condition Builder${fieldName ? ` - ${fieldName}` : ''}`}
                 dataVariables={dataVariables}
+                savedMessage="Condition updated. Save the form to keep it."
             />
         </Stack>
     );

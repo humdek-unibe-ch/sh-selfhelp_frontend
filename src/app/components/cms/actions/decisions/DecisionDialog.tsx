@@ -86,11 +86,10 @@ export function DecisionDialog<TChoice extends string>({
                         ))}
                     </Stack>
                 </Radio.Group>
-                {choice === null && (
-                    <Alert color="gray" variant="light" p="xs">
-                        Choose one to continue. Nothing has been written yet.
-                    </Alert>
-                )}
+                {/* Keeps its space after a choice, so the buttons do not move under the pointer. */}
+                <Alert color="gray" variant="light" p="xs" style={{ visibility: choice === null ? 'visible' : 'hidden' }}>
+                    Choose one to continue. Nothing has been written yet.
+                </Alert>
             </Stack>
         </ModalWrapper>
     );

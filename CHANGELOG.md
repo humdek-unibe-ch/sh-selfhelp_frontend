@@ -31,6 +31,18 @@ No engineering diary, no implementation detail — that belongs in
   site theme does not reach. The SurveyJS survey follows the site language.
   Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
 
+### Fixed
+- Actions: Save now asks for the subject and body of a reminder and for the
+  group of an "Add group" or "Remove group" job. A new action shows its
+  preselected trigger. "Reminder for" can be searched.
+- Actions: the subject and body editors have a name for screen readers.
+- The whole box of a rich text editor takes the click, not only its first lines.
+- The dialogs that ask what to do with queued or overdue jobs no longer move
+  their buttons when an option is chosen.
+- A condition edited inside a form no longer says it is saved before the form is.
+- Saving a user shows one success message instead of two.
+- The section inspector no longer shows "TYPE ID · UNDEFINED".
+
 ## v0.2.1 — 2026-12-02
 
 Requires core **0.2.0** and plugin API **0.3.0**; pins `@selfhelp/shared`
