@@ -32,6 +32,8 @@ foreach ([
     'APP_SECRET',
     'DATABASE_URL',
     'REDIS_URL',
+    // Hand walks / ParaTest isolation: when@test appends `_test` + this token.
+    'TEST_TOKEN',
     // Browser e2e: MercureTestRecorder forwards when this is "1".
     'SELFHELP_E2E_REAL_HUB',
 ] as $key) {
