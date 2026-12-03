@@ -56,6 +56,7 @@ import {
     type IPresetGap,
 } from './navigation-builder.utils';
 import { MenuItemIcon } from './MenuItemIcon';
+import { HistoryActionIcon, RevisionHistoryModal } from '../../shared/history';
 import styles from './NavigationMenuItemsList.module.css';
 
 type TReorderRow = { item_id: number; position: number; parent_item_id?: number | null; layer?: 'top' | null };
@@ -111,6 +112,7 @@ interface IMenuItemRowProps {
     onAddExistingChildPage: (item: IAdminNavigationMenuItem) => void;
     /** Left out for a person without `admin.page.create`: the row then offers no "Create child page". */
     onCreateChildPage?: (item: IAdminNavigationMenuItem) => void;
+    onHistory: (item: IAdminNavigationMenuItem) => void;
     onMove: (itemId: number, direction: 'up' | 'down') => void;
     onRemove: (itemId: number) => void;
     isRemovePending: boolean;
@@ -140,6 +142,7 @@ function MenuItemRow({
     onEdit,
     onAddExistingChildPage,
     onCreateChildPage,
+    onHistory,
     onMove,
     onRemove,
     isRemovePending,
@@ -364,6 +367,7 @@ function MenuItemRow({
                                 </ActionIcon>
                             </Tooltip>
                         ) : null}
+                        <HistoryActionIcon onOpen={() => onHistory(item)} />
                         {item.item_type !== 'page' ? (
                             <Badge variant="light" size="sm">
                                 {ITEM_TYPE_LABELS[item.item_type] ?? item.item_type}
@@ -482,6 +486,7 @@ export function NavigationMenuItemsList({
     isRemovePending,
 }: INavigationMenuItemsListProps): React.ReactElement {
     const [draggedId, setDraggedId] = useState<number | null>(null);
+    const [historyOf, setHistoryOf] = useState<{ id: number; label: string } | null>(null);
     const [dropTarget, setDropTarget] = useState<{
         itemId: number;
         edge?: 'top' | 'bottom';
@@ -673,6 +678,10 @@ export function NavigationMenuItemsList({
                 onEdit={onEdit}
                 onAddExistingChildPage={onAddExistingChildPage}
                 onCreateChildPage={onCreateChildPage}
+                onHistory={(row) => {
+                    const label = getMenuItemDisplay(row, pageById, resolvedLabelByItemId).primary;
+                    setHistoryOf({ id: row.id, label });
+                }}
                 onMove={(itemId, direction) => {
                     const order = buildSiblingStepPayload(items, itemId, direction, layerMode);
                     if (order.length > 0) {
@@ -684,6 +693,15 @@ export function NavigationMenuItemsList({
             />
         );
     };
+    const historyModal = (
+        <RevisionHistoryModal
+            opened={historyOf !== null}
+            onClose={() => setHistoryOf(null)}
+            kind="navigation_item"
+            itemId={historyOf?.id ?? null}
+            title={historyOf ? `History · menu item ${historyOf.label}` : 'History'}
+        />
+    );
     const dragHint = canUpdate ? (
         <Text size="sm" c="dimmed" mb="sm">
             Drag to reorder. Drop on row edges to reorder siblings, or on the row center to nest under a page or group.
@@ -692,34 +710,40 @@ export function NavigationMenuItemsList({
     ) : null;
     if (!layerMode) {
         return (
-            <Stack gap={0}>
-                {dragHint}
-                {nestedItems.map(renderRow)}
-            </Stack>
+            <>
+                <Stack gap={0}>
+                    {dragHint}
+                    {nestedItems.map(renderRow)}
+                </Stack>
+                {historyModal}
+            </>
         );
     }
     // Top-row items are always childless roots; everything else renders in the main tree.
     const topRows = nestedItems.filter((item) => item.depth === 0 && item.layer === 'top');
     const mainRows = nestedItems.filter((item) => !(item.depth === 0 && item.layer === 'top'));
     return (
-        <Stack gap={0}>
-            {dragHint}
-            <Group gap="xs" mb="xs">
-                <Text size="sm" fw={600}>Top row</Text>
-                <Text size="xs" c="dimmed">Flat utility links above the main navigation.</Text>
-            </Group>
-            {topRows.length > 0 ? topRows.map(renderRow) : (
-                <Paper withBorder radius="md" p="sm" mb="xs">
-                    <Text size="sm" c="dimmed">
-                        No top-row links yet. Use an item&apos;s menu action &quot;Move to top row&quot; to place it here.
-                    </Text>
-                </Paper>
-            )}
-            <Group gap="xs" mb="xs" mt="sm">
-                <Text size="sm" fw={600}>Main row</Text>
-                <Text size="xs" c="dimmed">Primary navigation with dropdowns.</Text>
-            </Group>
-            {mainRows.map(renderRow)}
-        </Stack>
+        <>
+            <Stack gap={0}>
+                {dragHint}
+                <Group gap="xs" mb="xs">
+                    <Text size="sm" fw={600}>Top row</Text>
+                    <Text size="xs" c="dimmed">Flat utility links above the main navigation.</Text>
+                </Group>
+                {topRows.length > 0 ? topRows.map(renderRow) : (
+                    <Paper withBorder radius="md" p="sm" mb="xs">
+                        <Text size="sm" c="dimmed">
+                            No top-row links yet. Use an item&apos;s menu action &quot;Move to top row&quot; to place it here.
+                        </Text>
+                    </Paper>
+                )}
+                <Group gap="xs" mb="xs" mt="sm">
+                    <Text size="sm" fw={600}>Main row</Text>
+                    <Text size="xs" c="dimmed">Primary navigation with dropdowns.</Text>
+                </Group>
+                {mainRows.map(renderRow)}
+            </Stack>
+            {historyModal}
+        </>
     );
 }

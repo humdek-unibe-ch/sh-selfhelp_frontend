@@ -48,6 +48,12 @@ const EN = 'en-GB';
 const tr = (de, en) => ({ [DE]: { content: de }, [EN]: { content: en } });
 /** A property field value (not translatable). */
 const prop = (value) => ({ all: { content: String(value) } });
+/**
+ * The text of a translatable field that reads the same in every content language (an image address, a date hint).
+ * It is written once per content language and never under the language-independent row `all`: the server refuses
+ * text there (`400 language_independent_not_translatable`).
+ */
+const same = (value) => tr(String(value), String(value));
 const json = (value) => JSON.stringify(value);
 
 function section(name, style, fields = {}, children = null, globals = null) {
@@ -82,7 +88,7 @@ const TRANSLATABLE = { translatable: prop('1') };
 const DATE_PICKER = (type) => ({
     web_datepicker_type: prop(type),
     web_datepicker_format: prop(type === 'datetime' ? 'YYYY-MM-DD HH:mm' : 'YYYY-MM-DD'),
-    datepicker_placeholder: prop(type === 'datetime' ? '2026-07-06 14:30' : '2026-07-06'),
+    datepicker_placeholder: same(type === 'datetime' ? '2026-07-06 14:30' : '2026-07-06'),
 });
 
 function pageFields(de, en) {
@@ -1005,7 +1011,7 @@ function withPortrait(bundle) {
     const portrait = (sectionName) => {
         const avatar = findSection(bundle, sectionName);
         if (avatar) {
-            avatar.fields.img_src = prop('{{team_member.portrait__url}}');
+            avatar.fields.img_src = same('{{team_member.portrait__url}}');
             avatar.fields.alt = tr('Porträt von {{team_member.name}}', 'Portrait of {{team_member.name}}');
         }
     };
@@ -1024,7 +1030,7 @@ function withNewsMedia(bundle) {
         listCard.children = listCard.children ?? [];
         if (!listCard.children.some((c) => c.section_name === 'news-list-card-image')) {
             listCard.children.unshift(section('news-list-card-image', 'image', {
-                img_src: prop('{{news_item.image__url}}'),
+                img_src: same('{{news_item.image__url}}'),
                 alt: tr('{{news_item.title}}', '{{news_item.title}}'),
                 is_fluid: prop('1'),
                 web_image_fit: prop('cover'),
@@ -1032,7 +1038,7 @@ function withNewsMedia(bundle) {
             }));
         } else {
             const img = listCard.children.find((c) => c.section_name === 'news-list-card-image');
-            img.fields.img_src = prop('{{news_item.image__url}}');
+            img.fields.img_src = same('{{news_item.image__url}}');
             img.fields.alt = tr('{{news_item.title}}', '{{news_item.title}}');
         }
     }
@@ -1043,7 +1049,7 @@ function withNewsMedia(bundle) {
             const titleIdx = detail.children.findIndex((c) => c.section_name === 'news-detail-title');
             const at = titleIdx >= 0 ? titleIdx + 1 : 0;
             detail.children.splice(at, 0, section('news-detail-image', 'image', {
-                img_src: prop('{{news_item.image__url}}'),
+                img_src: same('{{news_item.image__url}}'),
                 alt: tr('{{news_item.title}}', '{{news_item.title}}'),
                 is_fluid: prop('1'),
                 web_image_fit: prop('contain'),
@@ -1051,7 +1057,7 @@ function withNewsMedia(bundle) {
             }));
         } else {
             const img = detail.children.find((c) => c.section_name === 'news-detail-image');
-            img.fields.img_src = prop('{{news_item.image__url}}');
+            img.fields.img_src = same('{{news_item.image__url}}');
             img.fields.alt = tr('{{news_item.title}}', '{{news_item.title}}');
         }
         // `__links` is server-built HTML drawn by the existing `text` style.

@@ -7,6 +7,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../../../test-utils/renderWithProviders';
 import { NavigationSearch } from '../NavigationSearch';
+import { ADMIN_SCREENS } from '../../../../../../../config/admin-screens';
 
 const push = vi.fn();
 const denied = vi.hoisted(() => new Set<string>());
@@ -151,6 +152,28 @@ describe('NavigationSearch results panel', () => {
         expect(push).toHaveBeenCalledWith('/admin/assets');
         expect(screen.queryByRole('navigation', { name: 'Search results' })).toBeNull();
         expect(getInput()).toHaveValue('');
+    });
+
+    // Workspace rule 12.3: every menu screen is searchable. A screen added to
+    // the registry is found by its label without touching this test.
+    it.each(ADMIN_SCREENS.filter((s) => s.in_menu).map((s) => [s.label, s.path] as const))(
+        'finds the menu screen "%s" by its label',
+        async (label, path) => {
+            renderSearch();
+
+            await userEvent.type(getInput(), label.toLowerCase());
+
+            const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+            expect(hrefs).toContain(path);
+        },
+    );
+
+    it('finds Translations when typing "tra"', async () => {
+        renderSearch();
+
+        await userEvent.type(getInput(), 'tra');
+
+        expect(screen.getByRole('link', { name: /Translations/ })).toHaveAttribute('href', '/admin/translations');
     });
 
     it('closes the panel when the clear button is pressed', async () => {

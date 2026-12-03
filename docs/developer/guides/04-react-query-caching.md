@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-11-13.
+Last verified: 2026-12-02.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 ## Client factory: `getQueryClient()`
@@ -60,7 +60,7 @@ const CACHE_TIERS = {
     STATIC:         { staleTime: 30 * MINUTE, gcTime: 60 * MINUTE },
     LANGUAGES:      { staleTime: Infinity,    gcTime: Infinity },
     USER_DATA:      { staleTime: 30_000,      gcTime: 5 * MINUTE, refetchOnWindowFocus: true },
-    REAL_TIME:      { staleTime: 0,           gcTime: 30_000 },
+    REAL_TIME:      { staleTime: 0,           gcTime: 30_000, refetchOnMount: true },
     FORM_LIST:      { staleTime: 15_000,      gcTime: 2 * MINUTE, refetchOnWindowFocus: true },
 } as const;
 ```

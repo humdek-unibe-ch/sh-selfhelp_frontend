@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 /**
- * Release-manifest floor guard for the December-2026 revision wave (frontend 0.2.0,
+ * Release-manifest floor guard for the December-2026 revision wave (frontend 0.2.x,
  * which needs the routes and contracts of core 0.2.0 and plugin API 0.3.0).
  * Registry pairing uses `supports.core` (not mobile package SemVer).
  */
@@ -23,8 +23,8 @@ describe('release-manifest wave floors', () => {
         expect(manifest.requiredApiVersion).toBe('0.3.0');
     });
 
-    it('is released as 0.2.0', () => {
-        expect(pkg.version).toBe('0.2.0');
+    it('is released as 0.2.1', () => {
+        expect(pkg.version).toBe('0.2.1');
     });
 
     it('pins @selfhelp/shared to one exact published version', () => {

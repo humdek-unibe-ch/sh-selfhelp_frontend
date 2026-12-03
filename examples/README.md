@@ -3,7 +3,7 @@
 Audience: Editors, developers, and AI tooling
 Status: Active
 Applies to: sh-selfhelp_frontend (consumes), sh-selfhelp_backend import API
-Last verified: 2026-07-01
+Last verified: 2026-12-01 (the rule for text and properties added; the rest as verified on 2026-07-01)
 Source of truth: the backend import endpoints + the live style schema snapshot
 
 This is the **single, consolidated home** for every curated SelfHelp example —
@@ -64,6 +64,13 @@ and a domain-specific feature. See [`cms-in-cms/README.md`](./cms-in-cms/README.
 | `events.bundle.json` | Events: filterable `data-view` cards, a detail page, **quick actions** Cancel/Reopen. |
 | `contact-directory.bundle.json` | Contact directory: searchable and sortable `data-view` table, translatable department, no detail page. |
 | `testimonials.bundle.json` | Testimonials wall: moderation — the public view only shows `status = Approved`; Approve/Hide quick actions in the CMS list. |
+
+Text and properties. A property (a layout, a size, a data binding) is written under the
+locale `all`. Every text a visitor reads (a label, a placeholder, a title, an image
+address) is written under each content language of the bundle (`de-CH` and `en-GB`
+here); a value that reads the same in every language is repeated per language
+(`same()` in the script). The server refuses a bundle that holds text under `all`, as a
+whole, with `400 language_independent_not_translatable`.
 
 The six files are written by `scripts/build-cms-example-bundles.mjs` (`--check`,
 `--backend`; edit the script, not the JSON). Every bundle is import-guarded in backend CI

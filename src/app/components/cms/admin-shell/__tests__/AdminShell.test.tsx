@@ -133,6 +133,7 @@ describe('AdminShell gate', () => {
             const navbar = screen.getByTestId('admin-navbar');
             expect(navbar).toHaveAttribute('data-collapsed', 'true');
             expect(navbar.closest('nav')).toBeVisible();
+            expect(navbar.closest('nav')).not.toHaveAttribute('inert');
         } finally {
             window.matchMedia = narrowMatchMedia;
         }
@@ -162,16 +163,19 @@ describe('AdminShell gate', () => {
         expect(toggleSidebarMock).toHaveBeenCalledTimes(1);
     });
 
-    it('opens the navbar from the menu button on a narrow screen and closes it after navigating', () => {
+    it('keeps the closed narrow sidebar out of keyboard navigation', () => {
         const { rerender } = renderWithProviders(
             <AdminShell>
                 <div>admin-content</div>
             </AdminShell>,
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+        const navbar = document.getElementById('admin-navbar');
+        expect(navbar).toHaveAttribute('inert');
 
+        fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
         expect(screen.getByRole('button', { name: 'Close navigation' })).toHaveAttribute('aria-expanded', 'true');
+        expect(navbar).not.toHaveAttribute('inert');
 
         routeState.pathname = '/admin/groups';
         rerender(
@@ -181,5 +185,6 @@ describe('AdminShell gate', () => {
         );
 
         expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
+        expect(navbar).toHaveAttribute('inert');
     });
 });

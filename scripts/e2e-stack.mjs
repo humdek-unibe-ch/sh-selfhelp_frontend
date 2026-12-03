@@ -47,7 +47,7 @@ SPDX-License-Identifier: MPL-2.0
  *   SELFHELP_E2E_SKIP_PW_INSTALL=1— don't run `playwright install chromium`.
  *   SELFHELP_E2E_STOP_DOCKER=1    — `docker compose ... down` on exit.
  *   SELFHELP_E2E_SKIP_FIXTURE_PLUGINS=1 — don't install the test fixture plugins
- *                                   (backend tests/Fixtures/plugins/*; golden, plugin).
+ *                                   (backend tests/fixtures/plugins/*; golden, plugin).
  *   SELFHELP_E2E_KEEP_FIXTURE_PLUGINS=1 — leave the installed fixture plugins in the
  *                                   backend tree at exit (default: uninstall them).
  *   SELFHELP_E2E_BACKEND_HOST/PORT, SELFHELP_E2E_FRONTEND_HOST/PORT — ports.
@@ -68,6 +68,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fixtureInstallDatabaseUrl } from './e2e-fixture-database-url.mjs';
 
 const requireFromHere = createRequire(import.meta.url);
 
@@ -547,15 +548,27 @@ async function main() {
             }
 
             // Optional: install test-only fixture plugins from
-            // tests/Fixtures/plugins/*/scripts/install-qa-fixture.mjs before
+            // tests/fixtures/plugins/*/scripts/install-qa-fixture.mjs before
             // php -S boots (so selfhelp_plugin_bundles.php is loaded). Skip with
-            // SELFHELP_E2E_SKIP_FIXTURE_PLUGINS=1.
-            const fixturePluginsRoot = path.join(backendDir, 'tests', 'Fixtures', 'plugins');
+            // SELFHELP_E2E_SKIP_FIXTURE_PLUGINS=1. Path case must match git
+            // (`fixtures`, not `Fixtures`) so Linux CI finds the scripts.
+            const fixturePluginsRoot = path.join(backendDir, 'tests', 'fixtures', 'plugins');
             if (
                 (profileName === 'golden' || profileName === 'plugin')
                 && !boolEnv('SELFHELP_E2E_SKIP_FIXTURE_PLUGINS')
                 && fs.existsSync(fixturePluginsRoot)
             ) {
+                const suiteDatabaseUrl =
+                    backendEnv.DATABASE_URL ?? process.env.DATABASE_URL ?? CI_LIKE_DATABASE_URL;
+                const fixtureEnv = {
+                    ...backendEnv,
+                    // Final test schema name (APP_ENV=dev install has no dbname_suffix).
+                    SELFHELP_QA_LIVE_DATABASE_URL: fixtureInstallDatabaseUrl(suiteDatabaseUrl),
+                };
+                log(
+                    `Fixture plugin database: ${redactUrl(fixtureEnv.SELFHELP_QA_LIVE_DATABASE_URL)} ` +
+                        `(suite DATABASE_URL ${redactUrl(suiteDatabaseUrl)} + doctrine test suffix)`,
+                );
                 for (const entry of fs.readdirSync(fixturePluginsRoot, { withFileTypes: true })) {
                     if (!entry.isDirectory()) {
                         continue;
@@ -569,12 +582,12 @@ async function main() {
                     if (!fs.existsSync(installScript)) {
                         continue;
                     }
-                    log(`Installing fixture plugin from tests/Fixtures/plugins/${entry.name}…`);
+                    log(`Installing fixture plugin from tests/fixtures/plugins/${entry.name}…`);
                     // Recorded before the install: a half-finished install is removed at teardown too.
-                    installedFixtures.push({ script: installScript, backendDir, env: backendEnv });
+                    installedFixtures.push({ script: installScript, backendDir, env: fixtureEnv });
                     await run('node', [installScript, '--backend', backendDir], {
                         cwd: path.dirname(installScript),
-                        env: backendEnv,
+                        env: fixtureEnv,
                     });
                 }
                 // Fixture installers typically use APP_ENV=dev (unsigned reviewed

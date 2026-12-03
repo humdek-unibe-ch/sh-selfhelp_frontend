@@ -31,7 +31,7 @@ export function useUserTimeline(userId: number, filters: TUserTimelineFilters, {
         queryFn: ({ pageParam }) => AdminTimelineApi.getTimeline(userId, { ...filters, cursor: pageParam }),
         initialPageParam: null as string | null,
         getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
-        staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.staleTime,
+        ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
         enabled: enabled && userId > 0,
     });
 }

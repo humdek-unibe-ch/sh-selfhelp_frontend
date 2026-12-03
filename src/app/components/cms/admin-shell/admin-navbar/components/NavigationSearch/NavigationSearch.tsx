@@ -18,7 +18,7 @@ import {
     VisuallyHidden
 } from '@mantine/core';
 import { useClickOutside } from '@mantine/hooks';
-import { IconSearch, IconX, IconFile, IconSettings, IconUsers, IconDatabase, IconPhoto, IconPlayerPlay, IconFileText, IconLanguage, IconPuzzle, IconCalendar } from '@tabler/icons-react';
+import { IconSearch, IconX, IconFile, IconSettings, IconUsers, IconDatabase, IconPhoto, IconPlayerPlay, IconFileText, IconLanguage, IconPuzzle, IconCalendar, IconApps, IconMenu2, IconAlertTriangle, IconTool } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from './NavigationSearch.module.css';
@@ -27,7 +27,7 @@ import { useAuth } from '../../../../../../../hooks/useAuth';
 import { usePluginMenuItems } from '../../../../../frontend/plugin-runtime';
 import { pageHasMenuMembership } from '../../../../../../../utils/admin-navigation-membership';
 import type { INavigationMembershipBadge } from '../../../../../../../types/responses/admin/admin.types';
-import { getAdminScreen, type TAdminScreenId } from '../../../../../../../config/admin-screens';
+import { ADMIN_SCREENS, getAdminScreen, type TAdminMenuScreenId } from '../../../../../../../config/admin-screens';
 
 interface ISearchableItem {
     id: string;
@@ -73,33 +73,48 @@ interface IAdminPageData {
 
 /** Search-only presentation of a registry screen (label, path, gate come from the registry). */
 interface ISearchScreenEntry {
-    id: string;
-    screenId: TAdminScreenId;
     icon: React.ReactNode;
     category: string;
     keywords: string[];
 }
 
-// System tools are listed first, then the other static screens (search order
-// breaks score ties, so it is kept as it was).
-const SEARCH_SYSTEM_SCREENS: ISearchScreenEntry[] = [
-    { id: 'languages', screenId: 'languages', icon: <IconLanguage size={16} />, category: 'System Tools', keywords: ['languages', 'locale', 'translation', 'i18n'] },
-    { id: 'data', screenId: 'data-browser', icon: <IconDatabase size={16} />, category: 'Data Management', keywords: ['data', 'database', 'tables', 'browse'] },
-    { id: 'audit-logs', screenId: 'audit-logs', icon: <IconDatabase size={16} />, category: 'System Tools', keywords: ['audit', 'logs', 'security', 'access', 'monitoring', 'data access'] },
-    { id: 'cache', screenId: 'cache', icon: <IconDatabase size={16} />, category: 'Configuration', keywords: ['cache', 'performance', 'memory'] },
-];
+/**
+ * Every menu screen of the registry is searchable (workspace rule 12.3). The
+ * record is keyed by `TAdminMenuScreenId`, so a screen added to
+ * `ADMIN_SCREENS` without an entry here fails `tsc`. Label, path and gate come
+ * from the registry; this adds only the icon, category and extra words.
+ */
+const SEARCH_SCREENS: Record<TAdminMenuScreenId, ISearchScreenEntry> = {
+    dashboard: { icon: <IconSettings size={16} />, category: 'Admin', keywords: ['dashboard', 'overview', 'home'] },
+    'cms-apps': { icon: <IconApps size={16} />, category: 'Content', keywords: ['cms apps', 'apps', 'app', 'wizard', 'records'] },
+    pages: { icon: <IconFile size={16} />, category: 'Content', keywords: ['pages', 'page', 'content', 'sections'] },
+    menus: { icon: <IconMenu2 size={16} />, category: 'Content', keywords: ['menus', 'menu', 'navigation', 'header', 'footer', 'drawer', 'tabs'] },
+    users: { icon: <IconUsers size={16} />, category: 'User Management', keywords: ['users', 'accounts', 'people'] },
+    groups: { icon: <IconUsers size={16} />, category: 'User Management', keywords: ['groups', 'teams', 'permissions'] },
+    roles: { icon: <IconUsers size={16} />, category: 'User Management', keywords: ['roles', 'permissions', 'access'] },
+    'registration-codes': { icon: <IconUsers size={16} />, category: 'User Management', keywords: ['registration', 'codes', 'sign up', 'invite'] },
+    assets: { icon: <IconPhoto size={16} />, category: 'Content', keywords: ['assets', 'files', 'media', 'images'] },
+    'unused-sections': { icon: <IconDatabase size={16} />, category: 'Content', keywords: ['unused', 'sections', 'cleanup'] },
+    actions: { icon: <IconPlayerPlay size={16} />, category: 'Automation', keywords: ['actions', 'automation', 'triggers'] },
+    'scheduled-jobs': { icon: <IconPlayerPlay size={16} />, category: 'Automation', keywords: ['jobs', 'scheduled', 'cron', 'tasks'] },
+    'scheduled-jobs-calendar': { icon: <IconCalendar size={16} />, category: 'Automation', keywords: ['calendar', 'jobs', 'scheduled', 'schedule'] },
+    attention: { icon: <IconAlertTriangle size={16} />, category: 'Automation', keywords: ['attention', 'needs attention', 'failed', 'errors', 'problems'] },
+    languages: { icon: <IconLanguage size={16} />, category: 'System Tools', keywords: ['languages', 'locale', 'i18n'] },
+    translations: { icon: <IconLanguage size={16} />, category: 'System Tools', keywords: ['translations', 'translation', 'translate', 'missing', 'export', 'import', 'xliff', 'csv', 'i18n'] },
+    'data-browser': { icon: <IconDatabase size={16} />, category: 'Data Management', keywords: ['data', 'database', 'tables', 'browse'] },
+    'audit-logs': { icon: <IconDatabase size={16} />, category: 'System Tools', keywords: ['audit', 'logs', 'security', 'access', 'monitoring', 'data access'] },
+    cache: { icon: <IconDatabase size={16} />, category: 'Configuration', keywords: ['cache', 'performance', 'memory'] },
+    system: { icon: <IconTool size={16} />, category: 'System Tools', keywords: ['system', 'maintenance', 'health', 'version'] },
+};
 
-const SEARCH_STATIC_SCREENS: ISearchScreenEntry[] = [
-    { id: 'dashboard', screenId: 'dashboard', icon: <IconSettings size={16} />, category: 'Admin', keywords: ['dashboard', 'overview', 'home'] },
-    { id: 'users', screenId: 'users', icon: <IconUsers size={16} />, category: 'User Management', keywords: ['users', 'accounts', 'people'] },
-    { id: 'groups', screenId: 'groups', icon: <IconUsers size={16} />, category: 'User Management', keywords: ['groups', 'teams', 'permissions'] },
-    { id: 'roles', screenId: 'roles', icon: <IconUsers size={16} />, category: 'User Management', keywords: ['roles', 'permissions', 'access'] },
-    { id: 'assets', screenId: 'assets', icon: <IconPhoto size={16} />, category: 'Content', keywords: ['assets', 'files', 'media', 'images'] },
-    { id: 'unused-sections', screenId: 'unused-sections', icon: <IconDatabase size={16} />, category: 'Content', keywords: ['unused', 'sections', 'cleanup'] },
-    { id: 'actions', screenId: 'actions', icon: <IconPlayerPlay size={16} />, category: 'Automation', keywords: ['actions', 'automation', 'triggers'] },
-    { id: 'scheduled-jobs', screenId: 'scheduled-jobs', icon: <IconPlayerPlay size={16} />, category: 'Automation', keywords: ['jobs', 'scheduled', 'cron', 'tasks'] },
-    { id: 'scheduled-jobs-calendar', screenId: 'scheduled-jobs-calendar', icon: <IconCalendar size={16} />, category: 'Automation', keywords: ['calendar', 'jobs', 'scheduled', 'schedule'] },
-];
+/** Menu screens in registry order, the system group first (search order breaks score ties). */
+const SEARCH_SCREEN_ORDER: TAdminMenuScreenId[] = (() => {
+    const menu = ADMIN_SCREENS.filter((s): s is Extract<(typeof ADMIN_SCREENS)[number], { in_menu: true }> => s.in_menu);
+    return [
+        ...menu.filter((s) => s.group === 'system').map((s) => s.id),
+        ...menu.filter((s) => s.group !== 'system').map((s) => s.id),
+    ];
+})();
 
 interface INavigationSearchProps {
     adminPagesData: IAdminPageData;
@@ -131,21 +146,23 @@ export function NavigationSearch({ adminPagesData, onItemSelect, autoFocus = fal
         // Static admin screens come from the screen registry: label, path and
         // gate (its one read permission, F223/F241). Search adds only its own
         // icon, category and keywords.
-        const toSearchItems = (entries: ISearchScreenEntry[]): ISearchableItem[] =>
-            entries.flatMap((entry) => {
-                const screen = getAdminScreen(entry.screenId);
+        const toSearchItems = (ids: TAdminMenuScreenId[]): ISearchableItem[] =>
+            ids.flatMap((id) => {
+                const screen = getAdminScreen(id);
                 if (!hasPermission(screen.read_permission)) return [];
+                const entry = SEARCH_SCREENS[id];
                 return [{
-                    id: entry.id,
+                    id,
                     label: screen.label,
                     href: screen.path,
                     icon: entry.icon,
                     category: entry.category,
-                    keywords: entry.keywords,
+                    keywords: [screen.label.toLowerCase(), ...entry.keywords],
                 }];
             });
-        const staticFunctions = toSearchItems(SEARCH_STATIC_SCREENS);
-        const systemToolFunctions = toSearchItems(SEARCH_SYSTEM_SCREENS);
+        const isSystem = (id: TAdminMenuScreenId) => getAdminScreen(id).group === 'system';
+        const staticFunctions = toSearchItems(SEARCH_SCREEN_ORDER.filter((id) => !isSystem(id)));
+        const systemToolFunctions = toSearchItems(SEARCH_SCREEN_ORDER.filter(isSystem));
         // Plugin Management lives under System Tools — searchable by
         // every word an admin would reach for: plugins, addon, extension,
         // module, marketplace, install, update, uninstall, doctor, safe-mode,
