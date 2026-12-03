@@ -12,6 +12,25 @@ No engineering diary, no implementation detail — that belongs in
 `dev_log.md`. Architectural rationale belongs in
 `docs/architecture/ssr-bff-architecture.md`.
 
+## Unreleased
+
+### Added
+- Comparing two page versions (or the draft with a version) now explains the
+  change in plain words: a few sentences first ("Version 5 added Button “Save”
+  to Card “Intro”."), then the page settings, the texts grouped per language,
+  and one card per changed section with its place in the page, its style, a
+  worded badge (Added, Removed, Changed, Moved) and each setting by its
+  inspector title as Before and After. The older version is always Before.
+  The JSON of both versions is a coloured line diff under "Technical details".
+  The dialog uses the shared modal and no longer scrolls as a whole. Needs a
+  backend that supports `include_page_json` on the compare endpoints; with an
+  older backend the dialog shows the side-by-side text diff as before.
+- Plugin styles get the code of the page's language (`page.locale`, for
+  example `de-CH`) and the light/dark mode (`page.colorScheme`), so a plugin
+  shows its own texts in the page's language and follows dark mode where the
+  site theme does not reach. The SurveyJS survey follows the site language.
+  Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
+
 ## v0.2.1 — 2026-12-02
 
 Requires core **0.2.0** and plugin API **0.3.0**; pins `@selfhelp/shared`

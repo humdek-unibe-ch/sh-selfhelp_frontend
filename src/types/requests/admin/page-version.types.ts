@@ -39,5 +39,7 @@ export interface IVersionDetailsParams {
  */
 export interface IVersionCompareParams {
     format?: 'unified' | 'side_by_side' | 'json_patch' | 'summary';
+    /** Also return both page structures and the styles' field info (backend core with `include_page_json` on compare). */
+    include_page_json?: boolean;
 }
 

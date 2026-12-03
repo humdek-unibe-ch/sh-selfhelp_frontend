@@ -15,7 +15,7 @@ This is a non-technical orientation for people who manage content and users in t
 - Configure option fields with stable codes + translated labels — see [cms-option-labels.md](cms-option-labels.md).
 - Edit the four system menus (header, footer, drawer, bottom tabs), including Max root items — see [menus.md](menus.md).
 - Edit a page with others without overwriting each other (one editor at a time, take over, "changed elsewhere") — see [page-editing-lock.md](page-editing-lock.md).
-- Save changes as a draft and publish a version when it is ready; earlier published versions can be restored.
+- Save changes as a draft and publish a version when it is ready; earlier published versions can be compared and restored — see [page-versions.md](page-versions.md).
 - Manage languages, and translate pages, actions, menus and records on the **Translations** screen (export/import for agencies, pages to publish) — see [translations.md](translations.md).
 - Manage users, groups, roles, and access permissions.
 - Inspect a page and its sections with the admin inspector panel.

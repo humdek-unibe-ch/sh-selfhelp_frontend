@@ -6,8 +6,8 @@ SPDX-License-Identifier: MPL-2.0
 
 Audience: Developers writing or reviewing the web part of a SelfHelp plugin.
 Status: active.
-Applies to: SelfHelp2 frontend >= 0.1.79, `@selfhelp/shared` plugin SDK `PLUGIN_API_VERSION` 0.2.0.
-Last verified: 2026-11-26.
+Applies to: SelfHelp2 frontend >= 0.1.79, `@selfhelp/shared` plugin SDK `PLUGIN_API_VERSION` 0.3.0.
+Last verified: 2026-12-01 (the `page` a style receives); the rest 2026-11-26.
 Source of truth: `src/app/components/frontend/plugin-runtime/PluginRuntime.ts`, `@selfhelp/shared/plugin-sdk`, backend `docs/plugins/`.
 
 The host loads each enabled plugin's ESM file from `/plugin-artifacts/<id>-<version>/` (URL from `GET /cms-api/v1/plugins/manifest`), then calls the package's exported `register(api)`. Plugins are not loaded as webpack remotes or `remoteEntry.js` bundles.
@@ -18,7 +18,7 @@ The host loads each enabled plugin's ESM file from `/plugin-artifacts/<id>-<vers
 import { definePlugin } from '@selfhelp/shared/plugin-sdk';
 
 export const register = definePlugin({
-  pluginApiVersion: '0.2.0',
+  pluginApiVersion: '0.3.0',
   styles: { 'survey-js': SurveyJsStyle },
   adminPages: { surveys: SurveysAdminPage },
   sync: [
@@ -44,6 +44,22 @@ From `IPluginApi` (see shared plugin-sdk):
 | `sanitizeHtml` | DOMPurify rules used by core pages |
 
 Do not import host internals. Do not bundle React, Mantine, React Query or `@selfhelp/shared` — they come from the host.
+
+## What a plugin style receives
+
+`src/app/components/frontend/styles/PluginStyleHost.tsx` draws every plugin section and passes the style its `pageModal` (the popup the page is shown in) and the typed `page` (`IPluginStylePage` of `@selfhelp/shared/plugin-sdk`):
+
+| Field | Value |
+| --- | --- |
+| `id` | The page id, null while the page content is not known. The plugin names it, with its section id, in every call so the server checks access (rule 7.7). |
+| `languageId`, `locale` | The page language and its code (`de-CH`), for texts the plugin shows itself. A survey takes its language from `locale`. |
+| `colorScheme` | `light` or `dark` (Mantine's computed colour scheme), for UI the site theme does not reach. Mantine-based plugin UI follows the theme by itself. |
+| `preview` | Whether the page is shown as the editor's draft. |
+| `routeParams` | The page's declared route parameters. |
+
+The mobile host passes the same `page` (`IMobilePluginStyleProps`).
+
+A plugin asks `api.isFeatureEnabled(key)` for its feature flags: the public manifest carries each declared flag as `{ key: boolean }` (the manifest default, replaced by the admin's global switch), read when the manifest loads; see the backend `docs/plugins/feature-flags.md`.
 
 ## Live sync
 

@@ -13,8 +13,9 @@ import { VersionComparisonViewer } from '../VersionComparisonViewer';
 import type { IPageVersion } from '../../../../../../types/responses/admin/page-version.types';
 
 /**
- * M7: the Compare Versions dialog ignored Escape, stripped the side-by-side
- * HTML diff to raw text, and showed object diffs (json_patch) as `""`.
+ * M7: the Compare Versions dialog ignored Escape and stripped the side-by-side
+ * HTML diff to raw text. It now shows the readable comparison when the backend
+ * sends both page structures, and the side-by-side diff of an older backend.
  */
 const compareVersions = vi.fn();
 const compareDraftWithVersion = vi.fn();
@@ -24,6 +25,10 @@ vi.mock('../../../../../../api/admin/page-version.api', () => ({
         compareVersions: (...args: unknown[]) => compareVersions(...args),
         compareDraftWithVersion: (...args: unknown[]) => compareDraftWithVersion(...args),
     },
+}));
+
+vi.mock('../../../../../../hooks/useLanguages', () => ({
+    usePublicLanguages: () => ({ languages: [{ id: 2, language: 'German', locale: 'de-CH' }] }),
 }));
 
 const versions = [
@@ -72,48 +77,54 @@ describe('VersionComparisonViewer', () => {
         expect(document.querySelector('[role="dialog"] script')).toBeNull();
     });
 
-    it('pretty-prints an object diff instead of a double-escaped string', async () => {
-        compareVersions.mockResolvedValue({ format: 'json_patch', diff: [{ op: 'add', path: '/page/title' }] });
+    it('asks for the page structures, older version first, and shows the readable comparison', async () => {
+        compareVersions.mockClear();
+        const text = (content: string) => ({ id: 2, style_name: 'text', section_name: 'intro', children: [], translations: { 2: { text: { meta: null, content } } } });
+        compareVersions.mockResolvedValue({
+            format: 'side_by_side',
+            diff: '<table></table>',
+            version1: { id: 4, page_json: { page: { sections: [text('Hallo')] } } },
+            version2: { id: 5, page_json: { page: { sections: [text('Hallo zusammen')] } } },
+            field_info: { text: { text: { title: 'Text', type: 'markdown', translatable: true } } },
+        });
         renderViewer();
 
-        // Mantine labels both the input and its listbox; the input comes first.
-        await userEvent.click((await screen.findAllByLabelText('Format'))[0]);
-        await userEvent.click(await screen.findByRole('option', { name: 'JSON Patch', hidden: true }));
-
-        await waitFor(() => expect(screen.getByText(/"op": "add"/)).toBeInTheDocument());
+        expect(await screen.findByText('Version 2 changed the text of Text “intro” (German).')).toBeInTheDocument();
+        expect(compareVersions).toHaveBeenCalledWith(479, 4, 5, { format: 'side_by_side', include_page_json: true });
+        expect(screen.getByText('Older: First → Newer: Second')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
     });
 
-    it('shows "No differences" for the same version on both sides without calling the API', async () => {
+    it('says the versions are the same for the same version on both sides without calling the API', async () => {
         compareVersions.mockClear();
         renderViewer(vi.fn(), 4, 4);
 
-        expect(await screen.findByText(/No differences/)).toBeInTheDocument();
+        expect(await screen.findByText('These two versions are the same.')).toBeInTheDocument();
         expect(compareVersions).not.toHaveBeenCalled();
     });
 
-    it('shows "No differences" for draft vs draft instead of an error', async () => {
+    it('says the versions are the same for draft vs draft instead of an error', async () => {
         compareDraftWithVersion.mockClear();
         renderViewer(vi.fn(), -1, -1);
 
-        expect(await screen.findByText(/No differences/)).toBeInTheDocument();
+        expect(await screen.findByText('These two versions are the same.')).toBeInTheDocument();
         expect(screen.queryByText('Failed to load comparison')).not.toBeInTheDocument();
         expect(compareDraftWithVersion).not.toHaveBeenCalled();
     });
 
-    it('shows "No differences" when two different versions have an empty diff', async () => {
+    it('says the versions are the same when an older backend sends an empty diff', async () => {
         compareVersions.mockResolvedValue({ format: 'side_by_side', diff: '' });
         renderViewer();
 
-        expect(await screen.findByText(/No differences/)).toBeInTheDocument();
+        expect(await screen.findByText('These two versions are the same.')).toBeInTheDocument();
     });
 
-    // The backend always diffs version (old) -> draft (new), so the draft
-    // must sit in Version 2 or the labels contradict the diff.
+    // The draft is always the newer side, so it sits in Version 2.
     it('keeps the draft on the Version 2 (new) side', async () => {
         compareDraftWithVersion.mockResolvedValue({ format: 'side_by_side', diff: '' });
         renderViewer(vi.fn(), -1, 5);
 
-        await waitFor(() => expect(compareDraftWithVersion).toHaveBeenCalledWith(479, 5, 'side_by_side'));
+        await waitFor(() => expect(compareDraftWithVersion).toHaveBeenCalledWith(479, 5, 'side_by_side', true));
         expect((await screen.findAllByLabelText('Version 1'))[0]).toHaveValue('Second');
         expect(screen.getAllByLabelText('Version 2')[0]).toHaveValue('Current Draft');
     });
