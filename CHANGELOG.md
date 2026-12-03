@@ -30,6 +30,15 @@ No engineering diary, no implementation detail — that belongs in
   shows its own texts in the page's language and follows dark mode where the
   site theme does not reach. The SurveyJS survey follows the site language.
   Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
+- The **Mobile app** configuration page (`sh-mobile-config`) groups its update
+  texts into two cards in the page editor: "Update required screen" and
+  "Update available hint" (same grouping pattern as mail templates). Needs a
+  backend that seeds that page.
+- Configuration pages scroll again when they are longer than the window
+  (`sh-mail-config`, `sh-mobile-config`).
+- Collapsing and expanding a card that holds a code editor (for example
+  Properties on `sh-cms-preferences`) no longer crashes the page. Collapsed
+  sections everywhere keep their content mounted and only hide it.
 
 ## v0.2.1 — 2026-12-02
 
