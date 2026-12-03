@@ -32,7 +32,7 @@ export function useRevisionHistory(
     return useQuery({
         queryKey: REVISION_HISTORY_QUERY_KEYS.page(kind, id, page, pageSize),
         queryFn: () => AdminRevisionHistoryApi.list(kind, id, page, pageSize),
-        staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME.staleTime,
+        ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
         placeholderData: keepPreviousData,
         enabled: enabled && id > 0,
     });
