@@ -14,6 +14,10 @@ No engineering diary, no implementation detail — that belongs in
 
 ## Unreleased
 
+### Changed
+- Pins `@selfhelp/shared` **1.36.0** (plugin API 0.4.0 / `security.requestHeaders`,
+  so `PluginRuntime` loads plugins that declare 0.4.0).
+
 ### Added
 - Comparing two page versions (or the draft with a version) now explains the
   change in plain words: a few sentences first ("Version 5 added Button “Save”
@@ -29,7 +33,7 @@ No engineering diary, no implementation detail — that belongs in
   example `de-CH`) and the light/dark mode (`page.colorScheme`), so a plugin
   shows its own texts in the page's language and follows dark mode where the
   site theme does not reach. The SurveyJS survey follows the site language.
-  Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
+  Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.36.0 is pinned).
 - The **Mobile app** configuration page (`sh-mobile-config`) groups its update
   texts into two cards in the page editor: "Update required screen" and
   "Update available hint" (same grouping pattern as mail templates). Needs a
