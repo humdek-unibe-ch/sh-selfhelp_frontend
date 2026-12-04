@@ -21,6 +21,7 @@ function makePage(partial: Partial<IAdminPage> & Pick<IAdminPage, 'id_pages' | '
         id_page_access_types: 1,
         id_page_types: 1,
         is_system: false,
+        is_settings: false,
         crud: 0,
         cms_app_id: null,
         ...partial,

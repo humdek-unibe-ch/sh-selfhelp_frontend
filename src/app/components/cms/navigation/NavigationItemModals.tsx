@@ -535,7 +535,7 @@ function AddMenuItemModalContent({
                                 : null}
                             {usedPageCount > 0 && ineligiblePageCount > 0 ? ' ' : null}
                             {ineligiblePageCount > 0
-                                ? `${ineligiblePageCount} system page(s) cannot appear in a public menu.`
+                                ? `${ineligiblePageCount} settings page(s) cannot appear in a public menu.`
                                 : null}
                         </Text>
                     ) : null}

@@ -42,7 +42,8 @@ export interface IAclPage {
     id: number;
     keyword: string;
     title: string | null;
-    type: number;
+    /** Kept for group-ACL API round-trip; never used to group pages. */
+    type?: number;
     isSystem: boolean;
     isConfiguration: boolean;
     permissions: {
@@ -85,9 +86,8 @@ export function AclManagement({
             id: page.id_pages,
             keyword: page.keyword,
             title: page.keyword,
-            type: page.id_page_types || 3,
             isSystem: page.is_system,
-            isConfiguration: (page.id_page_types || 0) > 3,
+            isConfiguration: page.is_settings,
             permissions: {
                 select: selectedPages.some(p => p.id === page.id_pages && p.permissions.select),
             },
@@ -101,18 +101,18 @@ export function AclManagement({
         );
     }, [pages, selectedPages, searchTerm]);
 
-    // Group pages by category
+    // Group by server kind flags only; each page lands in exactly one group.
     const groupedPages = useMemo(() => {
-        const systemPages = filteredPages.filter(page => page.isSystem || [1, 2, 9].includes(page.type));
-        const configurationPages = filteredPages.filter(page => page.isConfiguration && !page.isSystem);
-        const experimentPages = filteredPages.filter(page =>
-            !page.isSystem && !page.isConfiguration && [3, 4].includes(page.type)
+        const systemPages = filteredPages.filter(page => page.isSystem);
+        const configurationPages = filteredPages.filter(page => page.isConfiguration);
+        const contentPages = filteredPages.filter(page =>
+            !page.isSystem && !page.isConfiguration
         );
 
         return {
             system: systemPages,
             configuration: configurationPages,
-            experiment: experimentPages,
+            content: contentPages,
         };
     }, [filteredPages]);
 
@@ -140,7 +140,6 @@ export function AclManagement({
                 id: pageId,
                 keyword: pageData.keyword,
                 title: pageData.title,
-                type: pageData.type,
                 isSystem: pageData.isSystem,
                 isConfiguration: pageData.isConfiguration,
                 permissions: { select: true },
@@ -158,7 +157,7 @@ export function AclManagement({
         if (pages.length === 0) return null;
 
         return (
-            <Paper key={title} p="sm" withBorder>
+            <Paper key={title} p="sm" withBorder data-testid={`acl-page-group-${title.toLowerCase()}`}>
                 <Group justify="space-between" mb="xs">
                     <Group gap="xs">
                         <Badge color={color} variant="light">
@@ -264,7 +263,7 @@ export function AclManagement({
                     <Stack gap="md">
                         {renderPageGroup('System', groupedPages.system, 'red')}
                         {renderPageGroup('Configuration', groupedPages.configuration, 'violet')}
-                        {renderPageGroup('Experiment', groupedPages.experiment, 'green')}
+                        {renderPageGroup('Content', groupedPages.content, 'green')}
                     </Stack>
 
                     {selectedPages.length > 0 && (

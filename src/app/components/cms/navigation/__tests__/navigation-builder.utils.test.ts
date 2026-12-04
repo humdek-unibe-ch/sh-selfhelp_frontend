@@ -79,6 +79,7 @@ describe('navigation-builder.utils', () => {
             id_page_access_types: 1,
             id_page_types: 1,
             is_system: false,
+            is_settings: false,
             crud: 15,
         },
         {
@@ -91,6 +92,7 @@ describe('navigation-builder.utils', () => {
             id_page_access_types: 1,
             id_page_types: 1,
             is_system: false,
+            is_settings: false,
             crud: 15,
         },
     ];
@@ -299,7 +301,7 @@ describe('menu_eligible page filtering', () => {
     const page = (over: Partial<IAdminPage> & { id_pages: number }): IAdminPage => ({
         keyword: 'p', url: 'p', id_parent_page: null, is_headless: false,
         is_open_access: false, id_page_access_types: 1, id_page_types: 2,
-        is_system: false, crud: 15, ...over,
+        is_system: false, is_settings: false, crud: 15, ...over,
     });
     // Mirrors the picker predicate in NavigationItemModals.
     const eligible = (p: IAdminPage) => p.menu_eligible !== false;

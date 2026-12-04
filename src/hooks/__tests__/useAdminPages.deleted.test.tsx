@@ -58,9 +58,9 @@ describe('useAdminPages configuration pages', () => {
         useAdminStore.setState({ showDeletedPages: false });
     });
 
-    it('lists sh-mobile-config next to sh-mail-config when both have configuration page types', async () => {
+    it('lists sh-mobile-config next to sh-mail-config when both are settings pages', async () => {
         // Same path AdminNavbar and NavigationSearch use: every page with
-        // id_page_types > 3 becomes a configurationPageLink (no keyword allow-list).
+        // is_settings becomes a configurationPageLink (no keyword allow-list).
         hoisted.getAdminPages.mockResolvedValue([
             {
                 id_pages: 10,
@@ -72,6 +72,7 @@ describe('useAdminPages configuration pages', () => {
                 id_page_access_types: 1,
                 id_page_types: 1,
                 is_system: false,
+                is_settings: false,
                 crud: 15,
                 title: 'Home',
             },
@@ -84,7 +85,8 @@ describe('useAdminPages configuration pages', () => {
                 is_open_access: false,
                 id_page_access_types: 1,
                 id_page_types: 7,
-                is_system: true,
+                is_system: false,
+                is_settings: true,
                 crud: 15,
                 title: 'Mail',
             },
@@ -97,7 +99,8 @@ describe('useAdminPages configuration pages', () => {
                 is_open_access: false,
                 id_page_access_types: 1,
                 id_page_types: 8,
-                is_system: true,
+                is_system: false,
+                is_settings: true,
                 crud: 15,
                 title: 'Mobile app',
             },

@@ -39,18 +39,19 @@ vi.mock('../../../../../../hooks/useUserData', () => ({
     useAuthUser: () => ({ permissionChecker: { hasPermission: () => true } }),
 }));
 
-/** Mirrors ConfigurationPageEditor Actions (F276: rights, not page type). */
+/** Mirrors ConfigurationPageEditor Actions card (gated on allowDelete = rights.can_delete). */
 function ConfigPageActions() {
     const { canDelete, allowDelete } = usePageEditRights();
+    if (!allowDelete) {
+        return null;
+    }
     return (
         <Card p="md">
             <Stack gap="sm">
                 <Title order={4}>Actions</Title>
-                {allowDelete && (
-                    <Button data-testid="page-delete-button" disabled={!canDelete}>
-                        Delete Page
-                    </Button>
-                )}
+                <Button data-testid="page-delete-button" disabled={!canDelete}>
+                    Delete Page
+                </Button>
             </Stack>
         </Card>
     );
@@ -66,11 +67,12 @@ const configPage: IAdminPage = {
     id_page_access_types: 1,
     id_page_types: 4,
     is_system: false,
+    is_settings: true,
     crud: 15,
 };
 
 describe('ConfigurationPageEditor F276', () => {
-    it('hides Delete when server rights.can_delete is false', () => {
+    it('hides the Actions card and Delete when server rights.can_delete is false', () => {
         rightsState.can_delete = false;
         renderWithProviders(
             <PageRightsProvider pageId={configPage.id_pages}>
@@ -78,9 +80,10 @@ describe('ConfigurationPageEditor F276', () => {
             </PageRightsProvider>,
         );
         expect(screen.queryByTestId('page-delete-button')).not.toBeInTheDocument();
+        expect(screen.queryByText('Actions')).not.toBeInTheDocument();
     });
 
-    it('shows Delete when server rights.can_delete is true even for configuration page type', () => {
+    it('shows Delete when server rights.can_delete is true even for a settings page', () => {
         rightsState.can_delete = true;
         renderWithProviders(
             <PageRightsProvider pageId={configPage.id_pages}>
@@ -88,5 +91,6 @@ describe('ConfigurationPageEditor F276', () => {
             </PageRightsProvider>,
         );
         expect(screen.getByTestId('page-delete-button')).toBeInTheDocument();
+        expect(screen.getByText('Actions')).toBeInTheDocument();
     });
 });

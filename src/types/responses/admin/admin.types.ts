@@ -22,7 +22,10 @@ export interface IAdminPage extends IMarkableDeleted {
     is_open_access: boolean;
     id_page_access_types: number;
     id_page_types: number;
+    /** Derived from the page type's kind (`system`). */
     is_system: boolean;
+    /** Derived from the page type's kind (`settings`). Required from the page-kinds API. */
+    is_settings: boolean;
     crud: number;
     /**
      * May this page ever be added to a public menu? Page type only — headless
@@ -171,5 +174,6 @@ export interface IPageHierarchy {
     children: IPageHierarchy[];
     level: number;
     is_system: boolean;
+    is_settings?: boolean;
     is_headless: boolean;
 }

@@ -57,6 +57,7 @@ const livePage: IAdminPage = {
     id_page_access_types: 1,
     id_page_types: 2,
     is_system: false,
+    is_settings: false,
     crud: 0,
 };
 
