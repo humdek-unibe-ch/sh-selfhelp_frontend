@@ -18,6 +18,7 @@ import {
     createAccount,
     createGroup,
     createPage,
+    feedbackPageId,
     openSession,
     publishPage,
     setGroupPages,
@@ -73,7 +74,6 @@ async function expectLive(locator: Locator, what: string, since: number): Promis
 }
 
 const ADMIN_EMAIL = process.env.QA_ADMIN_EMAIL ?? 'qa.admin@selfhelp.test';
-const FEEDBACK_PAGE_ID = Number(process.env.QA_FEEDBACK_PAGE_ID ?? 94);
 const FEEDBACK_FORM_ID = Number(process.env.QA_FEEDBACK_FORM_ID ?? 237);
 
 test.describe.serial('plugin live sync', () => {
@@ -81,6 +81,7 @@ test.describe.serial('plugin live sync', () => {
     const baseURL = qaEnv().baseUrl;
 
     let admin: BackendPersona;
+    let FEEDBACK_PAGE_ID: number;
     let groupId: number;
     let readerRoleId: number;
     let therapistRoleId: number;
@@ -115,6 +116,7 @@ test.describe.serial('plugin live sync', () => {
     test.beforeAll(async () => {
         test.setTimeout(180_000);
         admin = await BackendPersona.login(ADMIN_EMAIL);
+        FEEDBACK_PAGE_ID = await feedbackPageId(admin);
         groupId = await createGroup(admin, tag);
         readerRoleId = await createRoleWithNamedPermissions(admin, `${tag}-qa-live-read`, [
             'admin.access',
