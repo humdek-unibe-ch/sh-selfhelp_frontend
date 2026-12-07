@@ -72,8 +72,7 @@ export function PluginResourcePermissionsModal({ opened, onClose, roleId, roleNa
         description: resource.description ?? undefined,
         permissions: storedPermissionsOf(permissions, resource.id),
         hasChanges: false,
-        // Older backends omit can_assign; keep the F231 field fix and allow edits then.
-        can_assign: resource.can_assign !== false,
+        can_assign: resource.can_assign,
       })));
     } catch (error) {
       notifications.show({

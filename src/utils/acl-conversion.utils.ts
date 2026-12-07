@@ -28,7 +28,6 @@ export function convertApiAclsToUiFormat(acls: IGroupPageAcl[]): IAclPage[] {
       id: acl.page_id,
       keyword: acl.page_keyword || '',
       title: acl.page_title || null,
-      type: acl.page_type || 3,
       isSystem: acl.is_system || false,
       isConfiguration: acl.is_configuration || false,
       permissions: {

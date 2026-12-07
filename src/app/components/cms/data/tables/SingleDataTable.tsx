@@ -194,13 +194,11 @@ export default function SingleDataTable({
 
   const rows = useMemo(() => data?.rows || [], [data?.rows]);
   const columns = useMemo<ColumnDef<Record<string, unknown>>[]>(() => {
-    // Prefer the table's declared columns so the header row renders even with
-    // zero rows; fall back to keys present on the rows for legacy/extra fields.
+    // Render only declared columns from the server contract.
     const declaredKeys = (columnsResp?.columns ?? [])
       .map((col) => col.fieldKey)
       .filter((key): key is string => !!key);
-    const rowKeys = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
-    const allKeys = Array.from(new Set([...declaredKeys, ...rowKeys]))
+    const allKeys = declaredKeys
       .filter((key) => !isRuntimeOptionLabelKey(key));
     if (allKeys.length === 0) return [];
     const baseCols = allKeys.map((key): ColumnDef<Record<string, unknown>> => {
@@ -305,7 +303,7 @@ export default function SingleDataTable({
         },
       },
     ];
-  }, [rows, displayName, labelByKey, optionLabelMaps, columnsResp?.columns, fileColumnKeys, canManageExclusion]);
+  }, [displayName, labelByKey, optionLabelMaps, columnsResp?.columns, fileColumnKeys, canManageExclusion]);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({

@@ -109,7 +109,3 @@ export function DataTableColumnSelectField({
     );
 }
 
-/** @deprecated Prefer {@link DataTableColumnSelectField} with `mode="multiple"`. */
-export function SelectedColumnsField(props: Omit<IDataTableColumnSelectFieldProps, 'mode'>) {
-    return <DataTableColumnSelectField {...props} mode="multiple" />;
-}

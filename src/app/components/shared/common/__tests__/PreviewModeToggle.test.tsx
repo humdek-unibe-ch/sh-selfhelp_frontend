@@ -9,51 +9,44 @@ import { renderWithProviders } from '../../../../../test-utils/renderWithProvide
 import { PreviewModeProvider } from '../../../contexts/PreviewModeContext';
 import { PreviewModeToggle } from '../PreviewModeToggle';
 
-function renderToggle(initialPreviewMode: boolean, variant?: 'card' | 'icon') {
+function renderToggle(initialPreviewMode: boolean, compact = false) {
     return renderWithProviders(
         <PreviewModeProvider initialPreviewMode={initialPreviewMode}>
-            <PreviewModeToggle variant={variant} />
+            <PreviewModeToggle compact={compact} />
         </PreviewModeProvider>,
     );
 }
 
 describe('PreviewModeToggle', () => {
-    it('reports that published content is shown when preview mode is off', () => {
+    it('starts in published mode when preview is off', () => {
         renderToggle(false);
 
-        expect(screen.getByText('Showing published content')).toBeInTheDocument();
-        expect(screen.getByRole('switch', { name: 'Preview Mode' })).not.toBeChecked();
+        expect(screen.getByRole('button', { name: 'Showing published content, click to show draft' })).toHaveAttribute('aria-pressed', 'false');
     });
 
-    it('reports that draft content is shown when preview mode is on', () => {
+    it('starts in draft mode when preview is on', () => {
         renderToggle(true);
 
-        expect(screen.getByText('Showing draft content')).toBeInTheDocument();
-        expect(screen.getByRole('switch', { name: 'Preview Mode' })).toBeChecked();
+        expect(screen.getByRole('button', { name: 'Showing draft content, click to show published' })).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('swaps the status line in place when toggled, keeping a single status node', async () => {
+    it('swaps aria label when toggled', async () => {
         renderToggle(false);
 
-        await userEvent.click(screen.getByRole('switch', { name: 'Preview Mode' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Showing published content, click to show draft' }));
 
-        expect(screen.getByText('Showing draft content')).toBeInTheDocument();
-        expect(screen.queryByText('Showing published content')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Showing draft content, click to show published' })).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('icon variant exposes aria-pressed and swaps the label with the mode', async () => {
-        renderToggle(false, 'icon');
+    it('compact mode toggles with preview label', async () => {
+        renderToggle(false, true);
 
-        const button = screen.getByRole('button', {
-            name: 'Showing published content, click to show draft',
-        });
+        const button = screen.getByRole('button', { name: 'Preview Mode' });
         expect(button).toHaveAttribute('aria-pressed', 'false');
 
         await userEvent.click(button);
 
-        const draft = screen.getByRole('button', {
-            name: 'Showing draft content, click to show published',
-        });
+        const draft = screen.getByRole('button', { name: 'Preview Mode' });
         expect(draft).toHaveAttribute('aria-pressed', 'true');
     });
 });

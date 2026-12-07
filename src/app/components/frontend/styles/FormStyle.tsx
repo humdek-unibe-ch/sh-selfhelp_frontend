@@ -645,9 +645,6 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                 });
             }
 
-            // Handle success alert - prefer backend message over style message
-            const _successMessage = response?.data?.message || alertSuccess;
-
             // CMS-in-CMS modal flow: after a successful save, refresh the page
             // content (so the underlying list shows the new/updated row) and
             // either redirect or close the surrounding modal. No-op for normal
@@ -718,7 +715,6 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
         onBehalfParticipant,
         pickerVisible,
         requestOnBehalfChooseAgain,
-        alertSuccess,
         alertError,
         confirmSubmit,
         submitFormMutation,

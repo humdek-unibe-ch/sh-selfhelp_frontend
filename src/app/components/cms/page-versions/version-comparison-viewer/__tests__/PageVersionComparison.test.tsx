@@ -19,7 +19,7 @@ function section(id: number, styleName: string, name: string, translations: Reco
     return {
         id, style_name: styleName, section_name: name, css: null, condition: null, data_config: null, children,
         translations: Object.fromEntries(Object.entries(translations).map(([language, fields]) => [
-            language, Object.fromEntries(Object.entries(fields).map(([field, content]) => [field, { meta: null, content }])),
+            language, Object.fromEntries(Object.entries(fields).map(([field, content]) => [field, { content }])),
         ])),
     };
 }

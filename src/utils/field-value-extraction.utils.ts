@@ -15,7 +15,6 @@ interface IFieldTranslation {
     language_id: number;
     language_code?: string;
     content: string;
-    meta?: unknown;
 }
 
 interface IFieldWithTranslations {

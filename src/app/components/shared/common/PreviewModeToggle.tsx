@@ -4,21 +4,14 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import { Switch, Text, Group, Box, ActionIcon, Tooltip } from '@mantine/core';
+import { ActionIcon, Tooltip } from '@mantine/core';
 import { IconEye, IconEyeOff } from '@tabler/icons-react';
 import { usePreviewMode } from '../../contexts/PreviewModeContext';
 import { useIsClient } from '../../../../hooks/useIsClient';
-import classes from './PreviewModeToggle.module.css';
 
 interface IPreviewModeToggleProps {
-    /** Custom label for the toggle (card variant only). */
+    /** Accessible label for preview mode controls. */
     label?: string;
-    /**
-     * `card` — the previous control strip with status text (kept for callers
-     * that still want it). `icon` — compact ActionIcon for the admin navbar
-     * header row.
-     */
-    variant?: 'card' | 'icon';
     /** Rail button for the collapsed admin sidebar. */
     compact?: boolean;
 }
@@ -43,33 +36,10 @@ function previewTooltip(isPreviewMode: boolean): string {
  */
 export function PreviewModeToggle({
     label = 'Preview Mode',
-    variant = 'card',
     compact = false,
 }: Readonly<IPreviewModeToggleProps>) {
     const { isPreviewMode, togglePreviewMode } = usePreviewMode();
     const mounted = useIsClient();
-
-    if (variant === 'icon') {
-        const active = mounted && isPreviewMode;
-        return (
-            <Tooltip label={previewTooltip(active)} withArrow position="bottom">
-                <ActionIcon
-                    variant="subtle"
-                    size="md"
-                    color={active ? 'orange' : 'gray'}
-                    aria-label={previewAriaLabel(active)}
-                    aria-pressed={active}
-                    onClick={togglePreviewMode}
-                    data-active={active || undefined}
-                >
-                    {active ? <IconEye size={18} stroke={1.6} /> : <IconEyeOff size={18} stroke={1.6} />}
-                </ActionIcon>
-            </Tooltip>
-        );
-    }
-
-    // The status line replaces the label rather than appearing below it, so
-    // enabling preview mode never reflows the surrounding layout.
     const statusText = mounted && isPreviewMode ? 'Showing draft content' : 'Showing published content';
 
     if (compact) {
@@ -90,34 +60,20 @@ export function PreviewModeToggle({
         );
     }
 
+    const active = mounted && isPreviewMode;
     return (
-        <Group gap="sm" wrap="nowrap" className={classes.root} data-active={mounted && isPreviewMode}>
-            <Box className={classes.icon} aria-hidden>
-                {mounted && isPreviewMode ? <IconEye size={18} stroke={1.6} /> : <IconEyeOff size={18} stroke={1.6} />}
-            </Box>
-
-            <Box className={classes.text}>
-                <Text size="sm" fw={600} className={classes.label}>
-                    {label}
-                </Text>
-                <Text size="xs" className={classes.status}>
-                    {statusText}
-                </Text>
-            </Box>
-
-            {mounted ? (
-                <Switch
-                    checked={isPreviewMode}
-                    onChange={togglePreviewMode}
-                    size="sm"
-                    color="orange"
-                    aria-label={label}
-                />
-            ) : (
-                // Reserve the Switch's footprint so the layout doesn't jump on
-                // the first client render. Mantine's `sm` Switch ≈ 38 × 20 px.
-                <Box style={{ width: 38, height: 20 }} aria-hidden />
-            )}
-        </Group>
+        <Tooltip label={previewTooltip(active)} withArrow position="bottom">
+            <ActionIcon
+                variant="subtle"
+                size="md"
+                color={active ? 'orange' : 'gray'}
+                aria-label={previewAriaLabel(active)}
+                aria-pressed={active}
+                onClick={togglePreviewMode}
+                data-active={active || undefined}
+            >
+                {active ? <IconEye size={18} stroke={1.6} /> : <IconEyeOff size={18} stroke={1.6} />}
+            </ActionIcon>
+        </Tooltip>
     );
 }

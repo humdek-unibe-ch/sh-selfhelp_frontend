@@ -126,7 +126,7 @@ export interface IApiSection {
     data_config: string | number | null;
     can_have_children: number | null;
     position: number;
-    level: number | { content: string; meta: string | null };
+    level: number | { content: string };
     path: string;
     children: IApiSection[];
     section_data: unknown[];
@@ -160,13 +160,13 @@ export interface IPageRights {
 
 export interface IPageFieldsData {
     /** Version of the page's draft (live sync C8); the editor sends it with every draft write. */
-    draft_version?: number;
+    draft_version: number;
     page: IPageDetails;
     fields: IPageField[];
     /** DB-driven public routes for this page (issue #30); edited in the Routes panel. */
-    routes?: IPageRouteItem[];
-    /** Per caller; missing (older backend) counts as no right. */
-    rights?: IPageRights;
+    routes: IPageRouteItem[];
+    /** Per caller. */
+    rights: IPageRights;
 }
 
 export interface IPageFieldsResponse {

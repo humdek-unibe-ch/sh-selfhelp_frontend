@@ -35,7 +35,14 @@ vi.mock('../../../../../hooks/useData', () => ({
         isFetching: false,
         refetch: vi.fn(),
     }),
-    useTableColumns: () => ({ data: { columns: [{ fieldKey: 'name', displayName: 'Name', isFile: false }] } }),
+    useTableColumns: () => ({
+        data: {
+            columns: [
+                { fieldKey: 'name', displayName: 'Name', isFile: false },
+                { fieldKey: 'content_ref', displayName: 'Content version', isFile: false },
+            ],
+        },
+    }),
     useDeleteRecord: () => ({ mutate: vi.fn(), isPending: false }),
     useDeleteTable: () => ({ mutate: vi.fn(), isPending: false }),
     useExportTable: () => ({ mutate: vi.fn(), isPending: false }),

@@ -87,9 +87,7 @@ export function buildPluginOperationSteps(op: IAdminPluginOperation): IPluginOpe
         .map((entry, index) => ({
             index,
             stage: logField(entry, 'stage'),
-            // The backend stamps each entry with `ts` on append; tolerate a
-            // legacy `at` just in case.
-            at: logField(entry, 'ts') ?? logField(entry, 'at') ?? null,
+            at: logField(entry, 'ts') ?? null,
             logStatus: logField(entry, 'status'),
         }))
         .filter((l): l is { index: number; stage: string; at: string | null; logStatus: string | undefined } =>

@@ -44,10 +44,6 @@ export function getUserStatusColor(status: string): string {
       return 'yellow';
     case 'imported':
       return 'grape';
-    case 'interested':
-      return 'blue';
-    case 'auto_created':
-      return 'purple';
     default:
       // For any other status, use the hash-based color
       return getStatusColor(status);

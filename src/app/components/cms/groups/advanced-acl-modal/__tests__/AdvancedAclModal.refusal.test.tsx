@@ -17,8 +17,8 @@ import type { IGroupDetails } from '../../../../../../types/responses/admin/grou
 const { notify } = vi.hoisted(() => ({ notify: vi.fn() }));
 
 const pages = [
-    { id_pages: 10, keyword: 'home', id_page_types: 3, is_system: false },
-    { id_pages: 20, keyword: 'contact', id_page_types: 3, is_system: false },
+    { id_pages: 10, keyword: 'home', id_page_types: 3, is_system: false, is_settings: false },
+    { id_pages: 20, keyword: 'contact', id_page_types: 3, is_system: false, is_settings: false },
 ];
 
 vi.mock('@mantine/notifications', () => ({ notifications: { show: notify } }));
@@ -49,7 +49,6 @@ const group: IGroupDetails = {
             page_id: 10,
             page_keyword: 'home',
             page_title: null,
-            page_type: 3,
             is_system: false,
             is_configuration: false,
             acl_select: true,

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-11-11.
+Last verified: 2026-12-04.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 This document explains **why** the SelfHelp frontend is structured the
@@ -360,16 +360,15 @@ authenticated Server-Sent-Events stream at `GET /api/auth/events`
 BFF route opens **one** upstream Mercure connection and multiplexes the per-user
 and audience topics onto that single stream:
 
-- `acl-changed` → invalidate `['frontend-pages']` + `['page-by-keyword']` + `['navigation']`.
+- `changed` with tag `acl` → invalidate `['user-data']` (then `useAclVersionWatcher` cascades to
+  `['frontend-pages']` + `['page-by-keyword']` + `['navigation']`).
 - `impersonation` → impersonation start/stop for this user.
 - `changed` → a change notice (`{ v: 1, tags }`) on the audience topics; visitors
   are served too (public topic). `src/utils/sync-tags.utils.ts` maps the tags to
   query invalidations; see [live-sync.md](live-sync.md).
 - `system-update` → invalidate `['systemUpdateStatus']` + `['systemVersion']` +
   `['systemHealth']` so the System Maintenance step tracker repaints the instant
-  the manager advances an update (CMS request or manager write-back). The topic
-  is **optional** in the bootstrap so an older backend still streams ACL +
-  impersonation.
+  the manager advances an update (CMS request or manager write-back).
 
 Plugin-admin operations use the same philosophy (`plugin-operation-polling`
 gated by `plugin-sse-status`): the install/uninstall/update views refresh from

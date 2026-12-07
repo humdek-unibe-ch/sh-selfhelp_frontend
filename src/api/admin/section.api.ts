@@ -227,7 +227,6 @@ export const AdminSectionApi = {
 // Types for export/import operations
 export interface ISectionExportFieldEntry {
     content: string;
-    meta?: string;
 }
 
 export interface ISectionExportData {

@@ -64,6 +64,7 @@ SPDX-License-Identifier: MPL-2.0
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -117,7 +118,11 @@ const QA_DEFAULTS = {
  * …) plug in here without touching the orchestration below.
  */
 const PROFILES = {
-    golden: { dir: 'e2e/golden', resetDb: true },
+    // One worker on Windows: its single-threaded `php -S` backend answers one request at a time, so the
+    // default of about nine parallel workers makes sign-ins, saves and live notices time out (F325), and a
+    // failing test of a serial group hides the rest. Elsewhere (`PHP_CLI_SERVER_WORKERS`, CI's one worker)
+    // Playwright's own default applies. `-- --workers=N` still wins.
+    golden: { dir: 'e2e/golden', resetDb: true, workers: IS_WIN ? 1 : undefined },
     a11y: { dir: 'e2e/a11y', resetDb: true },
     visual: { dir: 'e2e/visual', resetDb: true },
     admin: { dir: 'e2e/admin', resetDb: true },
@@ -310,6 +315,24 @@ async function cleanup(stopDocker, backendDir) {
 }
 
 /** Poll a URL until it responds below `okBelow`, or time out. */
+/**
+ * Refuse to start when another process already listens on the port. `waitForHttp` only checks that
+ * something answers, so a developer's `next dev` on 3000 (or a backend on 8000) would silently take the
+ * place of the stack under test: the walk then ran against the dev backend and failed with events 400s.
+ */
+async function assertPortFree(host, port, label) {
+    await new Promise((resolve, reject) => {
+        const probe = net.createServer();
+        probe.once('error', (err) => {
+            reject(new Error(
+                `${label} port ${host}:${port} is already in use (${err.code}). Stop the process listening there `
+                + `or choose another port (SELFHELP_E2E_${label.toUpperCase()}_PORT).`,
+            ));
+        });
+        probe.listen(Number(port), host, () => probe.close(resolve));
+    });
+}
+
 async function waitForHttp(url, { label, timeoutMs = 120_000, intervalMs = 1500, okBelow = 400 }) {
     const deadline = Date.now() + timeoutMs;
     let lastErr = 'no response';
@@ -504,6 +527,8 @@ async function main() {
         if (externalStack) {
             log(`SELFHELP_E2E_EXTERNAL_STACK=1 — using the already-running stack at ${baseUrl}.`);
         } else {
+            await assertPortFree(backendHost, backendPort, 'backend');
+            await assertPortFree(frontendHost, frontendPort, 'frontend');
             backendDir = resolveBackendDir();
             log(`Backend: ${backendDir}`);
             const backendEnv = {

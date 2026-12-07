@@ -14,6 +14,20 @@ No engineering diary, no implementation detail — that belongs in
 
 ## Unreleased
 
+### Changed
+- Pins `@selfhelp/shared` **1.37.0** and removes leftover compatibility fallbacks
+  from pre-0.2 contracts (legacy section-create response aliases, old auth-events
+  bootstrap shape, deprecated field aliases and soft guards).
+- Removes the retired field `meta` from every field and translation type and
+  test fixture (a field value is `{ content }`), the scaffold keys
+  `form_field_name` / `form_field_label`, the group ACL `page_type`, the lookup
+  constants `STYLE_TYPE`, `PLUGINS` and `PAGE_ACTIONS` with their codes, and
+  the rendering of child sections inside a radio style (options come from
+  `radio_options`).
+- `npm run test:golden` runs one Playwright worker on Windows, like
+  `npm run test:access`: the single-threaded local backend timed out with
+  parallel workers.
+
 ### Added
 - Comparing two page versions (or the draft with a version) now explains the
   change in plain words: a few sentences first ("Version 5 added Button “Save”
@@ -29,7 +43,7 @@ No engineering diary, no implementation detail — that belongs in
   example `de-CH`) and the light/dark mode (`page.colorScheme`), so a plugin
   shows its own texts in the page's language and follows dark mode where the
   site theme does not reach. The SurveyJS survey follows the site language.
-  Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
+  Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.36.0 is pinned).
 - The **Mobile app** configuration page (`sh-mobile-config`) groups its update
   texts into two cards in the page editor: "Update required screen" and
   "Update available hint" (same grouping pattern as mail templates). Needs a
@@ -39,6 +53,12 @@ No engineering diary, no implementation detail — that belongs in
 - Collapsing and expanding a card that holds a code editor (for example
   Properties on `sh-cms-preferences`) no longer crashes the page. Collapsed
   sections everywhere keep their content mounted and only hide it.
+
+### Fixed
+- The page editor no longer says "Your editing session ended" when its lock is
+  gone without an idle end (for example the release of the page before a reload
+  reaching the server after the reloaded page took the lock). It asks for the lock
+  again; only the server's `lock_idle_ended` answer ends the session.
 
 ## v0.2.1 — 2026-12-02
 

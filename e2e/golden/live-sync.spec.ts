@@ -50,6 +50,7 @@ import {
     createGroup,
     createPage,
     createRoleWithPermissions,
+    feedbackPageId,
     openSession,
     publishPage,
     setGroupPages,
@@ -102,7 +103,6 @@ async function expectLive(locator: Locator, what: string, since: number): Promis
 const ADMIN_EMAIL = process.env.QA_ADMIN_EMAIL ?? 'qa.admin@selfhelp.test';
 
 /** The QA feedback form (fixture `QaFrontendGoldenFixture`): the data store table the delayed-result page reads. */
-const FEEDBACK_PAGE_ID = Number(process.env.QA_FEEDBACK_PAGE_ID ?? 94);
 const FEEDBACK_FORM_ID = Number(process.env.QA_FEEDBACK_FORM_ID ?? 237);
 const FEEDBACK_INPUT_ID = Number(process.env.QA_FEEDBACK_INPUT_ID ?? 238);
 
@@ -116,6 +116,7 @@ test.describe.serial('live sync', () => {
     const baseURL = qaEnv().baseUrl;
 
     let admin: BackendPersona;
+    let FEEDBACK_PAGE_ID: number;
     let groupId: number;
     let roleId: number;
     let deleteRoleId: number;
@@ -152,6 +153,7 @@ test.describe.serial('live sync', () => {
     test.beforeAll(async () => {
         test.setTimeout(120_000);
         admin = await BackendPersona.login(ADMIN_EMAIL);
+        FEEDBACK_PAGE_ID = await feedbackPageId(admin);
         groupId = await createGroup(admin, tag);
         roleId = await createEditorRole(admin, `${tag}-editors`);
         deleteRoleId = await createRoleWithPermissions(admin, `${tag}-pagedelete`, [

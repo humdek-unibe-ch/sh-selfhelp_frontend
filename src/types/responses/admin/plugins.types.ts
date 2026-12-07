@@ -226,9 +226,8 @@ export interface IAdminPluginAvailableVersion {
  * the full `versions` list plus the resolver's selection/compatibility summary
  * (`selectedVersion` = newest COMPATIBLE; `latestVersion` = newest overall;
  * `compatibilityError` set only when nothing is compatible). The picker installs
- * the chosen version's `registryEntry`. Legacy single-version sources collapse
- * to a one-row `versions` list so the UI renders both uniformly. Mirrors
- * `PluginAdminService::buildUnifiedAvailableEntry()` / `buildLegacyAvailableEntry()`.
+ * the chosen version's `registryEntry`. Mirrors
+ * `PluginAdminService::buildUnifiedAvailableEntry()`.
  */
 export interface IAdminPluginAvailable {
     sourceName: string;
@@ -250,7 +249,7 @@ export interface IAdminPluginAvailable {
     hasCompatibleVersion?: boolean;
     newerExistsButIncompatible?: boolean;
     compatibilityError?: IPluginCompatibilityError | null;
-    versions?: IAdminPluginAvailableVersion[];
+    versions: IAdminPluginAvailableVersion[];
 }
 
 export interface IAdminPluginAvailableResponse {

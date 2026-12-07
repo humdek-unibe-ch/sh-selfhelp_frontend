@@ -133,6 +133,18 @@ export interface IPageOptions {
 }
 
 /** Create a `qa-` page with one text section (and publish it when asked). */
+/**
+ * The id of the seeded `qa-feedback` page (`QaFrontendGoldenFixture`). Looked up by keyword: its id moves
+ * whenever a migration seeds another page before the QA fixtures (94 became 95 with `sh-mobile-config`).
+ */
+export async function feedbackPageId(admin: BackendPersona): Promise<number> {
+    if (process.env.QA_FEEDBACK_PAGE_ID) return Number(process.env.QA_FEEDBACK_PAGE_ID);
+    const pages = await admin.ok<Array<{ id_pages: number; keyword: string }>>('GET', '/admin/pages');
+    const page = pages.find((p) => p.keyword === 'qa-feedback');
+    if (!page) throw new Error('the seeded qa-feedback page is missing (QaFrontendGoldenFixture)');
+    return page.id_pages;
+}
+
 export async function createPage(admin: BackendPersona, options: IPageOptions): Promise<IMadePage> {
     const body: Record<string, unknown> = {
         keyword: options.keyword,

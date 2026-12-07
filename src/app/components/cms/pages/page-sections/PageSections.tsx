@@ -798,14 +798,16 @@ function PageSections({ pageId, pageName, pageUrl = null, initialSelectedSection
                  </Button>
                )}
 
-               <Button
-                 size="sm"
-                 variant="default"
-                 component={Link}
-                 href={`/admin/pages/${pageName}`}
-               >
-                 Edit Page
-               </Button>
+               {canUpdate && (
+                 <Button
+                   size="sm"
+                   variant="default"
+                   component={Link}
+                   href={`/admin/pages/${pageName}`}
+                 >
+                   Edit Page
+                 </Button>
+               )}
 
                {/* Floating companion preview toggle — opens a draggable panel that
                    follows the selected section without interrupting or reflowing

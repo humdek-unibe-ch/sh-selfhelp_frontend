@@ -21,8 +21,8 @@ describe('PluginResourcePermissionsModal', () => {
     beforeEach(() => {
         vi.restoreAllMocks();
         vi.spyOn(AdminDataAccessApi, 'getPluginResources').mockResolvedValue([
-            { id: 1, name: 'qa_sleep_study', description: 'SV_QA1' },
-            { id: 2, name: 'qa_mood_check', description: null },
+            { id: 1, name: 'qa_sleep_study', description: 'SV_QA1', can_assign: true },
+            { id: 2, name: 'qa_mood_check', description: null, can_assign: true },
         ]);
         vi.spyOn(AdminDataAccessApi, 'getRoleEffectivePermissions').mockResolvedValue({
             role_id: 7,

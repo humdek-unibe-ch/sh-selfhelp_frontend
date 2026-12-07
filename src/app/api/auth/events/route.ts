@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 /**
  * BFF Mercure subscription proxy.
  *
- * Bridges the browser to a Mercure hub for real-time `acl-changed` push:
+ * Bridges the browser to a Mercure hub for real-time push:
  *
  *   browser EventSource → /api/auth/events → Mercure hub
  *                          (this BFF route)   (held by the hub, not PHP)
@@ -27,9 +27,10 @@ SPDX-License-Identifier: MPL-2.0
  *      (the impersonation target).
  *    - Otherwise fall back to `sh_auth` (the original/admin session).
  * 2. Call Symfony's `GET /cms-api/v1/auth/events` to get the Mercure
- *    discovery payload `{ hubUrl, topic, token, expiresIn }`.
- * 3. Open an upstream subscription to `${hubUrl}?topic=${topic}` with
- *    `Authorization: Bearer ${token}`.
+ *    discovery payload `{ hubUrl, impersonationTopic, systemUpdateTopic,
+ *    syncTopics, token, expiresIn }` (the two personal topics are `null` for a guest).
+ * 3. Open an upstream subscription to `${hubUrl}?topic=…` (one `topic` per
+ *    non-empty topic) with `Authorization: Bearer ${token}`.
  * 4. Pipe the upstream `text/event-stream` body straight back to the
  *    browser without buffering, with the SSE-friendly headers Next/Node
  *    won't otherwise add.
@@ -44,11 +45,6 @@ SPDX-License-Identifier: MPL-2.0
  *   GET /api/auth/events          (same-origin SSE)
  *
  *   Events emitted:
- *     - `acl-changed`           data: { aclVersion: string }
- *                                fired whenever the authenticated user's
- *                                ACL membership changes (group/role
- *                                mutation, async job grant, profile edit,
- *                                etc.).
  *     - `impersonation-status`  data: {
  *                                  active: boolean,
  *                                  targetEmail?: string,
@@ -116,16 +112,13 @@ export const runtime = 'nodejs';
 
 interface MercureBootstrap {
     hubUrl: string;
-    /** Per-user ACL topic. `''` for a guest (the backend sends `null`). */
-    topic: string;
-    /** Per-user impersonation topic. `''` for a guest. */
+    /** Per-user impersonation topic. `''` for a guest (the backend sends `null`). */
     impersonationTopic: string;
-    /** Per-user system-update topic. Optional so an older backend that does
-     *  not yet emit it still streams ACL + impersonation. `''` when absent. */
+    /** Per-user system-update topic. `''` for a guest (the backend sends `null`). */
     systemUpdateTopic: string;
     /**
      * Change-notice topics (C2, C4): `[user, each group, each role, public]` for a signed-in
-     * user, `[public]` for a guest. `[]` when the backend predates live sync.
+     * user, `[public]` for a guest.
      */
     syncTopics: string[];
     token: string;
@@ -133,45 +126,35 @@ interface MercureBootstrap {
 }
 
 /**
- * Pull the Mercure discovery payload out of Symfony's response envelope.
- *
- * Symfony's `ApiResponseFormatter` wraps successful payloads as
- * `{ status, message, data, ... }`, but this controller (`AuthEventsController`)
- * returns a plain `JsonResponse` to keep the body small. We therefore
- * tolerate both shapes and only require the four discovery fields.
+ * Pull the Mercure discovery payload out of Symfony's standard response
+ * envelope (`{ status, message, data, ... }`).
  */
 function extractBootstrap(payload: unknown): MercureBootstrap | null {
     if (typeof payload !== 'object' || payload === null) return null;
-
-    // Either the raw object or `{ data: { … } }` from the standard envelope.
-    const candidate =
-        'hubUrl' in (payload as Record<string, unknown>)
-            ? (payload as Record<string, unknown>)
-            : ((payload as Record<string, unknown>).data as
-                  | Record<string, unknown>
-                  | undefined);
+    const candidate = (payload as Record<string, unknown>).data as
+        | Record<string, unknown>
+        | undefined;
 
     if (!candidate || typeof candidate !== 'object') return null;
-    const { hubUrl, topic, impersonationTopic, systemUpdateTopic, syncTopics, token, expiresIn } =
+    const { hubUrl, impersonationTopic, systemUpdateTopic, syncTopics, token, expiresIn } =
         candidate as Record<string, unknown>;
-    if (typeof hubUrl !== 'string' || typeof token !== 'string') {
+    if (typeof hubUrl !== 'string' || typeof token !== 'string' || !Array.isArray(syncTopics)) {
+        return null;
+    }
+    const cleanTopics = syncTopics.filter((entry): entry is string => typeof entry === 'string' && entry !== '');
+    if (cleanTopics.length === 0) {
         return null;
     }
     const mercure: MercureBootstrap = {
         hubUrl,
-        // A guest has no personal topics: the backend sends `null` for each (C4).
-        topic: typeof topic === 'string' ? topic : '',
+        // A guest has no personal topics: the backend sends `null` for both (C4).
         impersonationTopic: typeof impersonationTopic === 'string' ? impersonationTopic : '',
-        // Tolerate an older backend that does not advertise it yet.
         systemUpdateTopic: typeof systemUpdateTopic === 'string' ? systemUpdateTopic : '',
-        syncTopics: Array.isArray(syncTopics)
-            ? syncTopics.filter((entry): entry is string => typeof entry === 'string' && entry !== '')
-            : [],
+        syncTopics: cleanTopics,
         token,
         expiresIn: typeof expiresIn === 'number' ? expiresIn : 3600,
     };
-    // Nothing to subscribe to: the payload is not a usable bootstrap.
-    return subscriptionTopics(mercure).length > 0 ? mercure : null;
+    return mercure;
 }
 
 /** Every topic the one upstream connection subscribes to: personal first, then the sync topics, once each. */
@@ -179,7 +162,6 @@ function subscriptionTopics(bootstrap: MercureBootstrap): string[] {
     return [
         ...new Set(
             [
-                bootstrap.topic,
                 bootstrap.impersonationTopic,
                 bootstrap.systemUpdateTopic,
                 ...bootstrap.syncTopics,
@@ -242,7 +224,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // Step 2: subscribe to the Mercure hub. The hub holds the long-lived
     // SSE socket; we just pipe its body to the browser. Mercure accepts
     // multiple `topic=` query params per connection, so one upstream
-    // socket multiplexes the ACL, impersonation, system-update and change-notice
+    // socket multiplexes the impersonation, system-update and change-notice
     // (`changed`) events. The token covers exactly these topics.
     const subscribeUrl =
         `${bootstrap.hubUrl}?` +

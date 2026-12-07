@@ -15,6 +15,8 @@ const branding = (overrides: Partial<INavigationBranding>): INavigationBranding 
     logo_url: '',
     logo_alt: 'Test',
     link_url: '/',
+    logo_size: 'md',
+    logo_variant: 'logo-and-name',
     ...overrides,
 });
 

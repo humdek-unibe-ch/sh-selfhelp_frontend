@@ -55,12 +55,9 @@ interface MercureBootstrap {
 function extractBootstrap(payload: unknown): MercureBootstrap | null {
     if (typeof payload !== 'object' || payload === null) return null;
 
-    const candidate =
-        'hubUrl' in (payload as Record<string, unknown>)
-            ? (payload as Record<string, unknown>)
-            : ((payload as Record<string, unknown>).data as
-                  | Record<string, unknown>
-                  | undefined);
+    const candidate = (payload as Record<string, unknown>).data as
+        | Record<string, unknown>
+        | undefined;
 
     if (!candidate || typeof candidate !== 'object') return null;
     const { hubUrl, pluginTopics, token, expiresIn } = candidate as Record<string, unknown>;

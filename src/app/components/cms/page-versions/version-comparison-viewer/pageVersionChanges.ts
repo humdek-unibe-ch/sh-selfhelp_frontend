@@ -180,7 +180,7 @@ function rawText(value: unknown): string {
     return JSON.stringify(value);
 }
 
-/** `{ meta, content }` field values carry their value in `content`. */
+/** `{ content }` field values carry their value in `content`. */
 function contentOf(value: unknown): unknown {
     return isPlainObject(value) && 'content' in value ? value.content : value;
 }

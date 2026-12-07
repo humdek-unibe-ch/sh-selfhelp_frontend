@@ -79,7 +79,7 @@ describe('VersionComparisonViewer', () => {
 
     it('asks for the page structures, older version first, and shows the readable comparison', async () => {
         compareVersions.mockClear();
-        const text = (content: string) => ({ id: 2, style_name: 'text', section_name: 'intro', children: [], translations: { 2: { text: { meta: null, content } } } });
+        const text = (content: string) => ({ id: 2, style_name: 'text', section_name: 'intro', children: [], translations: { 2: { text: { content } } } });
         compareVersions.mockResolvedValue({
             format: 'side_by_side',
             diff: '<table></table>',
