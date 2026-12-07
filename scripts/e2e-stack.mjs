@@ -118,7 +118,11 @@ const QA_DEFAULTS = {
  * …) plug in here without touching the orchestration below.
  */
 const PROFILES = {
-    golden: { dir: 'e2e/golden', resetDb: true },
+    // One worker on Windows: its single-threaded `php -S` backend answers one request at a time, so the
+    // default of about nine parallel workers makes sign-ins, saves and live notices time out (F325), and a
+    // failing test of a serial group hides the rest. Elsewhere (`PHP_CLI_SERVER_WORKERS`, CI's one worker)
+    // Playwright's own default applies. `-- --workers=N` still wins.
+    golden: { dir: 'e2e/golden', resetDb: true, workers: IS_WIN ? 1 : undefined },
     a11y: { dir: 'e2e/a11y', resetDb: true },
     visual: { dir: 'e2e/visual', resetDb: true },
     admin: { dir: 'e2e/admin', resetDb: true },

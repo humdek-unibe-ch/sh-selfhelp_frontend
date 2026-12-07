@@ -3,7 +3,7 @@
 Audience: Frontend developers and testers.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-12-02 (fixture plugin install path and test-database URL).
+Last verified: 2026-12-05 (golden profile runs one worker on Windows).
 Source of truth: `scripts/e2e-stack.mjs` (`PROFILES`), `package.json`, `e2e/`.
 
 Every Playwright suite runs through one harness, `scripts/e2e-stack.mjs`. It starts the test services, resets the test database, starts the backend and the built frontend, runs the suite and stops everything again. A profile is a spec folder plus one line in `PROFILES` plus one npm script.
@@ -18,6 +18,8 @@ Every Playwright suite runs through one harness, `scripts/e2e-stack.mjs`. It sta
 | access | `npm run test:access` | `e2e/access` | Least privilege: restricted people see and open only what their rights allow |
 
 Overrides (ports, external stack, skipping steps) are listed at the top of `scripts/e2e-stack.mjs`. The backend is found at `SELFHELP_BACKEND_DIR`, else the sibling `../sh-selfhelp_backend`. If port 3000 is taken (for example by `next dev`), set `SELFHELP_E2E_FRONTEND_PORT`.
+
+Workers: the `access` profile always runs one Playwright worker, and the `golden` profile does on Windows. The backend of the stack there is the single-threaded `php -S`, which answers one request at a time; the default of about nine workers makes sign-ins, saves and live notices time out, and a failing test of a serial group hides the tests after it (the run then reports many "did not run", F325). Elsewhere the backend serves four requests at once and CI sets one worker, so Playwright's own default applies. `-- --workers=N` after the profile overrides the choice.
 
 ## The access profile (least-privilege walk)
 
