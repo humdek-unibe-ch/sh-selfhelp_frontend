@@ -1,0 +1,55 @@
+/*
+SPDX-FileCopyrightText: 2026 Humdek, University of Bern
+SPDX-License-Identifier: MPL-2.0
+*/
+
+/* Admin dropdowns and date pickers open docked to their input, like the admin
+   search: no gap, the same width, one connected surface. Only the admin shell
+   uses these (admin-theme.ts); participant pages keep Mantine's default. */
+
+.input[data-expanded],
+.input[aria-expanded='true'] {
+  border-color: var(--mantine-primary-color-filled);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.dropdown {
+  margin-top: -1px;
+  border: 1px solid var(--mantine-primary-color-filled);
+  border-top-color: var(--mantine-color-default-border);
+  border-radius: 0 0 var(--mantine-radius-md) var(--mantine-radius-md);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+/* Opened upwards when there is no room below: dock to the top edge instead. */
+.dropdown[data-position^='top'] {
+  margin-top: 0;
+  margin-bottom: -1px;
+  border-top-color: var(--mantine-primary-color-filled);
+  border-bottom-color: var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md) var(--mantine-radius-md) 0 0;
+}
+
+/* A date field does not say when its calendar is open; the calendar opens on
+   focus, so the focused field docks instead. */
+.datesInput:focus {
+  border-color: var(--mantine-primary-color-filled);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* The calendar fills exactly the width of its field: the month table and its
+   day buttons stretch, the row height stays the small day size. */
+.datesDropdown {
+  min-width: 15rem;
+  --day-size-sm: calc(2rem * var(--mantine-scale));
+}
+
+.datesDropdown table {
+  width: 100%;
+}
+
+.datesDropdown td > button {
+  width: 100%;
+}

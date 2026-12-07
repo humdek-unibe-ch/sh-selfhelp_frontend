@@ -35,6 +35,8 @@ No engineering diary, no implementation detail — that belongs in
 - Admin: one back control on every screen opened from a list ("All users", "All
   apps", "All plugins"), left of the page title, as on the CMS app and survey
   screens.
+- Admin: dropdowns and date pickers open docked to their field, at its width,
+  like the admin search (participant pages unchanged).
 
 ### Fixed
 - Actions: Save now asks for the subject and body of a reminder and for the
