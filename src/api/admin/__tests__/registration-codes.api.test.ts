@@ -31,8 +31,6 @@ const listResponse: IRegistrationCodesListResponse = {
         {
             id: '1',
             code: 'QAQA1234ABCD',
-            id_groups: 1,
-            group_name: 'QA Group',
             group_ids: [1],
             group_names: ['QA Group'],
             created_at: '2026-06-01 10:00:00',
@@ -75,8 +73,6 @@ describe('AdminRegistrationCodesApi', () => {
                 {
                     id: '2',
                     code: 'QABB5678EFGH',
-                    id_groups: 1,
-                    group_name: 'QA Group',
                     group_ids: [1, 2],
                     group_names: ['QA Group', 'QA Therapists'],
                     created_at: '2026-06-03 09:00:00',
