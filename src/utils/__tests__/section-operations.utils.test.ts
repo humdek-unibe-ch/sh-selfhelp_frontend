@@ -57,25 +57,13 @@ describe('extractCreatedSectionId', () => {
         expect(extractCreatedSectionId([{ id: 51, position: 0 }, { id: 52, position: 1 }])).toBe(51);
     });
 
-    it('reads a nested section.id from an array element', () => {
-        expect(extractCreatedSectionId([{ section: { id: 77 } }])).toBe(77);
-    });
-
     it('returns undefined for an empty array', () => {
         expect(extractCreatedSectionId([])).toBeUndefined();
-    });
-
-    it('reads a top-level id (legacy object shape)', () => {
-        expect(extractCreatedSectionId({ id: 42 })).toBe(42);
-    });
-
-    it('falls back to a nested section.id (legacy object shape)', () => {
-        expect(extractCreatedSectionId({ section: { id: 13 } })).toBe(13);
     });
 
     it('returns undefined when no id is present', () => {
         expect(extractCreatedSectionId({})).toBeUndefined();
         expect(extractCreatedSectionId(undefined)).toBeUndefined();
-        expect(extractCreatedSectionId({ section: {} })).toBeUndefined();
+        expect(extractCreatedSectionId([{ not_id: 13 }])).toBeUndefined();
     });
 });

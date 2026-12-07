@@ -407,7 +407,7 @@ This repo hosts the runtime + admin UI for the SelfHelp plugin ecosystem. Plugin
 
 The frontend dispatcher must remain extensible without being patched per plugin:
 
-- The `STYLE_REGISTRY` in `@selfhelp/shared/registry` is the runtime-extensible style catalog. Adding a plugin style means the plugin calls `extendStyleRegistry(...)` from `@selfhelp/shared/plugin-sdk` at registration time, not by editing this repo.
+- The style registry of `@selfhelp/shared/registry` (`BASE_STYLE_REGISTRY` for core styles plus `extendStyleRegistry`) is the runtime-extensible style catalog. Adding a plugin style means the plugin calls `extendStyleRegistry(...)` from `@selfhelp/shared/plugin-sdk` at registration time, not by editing this repo.
 - `src/app/components/frontend/styles/BasicStyle.tsx` is a dispatcher seeded with core styles and a `styleImpls` map populated by `PluginRuntime`. Do not hardcode plugin styles in the switch.
 - Plugin admin pages mount under `/admin/plugins-host/{pluginId}/...` through a dynamic admin route shell. Do not introduce static admin pages for plugin features.
 - The host's Plugins admin lives under `/admin/plugins` and `/admin/plugins/{pluginId}` and is part of this repo (not contributed by any plugin).

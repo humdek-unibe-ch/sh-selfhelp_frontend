@@ -45,14 +45,11 @@ function showError(error: unknown) {
     });
 }
 
-/** @param paramsOrEnabled List params, or a bare `enabled` flag for legacy call sites. */
-export function useCmsAppsQuery(paramsOrEnabled: ICmsAppsListParams | boolean = {}, enabled = true) {
-    const params = typeof paramsOrEnabled === 'boolean' ? {} : paramsOrEnabled;
-    const queryEnabled = typeof paramsOrEnabled === 'boolean' ? paramsOrEnabled : enabled;
+export function useCmsAppsQuery(params: ICmsAppsListParams = {}, enabled = true) {
     return useQuery({
         queryKey: [...REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_CMS_APPS, params],
         queryFn: () => AdminCmsAppApi.list(params),
-        enabled: queryEnabled,
+        enabled,
         staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.ADMIN_PAGES.staleTime,
         gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.ADMIN_PAGES.gcTime,
     });

@@ -21,7 +21,6 @@ export { ConditionBuilderField } from './ConditionBuilderField';
 export { DataConfigField } from './DataConfigField';
 export { EntryFilterField } from './EntryFilterField';
 export { EntryRecordFormDataTableField } from './EntryRecordFormDataTableField';
-export { SelectedColumnsField } from './SelectedColumnsField';
 export { FieldsMapField } from './FieldsMapField';
 export { DataTableColumnSelectField } from './DataTableColumnSelectField';
 export { useResolvedDataTableName } from './useResolvedDataTableName';

@@ -145,7 +145,7 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
     const pluginMenuItems = usePluginMenuItems();
     const router = useRouter();
     const pathname = usePathname();
-    const { data: cmsApps = [] } = useCmsAppsQuery(permissionChecker?.canReadCmsApps() ?? false);
+    const { data: cmsApps = [] } = useCmsAppsQuery({}, permissionChecker?.canReadCmsApps() ?? false);
 
     const [isCreatePageModalOpen, setIsCreatePageModalOpen] = useState(false);
     const [isCreateCmsAppOpen, setIsCreateCmsAppOpen] = useState(false);
