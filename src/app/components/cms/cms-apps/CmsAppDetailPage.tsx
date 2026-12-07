@@ -27,7 +27,6 @@ import {
     IconExternalLink,
     IconEye,
     IconWand,
-    IconArrowLeft,
     IconTrash,
     IconPlus,
 } from '@tabler/icons-react';
@@ -46,6 +45,7 @@ import { CMS_APP_ROLES, type TCmsAppRole } from '../../../../types/requests/admi
 import { ScaffoldCmsAppModal } from './ScaffoldCmsAppModal';
 import { adminTableClasses as tableStyles } from '../shared/admin-table';
 import { DeleteCmsAppModal } from './DeleteCmsAppModal';
+import { BackButton } from '../../shared/common/BackButton';
 
 interface ICmsAppDetailPageProps {
     slug: string;
@@ -133,14 +133,7 @@ export function CmsAppDetailPage({ slug }: ICmsAppDetailPageProps) {
         <Stack gap="md">
             <Group justify="space-between">
                 <Group gap="sm">
-                    <Button
-                        variant="subtle"
-                        component={Link}
-                        href="/admin/cms-apps"
-                        leftSection={<IconArrowLeft size="1rem" />}
-                    >
-                        All apps
-                    </Button>
+                    <BackButton label="All apps" href="/admin/cms-apps" />
                     <Title order={2}>{app.name}</Title>
                     <Badge variant="light">id {app.id}</Badge>
                 </Group>

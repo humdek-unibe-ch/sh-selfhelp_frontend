@@ -6,6 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 import { Group, Text, Title, Badge, Container } from '@mantine/core';
 import { type ReactNode } from 'react';
+import { BackButton, type IBackButtonProps } from './BackButton';
 
 interface PageHeaderProps {
   title: string;
@@ -15,6 +16,8 @@ interface PageHeaderProps {
   /** Names what `badge` counts for screen readers, e.g. "groups" reads as
    *  "248 groups". Defaults to the title. */
   badgeAriaLabel?: string;
+  /** A back step shown left of the title, for screens opened from a list. */
+  back?: IBackButtonProps;
   children?: ReactNode;
 }
 
@@ -23,6 +26,7 @@ export function PageHeader({
   subtitle,
   badge,
   badgeAriaLabel,
+  back,
   children
 }: PageHeaderProps) {
   return (
@@ -31,6 +35,7 @@ export function PageHeader({
       <Group>
         <Container pl={0}>
           <Group gap={8} align="center">
+            {back && <BackButton {...back} />}
             {/* The screen's main heading; kept at the h2 visual size. */}
             <Title order={1} size="h2">{title}</Title>
             {badge !== undefined && (

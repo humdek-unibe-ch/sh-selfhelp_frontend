@@ -31,6 +31,11 @@ No engineering diary, no implementation detail — that belongs in
   site theme does not reach. The SurveyJS survey follows the site language.
   Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
 
+### Changed
+- Admin: one back control on every screen opened from a list ("All users", "All
+  apps", "All plugins"), left of the page title, as on the CMS app and survey
+  screens.
+
 ### Fixed
 - Actions: Save now asks for the subject and body of a reminder and for the
   group of an "Add group" or "Remove group" job. A new action shows its
