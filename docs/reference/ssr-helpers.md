@@ -7,12 +7,12 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and integrators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-06-03.
+Last verified: 2026-12-04.
 Source of truth: Controllers, JSON schemas, route definitions, and exported types in this repository.
 
 A flat reference of the new helpers introduced by the v0.1.0 refactor.
 For the architectural rationale read
-[`docs/architecture/ssr-bff-architecture.md`](../developer/ssr-bff-architecture.md);
+[`docs/developer/ssr-bff-architecture.md`](../developer/ssr-bff-architecture.md);
 this page is the index of "what file does what" so you can find the right
 helper without grepping the whole tree.
 
@@ -56,7 +56,7 @@ import them from a Client Component** — the file is server-only.
 
 | Hook                                                       | Lives in                                  | Job                                                                                                                                                                                                                                                |
 |------------------------------------------------------------|-------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `useAclEventStream()`                                      | `src/hooks/useAclEventStream.ts`          | Opens an `EventSource` to `/api/auth/events`. On `acl-changed` events it invalidates `['user-data']`, which `useAclVersionWatcher` then cascades into the navigation / admin / page-content caches. Mounted once in `ClientProviders`.            |
+| `useAclEventStream()`                                      | `src/hooks/useAclEventStream.ts`          | Opens an `EventSource` to `/api/auth/events`. On `changed` notices with the `acl` tag it invalidates `['user-data']`, which `useAclVersionWatcher` then cascades into the navigation / admin / page-content caches. Mounted once in `ClientProviders`.            |
 | `useAclVersionWatcher()`                                   | `src/hooks/useAclVersionWatcher.ts`       | Watches `user.aclVersion` in the `['user-data']` cache; on bump it invalidates `['frontend-pages']`, `['admin-pages']`, and `['page-by-keyword']`. The two ACL hooks are designed to work together — never mount one without the other.            |
 | `useAuthUser()` / `useAuthStatus()`                        | `src/hooks/useUserData.ts`                | Read the SSR-seeded `['user-data']` cache. `useAuthStatus()` exposes `{ isAuthenticated, isLoading }` derived from the same cache; prefer it over Refine's `useIsAuthenticated` when you need first-paint correctness.                              |
 | `usePageContentByKeyword(keyword)`                         | `src/hooks/usePageContentByKeyword.ts`    | Fetches a public page by keyword. Replaces the legacy id-based `usePageContent` hook. Pulls language id + preview flag from context so callers stay simple.                                                                                       |
@@ -79,7 +79,7 @@ import them from a Client Component** — the file is server-only.
 |------------------------------------------------------|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `/api/[...path]`                                     | any           | Catch-all. Forwards every Symfony call from the browser, attaches `Authorization`, validates `X-CSRF-Token`, handles silent refresh + replay.                                                                                                       |
 | `/api/auth/login` / `/api/auth/logout` / `/api/auth/refresh` | POST  | Dedicated routes that own cookie writes — keep token rotation and cookie clearing atomic.                                                                                                                                                              |
-| `/api/auth/events`                                   | GET (SSE)     | Mercure subscription proxy. Reads `sh_auth`, asks Symfony for the discovery payload (`hubUrl`, `topic`, `token`), pipes the upstream `text/event-stream` to the browser. Source for `useAclEventStream`.                                              |
+| `/api/auth/events`                                   | GET (SSE)     | Mercure subscription proxy. Reads `sh_auth`, asks Symfony for the discovery payload (`hubUrl`, `impersonationTopic`, `systemUpdateTopic`, `syncTopics`, `token`), pipes the upstream `text/event-stream` to the browser. Source for `useAclEventStream`.                                              |
 | `/api/csrf`                                          | GET           | One-shot bootstrap for non-browser clients. Returns `{ csrf_token, cookie_name, header_name }` and sets `sh_csrf` if missing. The only mutation-exempt endpoint.                                                                                      |
 
 ## Cookies

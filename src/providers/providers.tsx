@@ -76,8 +76,8 @@ function RefineWrapper({
     useAclVersionWatcher();
 
     // Real-time push from Symfony (`/auth/events` SSE proxied through the
-    // BFF). On `acl-changed` we invalidate `user-data`; the refetch picks
-    // up the new `acl_version` and `useAclVersionWatcher` cascades the
+    // BFF). On `changed` ACL sync tags we invalidate `user-data`; the refetch
+    // picks up the new `acl_version` and `useAclVersionWatcher` cascades the
     // navigation/admin/page caches. Net effect: an async backend job that
     // grants the user a new page surfaces in the menu within ~1 RTT,
     // without requiring a click.

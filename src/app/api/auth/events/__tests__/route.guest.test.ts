@@ -30,7 +30,17 @@ function hubStream(): Response {
 }
 
 function bootstrapJson(body: Record<string, unknown>): Response {
-    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return new Response(
+        JSON.stringify({
+            status: 200,
+            message: 'ok',
+            error: null,
+            logged_in: true,
+            meta: {},
+            data: body,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
 }
 
 const fetchMock = vi.fn();
@@ -53,9 +63,9 @@ describe('GET /api/auth/events for a guest (P4-A5)', () => {
     it('asks the backend without a token and subscribes to the public topic only', async () => {
         fetchMock
             .mockResolvedValueOnce(
+                // What the backend answers a guest (`AuthEventsController`): no personal topic.
                 bootstrapJson({
                     hubUrl: 'http://hub.test/.well-known/mercure',
-                    topic: null,
                     impersonationTopic: null,
                     systemUpdateTopic: null,
                     syncTopics: [PUBLIC_TOPIC],
@@ -85,7 +95,6 @@ describe('GET /api/auth/events for a guest (P4-A5)', () => {
             .mockResolvedValueOnce(
                 bootstrapJson({
                     hubUrl: 'http://hub.test/.well-known/mercure',
-                    topic: 'urn:acl:7',
                     impersonationTopic: 'urn:imp:7',
                     systemUpdateTopic: 'urn:sys:7',
                     syncTopics: ['urn:sync:user:7', 'urn:sync:group:3', PUBLIC_TOPIC, 'urn:sync:group:3'],
@@ -102,26 +111,32 @@ describe('GET /api/auth/events for a guest (P4-A5)', () => {
         expect((bootstrapInit.headers as Record<string, string>).Authorization).toBe('Bearer session-jwt');
 
         const topics = new URL(String(fetchMock.mock.calls[1][0])).searchParams.getAll('topic');
-        expect(topics).toEqual(['urn:acl:7', 'urn:imp:7', 'urn:sys:7', 'urn:sync:user:7', 'urn:sync:group:3', PUBLIC_TOPIC]);
-    });
-
-    it('a backend that predates live sync still streams a user\'s personal topic', async () => {
-        cookieValues.values[AUTH_COOKIE] = 'session-jwt';
-        fetchMock
-            .mockResolvedValueOnce(
-                bootstrapJson({ hubUrl: 'http://hub.test/.well-known/mercure', topic: 'urn:acl:7', token: 't' }),
-            )
-            .mockResolvedValueOnce(hubStream());
-
-        const res = await GET(request());
-
-        expect(res.status).toBe(200);
-        expect(new URL(String(fetchMock.mock.calls[1][0])).searchParams.getAll('topic')).toEqual(['urn:acl:7']);
+        expect(topics).toEqual(['urn:imp:7', 'urn:sys:7', 'urn:sync:user:7', 'urn:sync:group:3', PUBLIC_TOPIC]);
     });
 
     it('answers 502 when the bootstrap names no topic at all', async () => {
         fetchMock.mockResolvedValueOnce(
-            bootstrapJson({ hubUrl: 'http://hub.test/.well-known/mercure', topic: null, syncTopics: [], token: 't' }),
+            bootstrapJson({ hubUrl: 'http://hub.test/.well-known/mercure', impersonationTopic: null, systemUpdateTopic: null, syncTopics: [], token: 't' }),
+        );
+
+        const res = await GET(request());
+
+        expect(res.status).toBe(502);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('answers 502 for a bootstrap outside the standard response envelope (one shape)', async () => {
+        fetchMock.mockResolvedValueOnce(
+            new Response(
+                JSON.stringify({
+                    hubUrl: 'http://hub.test/.well-known/mercure',
+                    impersonationTopic: null,
+                    systemUpdateTopic: null,
+                    syncTopics: [PUBLIC_TOPIC],
+                    token: 't',
+                }),
+                { status: 200, headers: { 'Content-Type': 'application/json' } },
+            ),
         );
 
         const res = await GET(request());
