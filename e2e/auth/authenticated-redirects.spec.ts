@@ -18,8 +18,10 @@ SPDX-License-Identifier: MPL-2.0
  * stale auth cookie can never silently put the test on the authenticated
  * branch (the trap called out in the manual test notes).
  */
-import { test, expect, type Page } from '@playwright/test';
-import { loginAs } from '../utils/loginAs';
+import type { Page } from '@playwright/test';
+import { waitUntilSettled } from '../utils/formList';
+import { gotoLogin, submitLogin } from '../utils/loginAs';
+import { expect, pageShots, test, type IPageShots } from '../utils/shots';
 import { adminCreds, isAdminConfigured } from '../utils/targets';
 
 const loginKeyword = process.env.QA_LOGIN_KEYWORD ?? 'login';
@@ -33,6 +35,24 @@ async function isLoginFormVisible(page: Page): Promise<boolean> {
     return page.locator('input[type="password"]').first().isVisible().catch(() => false);
 }
 
+/**
+ * Sign in through the login form once the login page has finished reading itself. The page asks for the
+ * user first; that answer (401 for a visitor) makes the BFF delete the `sh_auth` cookie. A sign-in sent
+ * while that request is still on its way can have its fresh cookie deleted by the late answer, and the
+ * visitor then looks signed out. Waiting until the page is settled keeps the test about the guard.
+ */
+async function signIn(page: Page, email: string, password: string, loginKeyword: string): Promise<void> {
+    await gotoLogin(page, loginKeyword);
+    await waitUntilSettled(page);
+    await submitLogin(page, email, password, loginKeyword);
+}
+
+/** The picture of one state at both sizes (`SELFHELP_E2E_SHOTS` decides whether it is saved). */
+async function takeBoth(shots: IPageShots, state: string): Promise<void> {
+    await shots.take('auth-redirect', 'desktop', state);
+    await shots.take('auth-redirect', 'phone', state);
+}
+
 test.describe('auth pages: already-authenticated guard', () => {
     test.skip(
         !isAdminConfigured(),
@@ -40,8 +60,9 @@ test.describe('auth pages: already-authenticated guard', () => {
     );
 
     test('an authenticated visitor opening /login is redirected away and never sees the form', async ({ page }) => {
+        const shots = pageShots(page);
         const admin = adminCreds();
-        await loginAs(page, admin.email, admin.password, admin.loginKeyword);
+        await signIn(page, admin.email, admin.password, admin.loginKeyword);
 
         await page.goto(loginPath);
 
@@ -50,11 +71,13 @@ test.describe('auth pages: already-authenticated guard', () => {
             timeout: 15_000,
         });
         expect(await isLoginFormVisible(page), 'login form must not render over a live session').toBe(false);
+        await takeBoth(shots, 'redirected-away');
     });
 
     test('the session survives the redirect — the visitor is still signed in afterwards', async ({ page }) => {
+        const shots = pageShots(page);
         const admin = adminCreds();
-        await loginAs(page, admin.email, admin.password, admin.loginKeyword);
+        await signIn(page, admin.email, admin.password, admin.loginKeyword);
 
         await page.goto(loginPath);
         await expect(page).not.toHaveURL(loginUrlPattern, { timeout: 15_000 });
@@ -66,11 +89,12 @@ test.describe('auth pages: already-authenticated guard', () => {
             timeout: 15_000,
         });
         expect(await isLoginFormVisible(page), 'admin route must not fall back to a login form').toBe(false);
+        await takeBoth(shots, 'admin-pages-still-signed-in');
     });
 
     test('an authenticated visitor is sent to an explicit redirectTo target', async ({ page }) => {
         const admin = adminCreds();
-        await loginAs(page, admin.email, admin.password, admin.loginKeyword);
+        await signIn(page, admin.email, admin.password, admin.loginKeyword);
 
         await page.goto(`${loginPath}?redirectTo=/admin/pages`);
 
@@ -84,6 +108,7 @@ test.describe('auth pages: already-authenticated guard', () => {
         // and cannot be contaminated by a previous test's session.
         const context = await browser.newContext();
         const page = await context.newPage();
+        const shots = pageShots(page);
 
         try {
             await page.goto(loginPath);
@@ -93,6 +118,7 @@ test.describe('auth pages: already-authenticated guard', () => {
                 page.locator('input[type="password"]').first(),
                 'the login form must still render for signed-out users',
             ).toBeVisible({ timeout: 15_000 });
+            await takeBoth(shots, 'anonymous-login-form');
         } finally {
             await context.close();
         }
@@ -102,7 +128,7 @@ test.describe('auth pages: already-authenticated guard', () => {
         // Same guard class, pre-existing in RegisterStyle: pinned here so the
         // two auth entry points cannot drift apart.
         const admin = adminCreds();
-        await loginAs(page, admin.email, admin.password, admin.loginKeyword);
+        await signIn(page, admin.email, admin.password, admin.loginKeyword);
 
         await page.goto('/register');
 
@@ -119,8 +145,9 @@ test.describe('reset-password: session-aware exits', () => {
     );
 
     test('offers the way home instead of a sign-in link when a session is active', async ({ page }) => {
+        const shots = pageShots(page);
         const admin = adminCreds();
-        await loginAs(page, admin.email, admin.password, admin.loginKeyword);
+        await signIn(page, admin.email, admin.password, admin.loginKeyword);
 
         await page.goto('/reset');
 
@@ -128,16 +155,19 @@ test.describe('reset-password: session-aware exits', () => {
         // is already past.
         await expect(page.getByRole('link', { name: /back to home/i })).toBeVisible({ timeout: 15_000 });
         await expect(page.getByRole('link', { name: /back to sign in/i })).toHaveCount(0);
+        await takeBoth(shots, 'reset-password-signed-in');
     });
 
     test('offers "Back to sign in" to an anonymous visitor', async ({ browser }) => {
         const context = await browser.newContext();
         const page = await context.newPage();
+        const shots = pageShots(page);
 
         try {
             await page.goto('/reset');
 
             await expect(page.getByRole('link', { name: /back to sign in/i })).toBeVisible({ timeout: 15_000 });
+            await takeBoth(shots, 'reset-password-anonymous');
         } finally {
             await context.close();
         }
