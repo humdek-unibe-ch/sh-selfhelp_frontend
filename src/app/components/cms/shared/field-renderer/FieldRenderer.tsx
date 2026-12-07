@@ -405,8 +405,8 @@ export function FieldRenderer(props: IFieldRendererProps & { dataVariables?: Rec
         );
     }
     
-    // SQL filter on entry-list — visual builder keyed by field type or legacy name.
-    if (field.type === 'entry-filter' || field.name === 'filter') {
+    // SQL filter on entry-list — visual builder keyed by field type.
+    if (field.type === 'entry-filter') {
         return renderFieldWithBadge(
             <EntryFilterField
                 value={fieldValue}
