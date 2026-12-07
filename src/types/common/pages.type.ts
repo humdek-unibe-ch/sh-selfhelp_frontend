@@ -126,7 +126,7 @@ export interface IApiSection {
     data_config: string | number | null;
     can_have_children: number | null;
     position: number;
-    level: number | { content: string; meta: string | null };
+    level: number | { content: string };
     path: string;
     children: IApiSection[];
     section_data: unknown[];

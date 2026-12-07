@@ -68,7 +68,6 @@ export interface IFieldData {
         language_id: number;
         language_code?: string | null;
         content: string | null;
-        meta?: unknown;
     }>;
     config?: IFieldConfig;
 }

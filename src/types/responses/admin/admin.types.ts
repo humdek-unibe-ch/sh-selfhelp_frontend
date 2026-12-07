@@ -79,7 +79,6 @@ export interface ISectionFieldTranslation {
     language_id: number;
     language_code: string | null;
     content: string | null;
-    meta: string | null | object;
 }
 
 export interface ISectionStyle {

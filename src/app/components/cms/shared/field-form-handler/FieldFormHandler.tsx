@@ -15,7 +15,6 @@ export interface ILanguage {
 export interface IFieldTranslation {
     language_id: number;
     content: string | null;
-    meta: string | null | object;
 }
 
 export interface IFormField {

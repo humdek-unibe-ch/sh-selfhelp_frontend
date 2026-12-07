@@ -18,9 +18,9 @@ type TFields = Record<string, Record<string, string>>;
 
 /** A stored section: `fields` is language id => field => content, like a version's `translations`. */
 function section(id: number, styleName: string, name: string, fields: TFields = {}, children: unknown[] = [], extra: Record<string, unknown> = {}) {
-    const translations: Record<string, Record<string, { meta: null; content: string }>> = {};
+    const translations: Record<string, Record<string, { content: string }>> = {};
     for (const [language, values] of Object.entries(fields)) {
-        translations[language] = Object.fromEntries(Object.entries(values).map(([field, content]) => [field, { meta: null, content }]));
+        translations[language] = Object.fromEntries(Object.entries(values).map(([field, content]) => [field, { content }]));
     }
     return { id, style_name: styleName, section_name: name, css: null, condition: null, data_config: null, children, translations, ...extra };
 }
