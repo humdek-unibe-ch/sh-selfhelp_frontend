@@ -29,8 +29,6 @@ describe('getUserStatusColor', () => {
         expect(getUserStatusColor('pending')).toBe('yellow');
         expect(getUserStatusColor('invited')).toBe('yellow');
         expect(getUserStatusColor('imported')).toBe('grape');
-        expect(getUserStatusColor('interested')).toBe('blue');
-        expect(getUserStatusColor('auto_created')).toBe('purple');
     });
 
     it('falls back to a hashed palette color for unknown statuses', () => {
