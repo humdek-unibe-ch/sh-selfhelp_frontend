@@ -356,17 +356,34 @@ describe('messages the server pushes (C3)', () => {
         expect(result.current.holder).toEqual(ADA);
     });
 
-    it('page_lock: read-only with the idle reason when the lock ended and nobody holds it', async () => {
+    it('page_lock: the lock ended and nobody holds it, the server says idle end: read-only with the idle reason', async () => {
         const { result } = await mount();
         api.getPageLock.mockResolvedValue(FREE);
+        api.acquirePageLock.mockRejectedValue(idleEndedError());
 
         await act(async () => {
             applySyncTags(queryClient, [`page_lock:${PAGE}`]);
             await vi.advanceTimersByTimeAsync(0);
         });
 
+        expect(api.acquirePageLock).toHaveBeenCalledTimes(2);
         expect(result.current.phase).toBe('blocked');
         expect(result.current.reason).toBe('idle');
+    });
+
+    it('page_lock: the lock is gone without an idle end (a late release of this tab before a reload): takes it again and keeps editing', async () => {
+        const { result } = await mount();
+        api.getPageLock.mockResolvedValue(FREE);
+        invalidate.mockClear();
+
+        await act(async () => {
+            applySyncTags(queryClient, [`page_lock:${PAGE}`]);
+            await vi.advanceTimersByTimeAsync(0);
+        });
+
+        expect(api.acquirePageLock).toHaveBeenCalledTimes(2);
+        expect(result.current.phase).toBe('holding');
+        expect(draftQueriesInvalidated()).toBe(true);
     });
 
     it('page_lock: keeps editing when the lock is still the caller\'s', async () => {

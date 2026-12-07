@@ -3,7 +3,7 @@
 Audience: frontend developers.
 Status: active.
 Applies to: frontend 0.1.77 with core 0.1.50 and later, `@selfhelp/shared` 1.29.0.
-Last verified: 2026-11-24.
+Last verified: 2026-12-07.
 Source of truth: `src/app/api/auth/events/route.ts`, `src/utils/shared-sse.ts`, `src/hooks/useAclEventStream.ts`, `src/utils/sync-tags.utils.ts`, `src/utils/acl-stamp.utils.ts`, `src/utils/page-view.utils.ts`, `src/hooks/useValidUntilRefetch.ts`, `src/hooks/useVanishedFormNotice.ts`, `src/app/[[...slug]]/DynamicPageClient.tsx`, and the backend contract in `sh-selfhelp_backend/docs/developer/` (realtime and ACL).
 
 An open page, the menu, a list or an inspector follows a change made by someone else without a click and without polling. The server decides who hears about a change and what it names; this code matches the names against what is on screen and reads that data again.
@@ -79,7 +79,7 @@ Contracts C8 (draft version) and C9 (edit lock). The server refuses a draft writ
 | `409 lock_idle_ended` on renew | idle banner; **Continue editing** calls take-over (the server refuses a silent renew after the idle end) |
 | leave, other page | `DELETE …/lock` |
 | `pagehide` | `DELETE …/lock` with `keepalive` (fetch adapter) |
-| `page_lock:<id>` | `GET …/lock`; not holding it any more means taken over (someone holds it) or idle (nobody) → read-only with the reason; a read that finds the page free after the caller's own idle end keeps the idle banner (a plain acquire is refused after it, only Continue editing resumes); watchers re-enable Delete/Publish when free |
+| `page_lock:<id>` | `GET …/lock`; not holding it any more means taken over when someone holds it (read-only with the reason); when nobody holds it the editor asks for the lock again, and only the server's `409 lock_idle_ended` puts it in idle (a lease that ran out, or the release of the page before a reload arriving after the new page's acquire, takes the lock again and reads the draft); a read that finds the page free after the caller's own idle end keeps the idle banner (a plain acquire is refused after it, only Continue editing resumes); watchers re-enable Delete/Publish when free |
 | `page_draft:<id>` | holding the lock: dropped by `registerSyncTagIgnore`; otherwise the draft queries are read again (`invalidatePageDraftQueries`) |
 | `409 page_locked` on a write | read-only with the banner; delete/publish also get a notification naming the holder |
 | Take over / Continue editing | `POST …/lock/take-over`, then the draft (and its version) is read again |
