@@ -29,6 +29,16 @@ No engineering diary, no implementation detail — that belongs in
   parallel workers.
 
 ### Added
+- A kept-alive QA stack for quick screen checks: `npm run e2e:up` starts the test
+  backend (port 8100) and `next dev` (port 3100) and keeps them running,
+  `npm run test:dev -- <specs>` runs specs against it without a reset, and
+  `npm run e2e:down` stops it again. `e2e/utils/shots.ts` takes desktop and phone
+  pictures when `SELFHELP_E2E_SHOTS` is set and fails a test that logs a console
+  error. The kept-alive stack owns its own database, Redis database, live-sync
+  topics and backend copy, so it runs beside `npm run test:golden` and the other
+  profile runs, started or stopped in any order; simultaneous starts end with one
+  stack, and `e2e:down` reports success only when everything stopped. See
+  `docs/developer/e2e-profiles.md`.
 - Comparing two page versions (or the draft with a version) now explains the
   change in plain words: a few sentences first ("Version 5 added Button “Save”
   to Card “Intro”."), then the page settings, the texts grouped per language,
@@ -55,6 +65,11 @@ No engineering diary, no implementation detail — that belongs in
   sections everywhere keep their content mounted and only hide it.
 
 ### Fixed
+- The e2e harness leaves the backend's `test` cache usable after it removes the
+  fixture plugin (no `QaLiveJobHandler does not exist` on the next backend run),
+  no longer leaves a broken `.next/dev/types` behind that fails `next build`, and
+  a profile's `next build` no longer type-checks the route types of a running
+  `next dev` (on Windows a profile started beside `npm run e2e:up` failed to build).
 - The page editor no longer says "Your editing session ended" when its lock is
   gone without an idle end (for example the release of the page before a reload
   reaching the server after the reloaded page took the lock). It asks for the lock
