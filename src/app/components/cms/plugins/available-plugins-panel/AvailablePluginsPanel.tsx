@@ -86,27 +86,8 @@ function entryKey(entry: IAdminPluginAvailable): string {
     return `${entry.sourceName}::${entry.pluginId}`;
 }
 
-/**
- * The versions list the picker renders. Unified entries already ship one; legacy
- * single-version entries collapse to a synthetic single row so the UI is uniform.
- */
 function versionsOf(entry: IAdminPluginAvailable): IAdminPluginAvailableVersion[] {
-    if (entry.versions && entry.versions.length > 0) return entry.versions;
-    return [
-        {
-            version: entry.version,
-            official: entry.trustLevel === 'official',
-            compatible: true,
-            blocking: false,
-            selected: true,
-            requiredRange: '*',
-            requiredPluginApiRange: '*',
-            reason: null,
-            releaseUrl: null,
-            state: 'selected',
-            registryEntry: entry.registryEntry,
-        },
-    ];
+    return entry.versions;
 }
 
 function optionLabel(v: IAdminPluginAvailableVersion): string {

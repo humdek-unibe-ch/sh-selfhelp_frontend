@@ -71,9 +71,9 @@ function ComponentListCard({ title, items, emptyText, testId }: IComponentListCa
 }
 
 interface IPlatformInventoryCardsProps {
-    /** Backend frameworks from the version endpoint; `undefined` while it loads or on an older backend. */
+    /** Backend frameworks from the version endpoint; `undefined` only while that request loads. */
     frameworks: readonly IAboutItem[] | undefined;
-    /** Backend libraries from the version endpoint; `undefined` while it loads or on an older backend. */
+    /** Backend libraries from the version endpoint; `undefined` only while that request loads. */
     libraries: readonly IAboutItem[] | undefined;
 }
 
