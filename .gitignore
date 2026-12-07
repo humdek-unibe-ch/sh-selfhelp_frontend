@@ -148,3 +148,11 @@ AGENTS.local.md
 
 # Generated before dev/build/tsc by scripts/generate-web-libraries.mjs (not committed)
 /src/generated/
+
+# Kept-alive QA stack (npm run e2e:up): state file, runner and server logs
+/.e2e-stack/
+# Build-only tsconfig copy the e2e harness writes for profile builds (excludes .next/dev)
+/tsconfig.e2e-build.json
+/tsconfig.e2e-build.tsbuildinfo
+# Pictures a spec saves when SELFHELP_E2E_SHOTS is set to a folder inside the repository
+/shots/
