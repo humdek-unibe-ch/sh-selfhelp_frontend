@@ -7,7 +7,7 @@ Walk the user through the foundations every shipped project needs, fixing one at
 Run:
 
 ```
-.claude/skills/impeccable/scripts/impeccable foundations
+.agents/skills/impeccable/scripts/impeccable foundations
 ```
 
 It checks the project's files (and runs the design detector), asks npm about the root `package.json`'s dependencies and the deployed site about HTTPS, headers, email DNS and `security.txt` (each once a day), and prints a count, the **Next up** item with why it matters, and every other item: `✓` in place, `✗` to fix, `·` not checked (it needs the network, or the project gives no evidence either way). Pass a path for one app in a monorepo.
@@ -16,7 +16,7 @@ Relay the count and the Next up item in two or three sentences, and offer to fix
 
 ## With an id: fix that one item
 
-`/impeccable foundations <id>` fixes one item. Read what "done" means for that id below, look at the project to find the smallest change that gets there, make it in the project's own stack and conventions, then re-run `.claude/skills/impeccable/scripts/impeccable foundations --json` and confirm `items["<id>"]` is `"checked"`. If so, say it in one line and name the new Next up. If it is still `"failing"`, say what the check still misses and fix that; never game it with a stub. If the id is absent from `items` (the CLI can't judge it here: a dependency outside npm, a site it can't find or reach, or contrast in an app whose components only the regex engine reads), verify the definition below yourself, say what you checked, and don't claim the CLI did.
+`/impeccable foundations <id>` fixes one item. Read what "done" means for that id below, look at the project to find the smallest change that gets there, make it in the project's own stack and conventions, then re-run `.agents/skills/impeccable/scripts/impeccable foundations --json` and confirm `items["<id>"]` is `"checked"`. If so, say it in one line and name the new Next up. If it is still `"failing"`, say what the check still misses and fix that; never game it with a stub. If the id is absent from `items` (the CLI can't judge it here: a dependency outside npm, a site it can't find or reach, or contrast in an app whose components only the regex engine reads), verify the definition below yourself, say what you checked, and don't claim the CLI did.
 
 Ask before anything that needs the user: an account (Sentry, a host), a key, legal wording, or a product decision. Write placeholders they must fill in only when they agree, and say exactly which lines.
 
@@ -27,8 +27,8 @@ Site items count once deployed. The site is the first of `homepage` in `package.
 Web items (`app-icons`, `not-found-page`, `social-previews`, `legal-pages`, `error-tracking`) need a web UI. Server frameworks need markup templates or served markup pages; an API-only server sends none of them. Rails with `config.api_only = true` is never web.
 
 - **secrets-out-of-repo**: no tracked file holds a private key or a key in a known format. Public Firebase client config is not a leak. Tracked env files fail on real values under `_`-separated secret name segments (KEY, SECRET, TOKEN, PASSWORD, PASSWD, PWD, CREDENTIAL, PRIVATE), or URLs with passwords. Public-prefixed names, variable references and obvious placeholders do not count. A DSN or URL without a password is not secret evidence. Example/sample/template env files do not count. Move real secrets to an untracked env file or the host's secret store. Rotate any exposed credential (history keeps it); never repeat its value.
-- **readable-contrast**: the detector finds no low-contrast text in the full scan. Run `.claude/skills/impeccable/scripts/impeccable detect --json .`, fix each `low-contrast` finding at its token or style, preferring a shared token. A page that runs a script or takes another host's stylesheet, or a project too large to walk, sends nothing.
-- **no-generic-ai-patterns**: the detector finds none of its generic-AI pattern rules. Fix the findings from `.claude/skills/impeccable/scripts/impeccable detect --json .` in the project's own design language; PRODUCT.md and DESIGN.md say what that is.
+- **readable-contrast**: the detector finds no low-contrast text in the full scan. Run `.agents/skills/impeccable/scripts/impeccable detect --json .`, fix each `low-contrast` finding at its token or style, preferring a shared token. A page that runs a script or takes another host's stylesheet, or a project too large to walk, sends nothing.
+- **no-generic-ai-patterns**: the detector finds none of its generic-AI pattern rules. Fix the findings from `.agents/skills/impeccable/scripts/impeccable detect --json .` in the project's own design language; PRODUCT.md and DESIGN.md say what that is.
 - **not-found-page**: the framework's own not-found page exists: Next `app/not-found.tsx` (or `pages/404`), SvelteKit `src/routes/+error.svelte`, Nuxt `error.vue`, Astro or Gatsby `src/pages/404`, Remix or React Router an `ErrorBoundary` in `app/root` or a `$.tsx` splat route, a client-routed SPA a catch-all `path="*"` route, a static or Hugo or Jekyll site a `404.html`. It links home, in the product's voice.
 - **app-icons**: a favicon and a large app icon, as image files in the public folders (including `public/icons/`, `static/icons/`, `public/images/`), or local images linked by `rel="icon"`, `rel="apple-touch-icon"` or a web manifest. Source components do not count. Ask for the logo if there is none; never invent a brand mark.
 - **social-previews**: a share image in `og:image`, `twitter:image`, framework metadata (including Nuxt `ogImage` and Next `generateMetadata` with `openGraph.images`), or an `opengraph-image` file. `twitter:card` alone and comments do not count. Aim for 1200×630.

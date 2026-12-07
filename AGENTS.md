@@ -268,14 +268,16 @@ Linting is mandatory whenever code is changed. ESLint uses the flat config in `e
 ## Admin UI Consistency Rules
 - **Use the `impeccable` skill for every admin screen.** Before building,
   redesigning, critiquing or polishing an admin or plugin admin screen,
-  use the project skill in `.claude/skills/impeccable/` (read its
-  `SKILL.md`). It follows `PRODUCT.md` (who uses the admin) and
-  `DESIGN.md` (the admin look: Mantine tokens, the shared parts, the
-  first-screen rule, the do's and don'ts) in the repository root; keep
+  read `.agents/skills/impeccable/SKILL.md` and follow it, whatever agent
+  you are (it is a plain Agent Skills folder; `.claude/skills/impeccable/`
+  only points Claude Code to it). It follows `PRODUCT.md` (who uses the
+  admin) and `DESIGN.md` (the admin look: Mantine tokens, the shared
+  parts, layout rules, mistakes to avoid) in the repository root; keep
   those two files true. Its launcher, hooks and detectors are not
-  installed on purpose (see `.claude/skills/impeccable/NOTICE.md`); do
+  installed on purpose (see `.agents/skills/impeccable/NOTICE.md`); do
   not add them without reading them and asking. Where the skill and the
-  rules in this file disagree, this file wins.
+  rules in this file disagree, this file wins. How it fits together:
+  `docs/developer/admin-ui-design-context.md`.
 - **The admin has one look** (workspace `concepts/rules.md`, rule 12.2).
   Build every admin screen from the shared parts and add no second
   style of something that exists: `ModalWrapper` for modals;

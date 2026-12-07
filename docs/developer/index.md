@@ -14,6 +14,7 @@ Technical documentation for the Next.js frontend. See [../README.md](../README.m
 - [component-hierarchy.md](component-hierarchy.md) - Component tree and composition.
 - [data-flow.md](data-flow.md) - Data flow between server, BFF, and client.
 - [styling-system.md](styling-system.md) - Mantine + Tailwind styling system.
+- [admin-ui-design-context.md](admin-ui-design-context.md) - How admin screens are designed with the impeccable skill, `PRODUCT.md` and `DESIGN.md`, and how to keep them true.
 
 ## Core systems
 
