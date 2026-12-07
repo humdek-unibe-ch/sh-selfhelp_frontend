@@ -23,8 +23,8 @@ describe('release-manifest wave floors', () => {
         expect(manifest.requiredApiVersion).toBe('0.3.0');
     });
 
-    it('is released as 0.2.1', () => {
-        expect(pkg.version).toBe('0.2.1');
+    it('is released as 0.2.2', () => {
+        expect(pkg.version).toBe('0.2.2');
     });
 
     it('pins @selfhelp/shared to one exact published version', () => {
