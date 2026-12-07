@@ -23,7 +23,6 @@ export interface IGroupPageAcl {
   page_id: number;
   page_keyword: string;
   page_title: string | null;
-  page_type: number;
   is_system: boolean;
   is_configuration: boolean;
   /** Members of this group can see the page and use its forms. */

@@ -49,7 +49,6 @@ const group: IGroupDetails = {
             page_id: 10,
             page_keyword: 'home',
             page_title: null,
-            page_type: 3,
             is_system: false,
             is_configuration: false,
             acl_select: true,

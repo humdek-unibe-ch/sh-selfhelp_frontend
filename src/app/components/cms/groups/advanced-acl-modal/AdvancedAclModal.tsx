@@ -42,8 +42,6 @@ export interface IAclPage {
     id: number;
     keyword: string;
     title: string | null;
-    /** Kept for group-ACL API round-trip; never used to group pages. */
-    type?: number;
     isSystem: boolean;
     isConfiguration: boolean;
     permissions: {
