@@ -3,10 +3,11 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { IUserTimelineData, ITimelineEvent } from '../../../../../../shared';
 import { PERMISSIONS } from '../../../../../../types/auth/jwt-payload.types';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
 
 const apiState = vi.hoisted(() => ({
@@ -91,6 +92,60 @@ function recordEvent(overrides: Partial<ITimelineEvent> = {}): ITimelineEvent {
     };
 }
 
+type TTimelineCall = [number, { kinds?: string[]; limit?: number; cursor?: string | null; action_id?: number }];
+
+/** The calls of the history list; the outlook (what comes next, what did not happen) asks for 200 lines. */
+function historyCalls(): TTimelineCall[] {
+    return (apiState.getTimeline.mock.calls as TTimelineCall[]).filter(([, params]) => params.limit !== 200);
+}
+
+function outlookCalls(): TTimelineCall[] {
+    return (apiState.getTimeline.mock.calls as TTimelineCall[]).filter(([, params]) => params.limit === 200);
+}
+
+function renderTimeline(userId = 42, searchParams = '') {
+    return renderWithProviders(
+        <NuqsTestingAdapter searchParams={searchParams} hasMemory>
+            <UserTimelinePage userId={userId} />
+        </NuqsTestingAdapter>,
+    );
+}
+
+async function historyTable() {
+    return within(await screen.findByRole('table', { name: 'History' }));
+}
+
+/** Choose a value in one of the filter selects, as a person does with the mouse. */
+async function choose(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
+    await user.click(screen.getAllByLabelText(label)[0]);
+    await user.click(await screen.findByRole('option', { name: option, hidden: true }));
+}
+
+async function applyFilters(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
+}
+
+const DAY = 86_400_000;
+
+function jobEvent(id: number, kind: ITimelineEvent['kind'], overrides: Partial<ITimelineEvent> = {}, job: Record<string, unknown> = {}): ITimelineEvent {
+    return recordEvent({
+        id: `job:${id}:${kind}`,
+        kind,
+        title: `Server title of job ${id}`,
+        actor: { user_id: null, label: 'System', kind: 'system' },
+        refs: { job_id: id, action_id: 5 },
+        detail: {
+            job: { id, type: 'email', status: 'done', planned_at: '2026-11-27T11:00:00.000Z', ...job },
+            description: 'Job',
+            action: { id: 5, name: 'Welcome', ref: 'action:5@v2' },
+            position: { block: 1 },
+            arm: ['b-key'],
+            arm_hidden: false,
+        },
+        ...overrides,
+    });
+}
+
 describe('UserTimelinePage', () => {
     beforeEach(() => {
         vi.stubEnv('TZ', 'UTC');
@@ -107,390 +162,447 @@ describe('UserTimelinePage', () => {
         apiState.moveTestClock.mockResolvedValue({ test_clock_offset_seconds: 172_800 });
     });
 
-    it('groups events on two days with headings newest first and shows titles', async () => {
-        apiState.getTimeline.mockResolvedValue(
-            page([
-                recordEvent({ id: 'a', at: '2026-11-27T12:00:00.000Z', title: 'Newer day event' }),
-                recordEvent({ id: 'b', at: '2026-11-26T12:00:00.000Z', title: 'Older day event' }),
-            ]),
-        );
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(screen.getByText('Newer day event')).toBeInTheDocument();
+    describe('history', () => {
+        it('describes events in the researcher\'s words, not with ids or technical labels', async () => {
+            apiState.getTimeline.mockResolvedValue(
+                page([
+                    jobEvent(1, 'job_sent', {}, { type: 'task' }),
+                    jobEvent(2, 'job_skipped', {}, { reason: 'paused', status: 'skipped' }),
+                    recordEvent({
+                        id: 'trigger_log:3:skipped',
+                        kind: 'trigger_skipped',
+                        title: 'Server title',
+                        detail: { action: { id: 6, name: 'Nudge' }, reason: 'condition_false' },
+                    }),
+                    recordEvent({
+                        id: 'membership:1',
+                        kind: 'group_joined',
+                        title: 'Server title',
+                        actor: { user_id: null, label: 'Scheduled job', kind: 'job' },
+                        detail: { group: { id: 9, name: 'Group A' } },
+                    }),
+                ]),
+            );
+            renderTimeline();
+            const history = await historyTable();
+            expect(await history.findByText('Task done')).toBeInTheDocument();
+            expect(history.getByText('Email not sent')).toBeInTheDocument();
+            expect(history.getByText(/action Welcome · The action is paused/)).toBeInTheDocument();
+            expect(history.getByText('Action planned nothing')).toBeInTheDocument();
+            expect(history.getByText(/action Nudge · The condition was not met/)).toBeInTheDocument();
+            expect(history.getByText('Joined group Group A')).toBeInTheDocument();
+            expect(history.getByText('by a scheduled job')).toBeInTheDocument();
+            expect(history.queryByText(/b-key|Arm:/)).not.toBeInTheDocument();
         });
-        const headings = screen.getAllByRole('heading', { level: 3 });
-        expect(headings[0]).toHaveTextContent('27');
-        expect(headings[1]).toHaveTextContent('26');
-        expect(screen.getByText('Older day event')).toBeInTheDocument();
-    });
 
-    it('renders causal chains with expand/collapse and keeps unloaded parents top-level', async () => {
-        const record = recordEvent({
-            id: 'rec:1',
-            title: 'Record save',
-            links: { causes: ['job:1:planned', 'job:2:planned', 'job:4:planned'] },
+        it('keeps the neutral text of the server for a group change whose group the viewer may not see', async () => {
+            apiState.getTimeline.mockResolvedValue(
+                page([recordEvent({ id: 'membership:2', kind: 'group_joined', title: 'Group change by a randomized action', detail: null })]),
+            );
+            renderTimeline();
+            const history = await historyTable();
+            expect(await history.findByText('Group change by a randomized action')).toBeInTheDocument();
+            expect(history.queryByText(/Joined group/)).not.toBeInTheDocument();
         });
-        const job1 = recordEvent({
-            id: 'job:1:planned',
-            kind: 'job_planned',
-            title: 'Planned the email "Reminder"',
-            at: '2026-11-27T11:00:00.000Z',
-            links: { caused_by: 'rec:1', causes: ['job:3:planned'] },
-            detail: {
-                job: { id: 1, planned_at: '2026-11-27T11:00:00.000Z', due_at: '2026-11-28T11:00:00.000Z', reason: 'paused' },
-                action: { id: 5, name: 'Reminder', ref: 'action:5@v1' },
-                arm: ['arm_a'],
-                arm_hidden: false,
-            },
-            refs: { job_id: 1, action_id: 5 },
-        });
-        const job2 = recordEvent({
-            id: 'job:2:planned',
-            kind: 'job_planned',
-            title: 'Planned second job',
-            at: '2026-11-27T10:30:00.000Z',
-            links: { caused_by: 'rec:1' },
-            refs: { job_id: 2 },
-            detail: { job: { id: 2, planned_at: '2026-11-27T10:30:00.000Z' } },
-        });
-        const job4 = recordEvent({
-            id: 'job:4:planned',
-            kind: 'job_planned',
-            title: 'Planned fourth job',
-            at: '2026-11-27T10:20:00.000Z',
-            links: { caused_by: 'rec:1' },
-            refs: { job_id: 4 },
-            detail: { job: { id: 4 } },
-        });
-        const reminder = recordEvent({
-            id: 'job:3:planned',
-            kind: 'job_planned',
-            title: 'Planned reminder',
-            at: '2026-11-27T10:00:00.000Z',
-            links: { caused_by: 'job:1:planned' },
-            refs: { job_id: 3 },
-            detail: { job: { id: 3, planned_at: '2026-11-27T10:00:00.000Z' } },
-        });
-        const orphan = recordEvent({
-            id: 'job:9:planned',
-            kind: 'job_planned',
-            title: 'Orphan job',
-            links: { caused_by: 'record:missing' },
-            refs: { job_id: 9 },
-            detail: { job: { id: 9 } },
-        });
-        apiState.getTimeline.mockResolvedValue(page([record, job1, job2, job4, reminder, orphan]));
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(screen.getByText('Record save')).toBeInTheDocument();
-        });
-        const toggle = screen.getByRole('button', { name: /Show 4 linked events/i });
-        expect(toggle).toHaveAttribute('aria-expanded', 'false');
-        await userEvent.click(toggle);
-        expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByText('Planned reminder')).toBeInTheDocument();
-        expect(screen.getByText('Orphan job')).toBeInTheDocument();
-    });
 
-    it('draws hidden lines muted without detail or click', async () => {
-        apiState.getTimeline.mockResolvedValue(
-            page([
-                recordEvent({
-                    id: 'hidden:1',
-                    visible: false,
-                    title: 'A record in a table you cannot read',
-                    detail: null,
-                }),
-            ]),
-        );
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(screen.getByText('A record in a table you cannot read')).toBeInTheDocument();
+        it('keeps an effect under its cause when the effect happened on a later day', async () => {
+            apiState.getTimeline.mockResolvedValue(
+                page([
+                    jobEvent(7, 'job_sent', { at: '2026-11-28T09:00:00.000Z', links: { caused_by: 'job:7:job_planned' } }),
+                    jobEvent(7, 'job_planned', { at: '2026-11-27T11:00:00.000Z' }),
+                ]),
+            );
+            renderTimeline();
+            const history = await historyTable();
+            await history.findByText('Email sent');
+            // One day heading only: the sent line belongs to the chain that started on the 27th.
+            expect(history.getAllByText(/2026/).filter((node) => /^\w+day,/.test(node.textContent ?? ''))).toHaveLength(1);
+            const planned = history.getByTestId('timeline-row-job:7:job_planned');
+            const sent = history.getByTestId('timeline-row-job:7:job_sent');
+            expect(planned.compareDocumentPosition(sent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            // The later day shows its date, not only a time.
+            expect(sent).toHaveTextContent(/28/);
         });
-        const hidden = screen.getByTestId('timeline-event-hidden:1');
-        expect(hidden).toHaveAttribute('data-visible', 'false');
-        expect(screen.queryByRole('button', { name: /A record in a table you cannot read/i })).not.toBeInTheDocument();
-    });
 
-    it('shows on behalf wording on record cards', async () => {
-        apiState.getTimeline.mockResolvedValue(
-            page([
-                recordEvent({
-                    actor: { user_id: 7, label: 'Interviewer Bob', kind: 'on_behalf' },
-                    detail: {
-                        table: { id: 3, name: 'weekly', display_name: 'Weekly check-in' },
-                        record_id: 10,
-                        version: 1,
-                        entered_on_behalf: true,
-                        owner: { user_id: 42, label: 'Alex Example' },
-                    },
-                }),
-            ]),
-        );
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(screen.getByText(/on behalf by Interviewer Bob/i)).toBeInTheDocument();
+        it('folds a chain of more than three events and unfolds it on request', async () => {
+            const cause = jobEvent(1, 'job_planned');
+            const effects = [2, 3, 4, 5].map((n) =>
+                jobEvent(n, 'job_cancelled', { at: `2026-11-27T12:0${n}:00.000Z`, links: { caused_by: 'job:1:job_planned' } }),
+            );
+            apiState.getTimeline.mockResolvedValue(page([cause, ...effects]));
+            renderTimeline();
+            const history = await historyTable();
+            const toggle = await history.findByRole('button', { name: 'Show 4 events that followed' });
+            expect(history.queryByText('Email cancelled')).not.toBeInTheDocument();
+            await userEvent.click(toggle);
+            expect(history.getAllByText('Email cancelled')).toHaveLength(4);
+            expect(history.getByRole('button', { name: 'Hide what followed' })).toHaveAttribute('aria-expanded', 'true');
         });
-    });
 
-    it('shows job card arm, times, skipped reason, hidden arm and redacted content', async () => {
-        apiState.getTimeline.mockResolvedValue(
-            page([
-                recordEvent({
-                    id: 'job:5:skipped',
-                    kind: 'job_skipped',
-                    title: 'Skipped the email "Nudge"',
-                    detail: {
-                        job: {
-                            id: 5,
-                            planned_at: '2026-11-27T12:00:00.000Z',
-                            due_at: '2026-11-27T13:00:00.000Z',
-                            reason: 'paused',
-                            redacted: false,
-                        },
-                        action: { id: 2, name: 'Nudge', ref: 'action:2@v3' },
-                        arm: ['treatment'],
-                        arm_hidden: false,
-                    },
-                    refs: { job_id: 5, action_id: 2 },
-                }),
-                recordEvent({
-                    id: 'job:6:hidden',
-                    kind: 'job_planned',
-                    title: 'Hidden arm job',
-                    detail: {
-                        job: { id: 6, planned_at: '2026-11-27T12:00:00.000Z', redacted: true },
-                        arm_hidden: true,
-                    },
-                    refs: { job_id: 6 },
-                }),
-            ]),
-        );
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(screen.getByText(/Arm: treatment/i)).toBeInTheDocument();
+        it('draws a hidden line muted and gives it no way to open', async () => {
+            apiState.getTimeline.mockResolvedValue(
+                page([recordEvent({ id: 'hidden:1', visible: false, title: 'A line you may not read', detail: null })]),
+            );
+            renderTimeline();
+            const history = await historyTable();
+            const row = await history.findByTestId('timeline-row-hidden:1');
+            expect(row).toHaveTextContent('A line you may not read');
+            expect(within(row).queryByRole('button')).not.toBeInTheDocument();
         });
-        expect(screen.getByText(/Skipped: The action is paused/i)).toBeInTheDocument();
-        expect(screen.getByText('Hidden (randomized)')).toBeInTheDocument();
-        expect(screen.getByText('Content removed')).toBeInTheDocument();
-    });
 
-    it('sends kind chips as kinds= to the API', async () => {
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(apiState.getTimeline).toHaveBeenCalled();
-        });
-        await userEvent.click(screen.getByRole('checkbox', { name: /Filter record saved/i }));
-        await waitFor(() => {
-            const last = apiState.getTimeline.mock.calls.at(-1);
-            expect(last?.[1]?.kinds).toEqual(['record_saved']);
-        });
-    });
-
-    it('loads the next page once per cursor and shows end text', async () => {
-        apiState.getTimeline.mockImplementation(async (_userId: number, params: { cursor?: string | null }) => {
-            if (params?.cursor === 'cursor-2') {
-                return page([recordEvent({ id: 'p2', title: 'Page two' })], null);
-            }
-            return page([recordEvent({ id: 'p1', title: 'Page one' })], 'cursor-2');
-        });
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(screen.getByText('Page one')).toBeInTheDocument();
-        });
-        const loadMore = await screen.findByRole('button', { name: /Load more/i });
-        await userEvent.click(loadMore);
-        await waitFor(() => {
-            expect(screen.getByText('Page two')).toBeInTheDocument();
-        });
-        expect(apiState.getTimeline).toHaveBeenCalledTimes(2);
-        expect(apiState.getTimeline.mock.calls[1]?.[1]?.cursor).toBe('cursor-2');
-        expect(apiState.getTimeline).toHaveBeenCalledTimes(2);
-        await waitFor(() => {
-            expect(screen.getByTestId('timeline-end')).toBeInTheDocument();
-        });
-    });
-
-    // F1-P6-A3: the action filter is a filter of the server, not of the loaded page.
-    describe('action filter (server filter action_id)', () => {
-        const job = (id: number, actionId: number, actionName: string, at: string): ITimelineEvent =>
-            recordEvent({
-                id: `job:${id}:planned`,
-                kind: 'job_planned',
-                at,
-                title: `Planned job ${id}`,
-                refs: { job_id: id, action_id: actionId },
-                detail: { job: { id }, action: { id: actionId, name: actionName, ref: `action:${actionId}@v1` } },
+        it('loads older events once per cursor and marks the start of the timeline', async () => {
+            apiState.getTimeline.mockImplementation(async (_userId: number, params: { cursor?: string | null }) => {
+                if (params?.cursor === 'cursor-2') {
+                    return page([recordEvent({ id: 'p2', at: '2026-11-20T12:00:00.000Z' })], null);
+                }
+                return page([recordEvent({ id: 'p1' })], 'cursor-2');
             });
+            renderTimeline();
+            await userEvent.click(await screen.findByRole('button', { name: 'Load older events' }));
+            expect(await screen.findByTestId('timeline-row-p2')).toBeInTheDocument();
+            expect(historyCalls()).toHaveLength(2);
+            expect(historyCalls()[1][1].cursor).toBe('cursor-2');
+            expect(await screen.findByTestId('timeline-end')).toHaveTextContent('Start of the timeline');
+        });
 
+        it('says that nothing happened yet when the timeline is empty', async () => {
+            apiState.getTimeline.mockResolvedValue(page([]));
+            renderTimeline();
+            expect(await screen.findByText('Nothing has happened yet')).toBeInTheDocument();
+        });
+    });
+
+    describe('what comes next and what did not happen', () => {
+        it('lists waiting jobs soonest first, marks an overdue one on the participant\'s clock, and gives each skip its reason', async () => {
+            const now = Date.now();
+            // The test participant's clock is one day ahead (SUBJECT): a job due in 12 hours is already overdue for them.
+            apiState.getTimeline.mockResolvedValue(
+                page([
+                    jobEvent(1, 'job_planned', { at: '2026-11-27T11:00:00.000Z' }, { status: 'queued', due_at: new Date(now + 5 * DAY).toISOString() }),
+                    jobEvent(2, 'job_planned', { at: '2026-11-27T10:00:00.000Z' }, { status: 'queued', due_at: new Date(now + DAY / 2).toISOString(), type: 'notification' }),
+                    jobEvent(3, 'job_planned', { at: '2026-11-27T09:00:00.000Z' }, { status: 'done' }),
+                    jobEvent(4, 'job_skipped', { at: '2026-11-26T10:00:00.000Z' }, { status: 'skipped', reason: 'paused' }),
+                    recordEvent({
+                        id: 'trigger_log:9:skipped',
+                        kind: 'trigger_skipped',
+                        at: '2026-11-25T10:00:00.000Z',
+                        detail: { action: { id: 6, name: 'Nudge' }, reason: 'condition_false' },
+                    }),
+                ]),
+            );
+            const user = userEvent.setup();
+            renderTimeline();
+            await user.click(await screen.findByRole('tab', { name: /Coming up/ }));
+            const coming = within(await screen.findByRole('region', { name: 'Coming up' }));
+            const rows = await coming.findAllByText(/^(Email|Push notification)$/);
+            expect(rows.map((node) => node.textContent)).toEqual(['Push notification', 'Email']);
+            expect(coming.getByText('Due, not run yet')).toBeInTheDocument();
+            expect(coming.getByText('Waiting')).toBeInTheDocument();
+            expect(coming.queryByText(/status|queued/i)).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole('tab', { name: /Did not happen/ }));
+            const notDone = within(await screen.findByRole('region', { name: 'Did not happen' }));
+            expect(notDone.getByText('Email not sent')).toBeInTheDocument();
+            expect(notDone.getByText('Why: The action is paused.')).toBeInTheDocument();
+            expect(notDone.getByText('Action planned nothing')).toBeInTheDocument();
+            expect(notDone.getByText('Why: The condition was not met.')).toBeInTheDocument();
+        });
+
+        it('shows the history first and counts what comes next and what did not happen on their tabs', async () => {
+            apiState.getTimeline.mockResolvedValue(
+                page([
+                    jobEvent(1, 'job_planned', {}, { status: 'queued', due_at: new Date(Date.now() + 5 * DAY).toISOString() }),
+                    jobEvent(2, 'job_skipped', {}, { status: 'skipped', reason: 'paused' }),
+                ]),
+            );
+            renderTimeline();
+            expect(await screen.findByRole('tab', { name: /History/ })).toHaveAttribute('aria-selected', 'true');
+            await waitFor(() => {
+                expect(screen.getByRole('tab', { name: /Coming up/ })).toHaveTextContent('1');
+            });
+            expect(screen.getByRole('tab', { name: /Did not happen/ })).toHaveTextContent('1');
+            expect(await screen.findByRole('table', { name: 'History' })).toBeVisible();
+        });
+
+        it('opens the tab named in the address', async () => {
+            renderTimeline(42, '?tab=not-done');
+            expect(await screen.findByRole('tab', { name: /Did not happen/ })).toHaveAttribute('aria-selected', 'true');
+            expect(await screen.findByRole('region', { name: 'Did not happen' })).toBeVisible();
+        });
+
+        it('says so when nothing waits and nothing failed', async () => {
+            apiState.getTimeline.mockResolvedValue(page([recordEvent()]));
+            renderTimeline();
+            expect(await screen.findByText('Nothing is waiting to run.')).toBeInTheDocument();
+            expect(screen.getByText('Nothing failed, was skipped or was cancelled.')).toBeInTheDocument();
+        });
+
+        it('reads its own job lines, and the history filters do not change them', async () => {
+            Element.prototype.scrollIntoView = vi.fn();
+            const user = userEvent.setup();
+            renderTimeline();
+            await screen.findByText('Coming up');
+            await choose(user, 'Type', 'Groups and roles');
+            await applyFilters(user);
+            await waitFor(() => {
+                expect(historyCalls().at(-1)?.[1].kinds).toEqual(['group_joined', 'group_left', 'role_added', 'role_removed']);
+            });
+            expect(outlookCalls().length).toBeGreaterThan(0);
+            for (const [, params] of outlookCalls()) {
+                expect(params.kinds).toEqual(['job_planned', 'job_converted', 'job_failed', 'job_skipped', 'job_cancelled', 'trigger_skipped']);
+                expect(params.action_id).toBeUndefined();
+            }
+        });
+
+        it('warns when only the newest job lines were read and counts the lines the viewer may not read', async () => {
+            apiState.getTimeline.mockImplementation(async (_userId: number, params: { limit?: number }) => {
+                if (params.limit === 200) {
+                    return page([recordEvent({ id: 'hidden:1', visible: false, detail: null, kind: 'job_planned' })], 'more');
+                }
+                return page([recordEvent()]);
+            });
+            renderTimeline();
+            await userEvent.click(await screen.findByRole('tab', { name: /Coming up/ }));
+            // Both outlook tabs stay mounted, so the note is in each of them.
+            expect((await screen.findAllByText(/older ones may be missing/)).length).toBeGreaterThan(0);
+            expect(screen.getAllByText(/lines are hidden from you/).length).toBeGreaterThan(0);
+        });
+    });
+
+    describe('filters', () => {
         beforeEach(() => {
             // jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
             Element.prototype.scrollIntoView = vi.fn();
-            apiState.getTimeline.mockImplementation(
-                async (_userId: number, params: { action_id?: number; cursor?: string | null }) => {
-                    if (params.action_id === 5) {
-                        return params.cursor === 'cursor-5'
-                            ? page([job(3, 5, 'Reminder', '2026-11-25T10:00:00.000Z')], null)
-                            : page([job(1, 5, 'Reminder', '2026-11-27T10:00:00.000Z')], 'cursor-5');
-                    }
-                    return page([
-                        job(1, 5, 'Reminder', '2026-11-27T10:00:00.000Z'),
-                        job(2, 7, 'Nudge', '2026-11-26T10:00:00.000Z'),
-                    ]);
-                },
-            );
         });
 
-        it('asks the server for the chosen action, pages with the same action_id, and keeps the other choices', async () => {
+        it('waits for Apply Filters, like the other admin lists, and then asks for the kinds of the chosen type', async () => {
             const user = userEvent.setup();
-            renderWithProviders(<UserTimelinePage userId={42} />);
-            expect(await screen.findByText('Planned job 2')).toBeInTheDocument();
-            expect(apiState.getTimeline.mock.calls[0]?.[1]?.action_id).toBeUndefined();
+            renderTimeline();
+            await screen.findByText(/Updated Weekly check-in/);
+            const apply = screen.getByRole('button', { name: 'Apply Filters' });
+            expect(apply).toBeDisabled();
+            const before = historyCalls().length;
 
-            await user.click(screen.getAllByLabelText('Action')[0]);
-            await user.click(await screen.findByRole('option', { name: 'Reminder', hidden: true }));
+            await choose(user, 'Type', 'Groups and roles');
+            expect(historyCalls()).toHaveLength(before);
+            expect(apply).toBeEnabled();
 
-            // The request carries the chosen action; the other action's line is gone because the server left it out.
-            await waitFor(() =>
-                expect(apiState.getTimeline).toHaveBeenLastCalledWith(42, expect.objectContaining({ action_id: 5, cursor: null })),
-            );
-            await waitFor(() => expect(screen.queryByText('Planned job 2')).not.toBeInTheDocument());
-            expect(screen.getByText('Planned job 1')).toBeInTheDocument();
+            apiState.getTimeline.mockResolvedValue(page([]));
+            await applyFilters(user);
+            await waitFor(() => {
+                expect(historyCalls().at(-1)?.[1].kinds).toEqual(['group_joined', 'group_left', 'role_added', 'role_removed']);
+            });
+            expect(await screen.findByText('Nothing matches these filters')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Apply Filters' })).toBeDisabled();
 
-            // The next page uses the cursor the server returned, with the same action_id.
-            await user.click(await screen.findByRole('button', { name: /Load more/i }));
-            await waitFor(() =>
-                expect(apiState.getTimeline).toHaveBeenLastCalledWith(
-                    42,
-                    expect.objectContaining({ action_id: 5, cursor: 'cursor-5' }),
-                ),
-            );
-            expect(await screen.findByText('Planned job 3')).toBeInTheDocument();
-            // The end text follows the server: no next cursor.
-            expect(await screen.findByTestId('timeline-end')).toBeInTheDocument();
-
-            // The choices stay although the loaded lines name one action only.
-            await user.click(screen.getAllByLabelText('Action')[0]);
-            expect(await screen.findByRole('option', { name: 'Nudge', hidden: true })).toBeInTheDocument();
+            apiState.getTimeline.mockResolvedValue(page([recordEvent()]));
+            await user.click(screen.getByRole('button', { name: 'Show everything' }));
+            await waitFor(() => {
+                expect(historyCalls().at(-1)?.[1].kinds).toBeUndefined();
+            });
         });
 
-        it('asks for the whole timeline again when the filters are reset', async () => {
-            const user = userEvent.setup();
-            renderWithProviders(<UserTimelinePage userId={42} />);
-            await screen.findByText('Planned job 2');
-            await user.click(screen.getAllByLabelText('Action')[0]);
-            await user.click(await screen.findByRole('option', { name: 'Reminder', hidden: true }));
-            await waitFor(() => expect(apiState.getTimeline.mock.calls.at(-1)?.[1]?.action_id).toBe(5));
-
-            await user.click(screen.getByRole('button', { name: /^Reset$/ }));
-
-            expect(await screen.findByText('Planned job 2')).toBeInTheDocument();
-            expect(apiState.getTimeline.mock.calls.at(-1)?.[1]?.action_id).toBeUndefined();
+        it('has no segmented buttons: the type is a labelled select like on the other lists', async () => {
+            renderTimeline();
+            await screen.findByText(/Updated Weekly check-in/);
+            expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+            expect(screen.getAllByLabelText('Type')[0]).toBeInTheDocument();
+            expect(screen.getAllByLabelText('Date From')[0]).toBeInTheDocument();
+            expect(screen.getAllByLabelText('Date To')[0]).toBeInTheDocument();
         });
-    });
 
-    it('opens modals for record, job and action link clicks', async () => {
-        apiState.getTimeline.mockResolvedValue(
-            page([
-                recordEvent({
-                    detail: {
-                        table: { id: 3, name: 'weekly', display_name: 'Weekly check-in' },
-                        record_id: 99,
-                        version: 2,
+        it('reads the type from the URL, so a filtered timeline can be linked', async () => {
+            renderTimeline(42, '?view=forms');
+            await waitFor(() => {
+                expect(historyCalls().at(-1)?.[1].kinds).toEqual([
+                    'record_saved',
+                    'record_deleted',
+                    'record_restored',
+                    'record_excluded',
+                    'record_included',
+                ]);
+            });
+            expect(await screen.findByDisplayValue('Forms and data')).toBeInTheDocument();
+        });
+
+        // F1-P6-A3: the action filter is a filter of the server, not of the loaded page.
+        describe('action filter (server filter action_id)', () => {
+            const job = (id: number, actionId: number, actionName: string, at: string): ITimelineEvent => ({
+                ...jobEvent(id, 'job_planned', { at, refs: { job_id: id, action_id: actionId } }),
+                detail: { job: { id, type: 'email', status: 'done' }, description: `Job ${id}`, action: { id: actionId, name: actionName, ref: `action:${actionId}@v1` } },
+            });
+
+            beforeEach(() => {
+                // jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+                Element.prototype.scrollIntoView = vi.fn();
+                apiState.getTimeline.mockImplementation(
+                    async (_userId: number, params: { action_id?: number; cursor?: string | null }) => {
+                        if (params.action_id === 5) {
+                            return params.cursor === 'cursor-5'
+                                ? page([job(3, 5, 'Reminder', '2026-11-25T10:00:00.000Z')], null)
+                                : page([job(1, 5, 'Reminder', '2026-11-27T10:00:00.000Z')], 'cursor-5');
+                        }
+                        return page([
+                            job(1, 5, 'Reminder', '2026-11-27T10:00:00.000Z'),
+                            job(2, 7, 'Nudge', '2026-11-26T10:00:00.000Z'),
+                        ]);
                     },
-                }),
-                recordEvent({
-                    id: 'job:77:planned',
-                    kind: 'job_planned',
-                    title: 'Open job',
-                    refs: { job_id: 77, action_id: 4 },
-                    detail: { job: { id: 77 }, action: { id: 4, name: 'Follow-up', ref: 'action:4@v2' } },
-                }),
-            ]),
-        );
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(screen.getByText(/Updated a record/i)).toBeInTheDocument();
+                );
+            });
+
+            it('asks the server for the chosen action, pages with the same action_id, and keeps the other choices', async () => {
+                const user = userEvent.setup();
+                renderTimeline();
+                const history = await historyTable();
+                expect(await history.findByText(/"Job 2"/)).toBeInTheDocument();
+                expect(historyCalls()[0][1].action_id).toBeUndefined();
+
+                await choose(user, 'Action', 'Reminder');
+                await applyFilters(user);
+
+                await waitFor(() => expect(historyCalls().at(-1)?.[1]).toEqual(expect.objectContaining({ action_id: 5, cursor: null })));
+                // The table is drawn again while the filtered page loads: ask for it again.
+                await waitFor(async () => expect((await historyTable()).queryByText(/"Job 2"/)).not.toBeInTheDocument());
+                expect((await historyTable()).getByText(/"Job 1"/)).toBeInTheDocument();
+
+                await user.click(await screen.findByRole('button', { name: 'Load older events' }));
+                await waitFor(() => expect(historyCalls().at(-1)?.[1]).toEqual(expect.objectContaining({ action_id: 5, cursor: 'cursor-5' })));
+                expect(await (await historyTable()).findByText(/"Job 3"/)).toBeInTheDocument();
+                expect(await screen.findByTestId('timeline-end')).toBeInTheDocument();
+
+                await user.click(screen.getAllByLabelText('Action')[0]);
+                expect(await screen.findByRole('option', { name: 'Nudge', hidden: true })).toBeInTheDocument();
+                // What comes next never narrows to the chosen action.
+                for (const [, params] of outlookCalls()) expect(params.action_id).toBeUndefined();
+            });
+
+            it('asks for the whole timeline again when the filters are reset', async () => {
+                const user = userEvent.setup();
+                renderTimeline();
+                const history = await historyTable();
+                await history.findByText(/"Job 2"/);
+                await choose(user, 'Action', 'Reminder');
+                await applyFilters(user);
+                await waitFor(() => expect(historyCalls().at(-1)?.[1].action_id).toBe(5));
+
+                await user.click(screen.getByRole('button', { name: /^Reset$/ }));
+
+                expect(await (await historyTable()).findByText(/"Job 2"/)).toBeInTheDocument();
+                expect(historyCalls().at(-1)?.[1].action_id).toBeUndefined();
+            });
         });
-        await userEvent.click(screen.getByTestId('timeline-card-record:10@v1'));
-        expect(screen.getByTestId('data-history-modal')).toHaveTextContent('weekly:99');
-        await userEvent.click(screen.getByTestId('timeline-card-job:77:planned'));
-        expect(screen.getByTestId('job-details-modal')).toHaveTextContent('job:77');
-        await userEvent.click(screen.getByText('Action history'));
-        expect(screen.getByTestId('history-modal-action')).toHaveTextContent('history:4');
     });
 
-    it('opens a card from the keyboard: Tab reaches its open button, Enter opens the record history', async () => {
-        apiState.getTimeline.mockResolvedValue(
-            page([
-                recordEvent({
-                    detail: {
-                        table: { id: 3, name: 'weekly', display_name: 'Weekly check-in' },
-                        record_id: 99,
-                        version: 2,
-                    },
-                }),
-            ]),
-        );
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        const openButton = await screen.findByRole('button', { name: /^Open: / });
-        openButton.focus();
-        expect(openButton).toHaveFocus();
-        await userEvent.keyboard('{Enter}');
-        expect(screen.getByTestId('data-history-modal')).toHaveTextContent('weekly:99');
+    describe('details of a line', () => {
+        it('opens in the row by keyboard and shows the facts, block and version, without the block key', async () => {
+            apiState.getTimeline.mockResolvedValue(page([jobEvent(77, 'job_planned', {}, { status: 'queued', due_at: '2026-11-28T11:00:00.000Z' })]));
+            renderTimeline();
+            const history = await historyTable();
+            const toggle = await history.findByRole('button', { name: 'Show details: Email planned' });
+            expect(toggle).toHaveAttribute('aria-expanded', 'false');
+            toggle.focus();
+            await userEvent.keyboard('{Enter}');
+            expect(toggle).toHaveAttribute('aria-expanded', 'true');
+            const row = history.getByTestId('timeline-row-job:77:job_planned').closest('tbody') as HTMLElement;
+            expect(row).toHaveTextContent('Block 2');
+            expect(row).toHaveTextContent('Welcome, version 2');
+            expect(row).toHaveTextContent('queued');
+            expect(row).not.toHaveTextContent('b-key');
+            await userEvent.keyboard('{Enter}');
+            expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        });
+
+        it('says the block is hidden when the viewer may not see study arms', async () => {
+            apiState.getTimeline.mockResolvedValue(
+                page([
+                    recordEvent({
+                        id: 'job:6:planned',
+                        kind: 'job_planned',
+                        refs: { job_id: 6 },
+                        detail: { job: { id: 6, type: 'email', redacted: true }, arm_hidden: true },
+                    }),
+                ]),
+            );
+            renderTimeline();
+            const history = await historyTable();
+            await userEvent.click(await history.findByRole('button', { name: 'Show details: Email planned' }));
+            const details = history.getByTestId('timeline-row-job:6:planned').closest('tbody') as HTMLElement;
+            expect(details).toHaveTextContent('Hidden (randomized)');
+            expect(details).toHaveTextContent('Removed');
+        });
+
+        it('opens the entry history, the job and the action history from the opened line', async () => {
+            apiState.getTimeline.mockResolvedValue(
+                page([
+                    recordEvent({ detail: { table: { id: 3, name: 'weekly', display_name: 'Weekly check-in' }, record_id: 99, version: 2 } }),
+                    jobEvent(77, 'job_planned', { at: '2026-11-27T10:00:00.000Z' }),
+                ]),
+            );
+            renderTimeline();
+            const history = await historyTable();
+            await userEvent.click(await history.findByRole('button', { name: 'Show details: Updated Weekly check-in' }));
+            await userEvent.click(await screen.findByRole('button', { name: 'Entry history' }));
+            expect(screen.getByTestId('data-history-modal')).toHaveTextContent('weekly:99');
+
+            await userEvent.click(history.getByRole('button', { name: 'Show details: Email planned' }));
+            await userEvent.click(await screen.findByRole('button', { name: 'Open scheduled job' }));
+            expect(screen.getByTestId('job-details-modal')).toHaveTextContent('job:77');
+            await userEvent.click(screen.getByRole('button', { name: 'Action history' }));
+            expect(screen.getByTestId('history-modal-action')).toHaveTextContent('history:5');
+        });
+
+        it('offers only the links the viewer has the right for', async () => {
+            apiState.held = new Set([PERMISSIONS.ADMIN_USER_READ]);
+            apiState.getTimeline.mockResolvedValue(page([jobEvent(77, 'job_planned')]));
+            renderTimeline();
+            const history = await historyTable();
+            await userEvent.click(await history.findByRole('button', { name: 'Show details: Email planned' }));
+            expect(history.getByText('Status now')).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Open scheduled job' })).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: 'Action history' })).not.toBeInTheDocument();
+        });
     });
 
-    it('does not nest buttons: the card holds the action link next to its one open button', async () => {
-        apiState.getTimeline.mockResolvedValue(
-            page([
-                recordEvent({
-                    id: 'job:77:planned',
-                    kind: 'job_planned',
-                    title: 'Open job',
-                    refs: { job_id: 77, action_id: 4 },
-                    detail: { job: { id: 77 }, action: { id: 4, name: 'Follow-up', ref: 'action:4@v2' } },
-                }),
-            ]),
-        );
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        const card = await screen.findByTestId('timeline-card-job:77:planned');
-        const buttons = card.querySelectorAll('button');
-        expect(buttons).toHaveLength(2);
-        buttons.forEach((button) => expect(button.parentElement?.closest('button')).toBeNull());
-    });
+    describe('test clock and states', () => {
+        it('shows test clock only for test subjects with update right and posts correct bodies', async () => {
+            renderTimeline();
+            await userEvent.click(await screen.findByRole('button', { name: 'Skip 1 day' }));
+            await waitFor(() => {
+                expect(apiState.moveTestClock).toHaveBeenCalledWith(42, { advance: '1d' });
+            });
+            await userEvent.click(screen.getByRole('button', { name: 'Skip 1 week' }));
+            expect(apiState.moveTestClock).toHaveBeenCalledWith(42, { advance: '1w' });
+            await userEvent.click(screen.getByRole('button', { name: 'Reset clock' }));
+            expect(apiState.moveTestClock).toHaveBeenCalledWith(42, { reset: true });
+        });
 
-    it('shows test clock only for test subjects with update right and posts correct bodies', async () => {
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
-            expect(screen.getByRole('button', { name: 'Skip 1 day' })).toBeInTheDocument();
+        it('goes back to the users list with the shared back button left of the title', async () => {
+            renderTimeline();
+            const back = await screen.findByRole('link', { name: 'All users' });
+            expect(back).toHaveAttribute('href', '/admin/users');
         });
-        await userEvent.click(screen.getByRole('button', { name: 'Skip 1 day' }));
-        await waitFor(() => {
-            expect(apiState.moveTestClock).toHaveBeenCalledWith(42, { advance: '1d' });
-        });
-        await userEvent.click(screen.getByRole('button', { name: 'Skip 1 week' }));
-        expect(apiState.moveTestClock).toHaveBeenCalledWith(42, { advance: '1w' });
-        await userEvent.click(screen.getByRole('button', { name: 'Reset clock' }));
-        expect(apiState.moveTestClock).toHaveBeenCalledWith(42, { reset: true });
-    });
 
-    it('hides test clock for non-test participants', async () => {
-        apiState.getTimeline.mockResolvedValue({
-            subject: { ...SUBJECT, is_test: false },
-            events: [recordEvent()],
-            next_cursor: null,
-        });
-        renderWithProviders(<UserTimelinePage userId={42} />);
-        await waitFor(() => {
+        it('hides test clock for non-test participants', async () => {
+            apiState.getTimeline.mockResolvedValue({ subject: { ...SUBJECT, is_test: false }, events: [recordEvent()], next_cursor: null });
+            renderTimeline();
+            await screen.findByText(/Updated Weekly check-in/);
             expect(screen.queryByRole('button', { name: 'Skip 1 day' })).not.toBeInTheDocument();
         });
-    });
 
-    it('shows participant not found on 404', async () => {
-        apiState.getTimeline.mockRejectedValue({ response: { status: 404, data: { error: 'User not found' } } });
-        renderWithProviders(<UserTimelinePage userId={999} />);
-        await waitFor(() => {
-            expect(screen.getByText('Participant not found')).toBeInTheDocument();
+        it('shows participant not found on 404', async () => {
+            apiState.getTimeline.mockRejectedValue({ response: { status: 404, data: { error: 'User not found' } } });
+            renderTimeline(999);
+            expect(await screen.findByText('Participant not found')).toBeInTheDocument();
+        });
+
+        it('says so when what comes next cannot be loaded, and still shows the history', async () => {
+            apiState.getTimeline.mockImplementation(async (_userId: number, params: { limit?: number }) => {
+                if (params.limit === 200) throw { response: { status: 500, data: { error: 'boom' } } };
+                return page([recordEvent()]);
+            });
+            renderTimeline();
+            expect(await screen.findByText('Could not load what comes next')).toBeInTheDocument();
+            expect(await screen.findByText(/Updated Weekly check-in/)).toBeInTheDocument();
         });
     });
 });

@@ -4,130 +4,119 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Card, Chip, Group, Select, Stack, Text, Title } from '@mantine/core';
-import { DatePickerInput } from '@mantine/dates';
-import type { TTimelineEventKind } from '../../../../../shared';
+import { useState } from 'react';
+import { Group, Paper, Select, Stack } from '@mantine/core';
+import { DateInput } from '@mantine/dates';
 import { FilterActions } from '../../../shared/common/FilterControls';
-import type { TUserTimelineFilters } from '../../../../../hooks/useUserTimeline';
-import { ALL_TIMELINE_KINDS, KIND_FILTER_GROUPS } from './timeline-kind-config';
-import { formatDateParam, type ITimelineActionOption } from './timeline-utils';
+import { TIMELINE_VIEWS, type TTimelineView } from './timeline-kind-config';
+import type { ITimelineActionOption } from './timeline-utils';
 import classes from './UserTimeline.module.css';
 
+export interface ITimelineFilterState {
+    view: TTimelineView;
+    actionId: number | null;
+    from: string | null;
+    to: string | null;
+}
+
 interface IUserTimelineFiltersProps {
-    /** Every filter is a filter of the server; the page loads the timeline again when one changes. */
-    serverFilters: TUserTimelineFilters;
-    onServerFiltersChange: (filters: TUserTimelineFilters) => void;
+    /** The filters the history shows now. */
+    filters: ITimelineFilterState;
+    onApply: (filters: ITimelineFilterState) => void;
+    onReset: () => void;
     actionOptions: ITimelineActionOption[];
     isFetching: boolean;
     onRefresh: () => void;
 }
 
+const TYPE_OPTIONS = TIMELINE_VIEWS.filter((view) => view.value !== 'all').map((view) => ({
+    value: view.value,
+    label: view.label,
+}));
+
+function sameFilters(a: ITimelineFilterState, b: ITimelineFilterState): boolean {
+    return a.view === b.view && a.actionId === b.actionId && a.from === b.from && a.to === b.to;
+}
+
+/** The shared filter card: changes wait until Apply Filters, as on the other admin lists. */
 export function UserTimelineFilters({
-    serverFilters,
-    onServerFiltersChange,
+    filters,
+    onApply,
+    onReset,
     actionOptions,
     isFetching,
     onRefresh,
 }: IUserTimelineFiltersProps) {
-    const [dateRange, setDateRange] = useState<[string | null, string | null]>([null, null]);
+    const [draft, setDraft] = useState<ITimelineFilterState>(filters);
+    // Follow the applied filters when they change from outside (URL, reset, "Show everything").
+    const [applied, setApplied] = useState(filters);
+    if (!sameFilters(applied, filters)) {
+        setApplied(filters);
+        setDraft(filters);
+    }
 
-    const selectedKinds = useMemo(() => new Set(serverFilters.kinds ?? []), [serverFilters.kinds]);
-
-    const toggleKind = (kind: TTimelineEventKind) => {
-        const next = new Set(selectedKinds);
-        if (next.has(kind)) {
-            next.delete(kind);
-        } else {
-            next.add(kind);
-        }
-        const kinds = [...next];
-        onServerFiltersChange({
-            ...serverFilters,
-            kinds: kinds.length > 0 ? kinds : undefined,
-        });
-    };
-
-    const applyDateRange = (range: [string | null, string | null]) => {
-        setDateRange(range);
-        onServerFiltersChange({
-            ...serverFilters,
-            from: formatDateParam(range[0]),
-            to: formatDateParam(range[1]),
-        });
-    };
-
-    const applyAction = (value: string | null) => {
-        onServerFiltersChange({
-            ...serverFilters,
-            action_id: value === null || value === '' ? undefined : Number(value),
-        });
-    };
-
-    const resetFilters = () => {
-        setDateRange([null, null]);
-        onServerFiltersChange({});
+    const update = (change: Partial<ITimelineFilterState>) => {
+        setDraft((current) => ({ ...current, ...change }));
     };
 
     return (
-        <Card withBorder radius="md" p="md" className={classes.filterCard}>
+        <Paper p="md" withBorder>
             <Stack gap="md">
-                <Title order={4}>Filters</Title>
-                <Stack gap="sm" className={classes.filterStack}>
-                    {KIND_FILTER_GROUPS.map((group) => (
-                        <Stack key={group.title} gap={6}>
-                            <Text size="sm" fw={500}>
-                                {group.title}
-                            </Text>
-                            <Group gap="xs" className={classes.kindChipGroup} role="group" aria-label={group.title}>
-                                {group.kinds.map((kind) => (
-                                    <Chip
-                                        key={kind}
-                                        checked={selectedKinds.has(kind)}
-                                        onChange={() => {
-                                            toggleKind(kind);
-                                        }}
-                                        aria-label={`Filter ${kind.replace(/_/g, ' ')}`}
-                                    >
-                                        {kind.replace(/_/g, ' ')}
-                                    </Chip>
-                                ))}
-                            </Group>
-                        </Stack>
-                    ))}
+                <Group gap="md" wrap="nowrap" className={classes.filterRow}>
+                    <Select
+                        label="Type"
+                        placeholder="All types"
+                        data={TYPE_OPTIONS}
+                        value={draft.view === 'all' ? null : draft.view}
+                        onChange={(value) => {
+                            update({ view: (value as TTimelineView | null) ?? 'all' });
+                        }}
+                        clearable
+                        className={classes.filterField}
+                    />
                     <Select
                         label="Action"
                         placeholder="All actions"
+                        searchable
                         clearable
                         data={actionOptions}
-                        value={serverFilters.action_id !== undefined ? String(serverFilters.action_id) : null}
-                        onChange={applyAction}
-                        description="Only the jobs and trigger skips of this action."
-                    />
-                    <DatePickerInput
-                        type="range"
-                        label="Date range"
-                        className={classes.dateRangeInput}
-                        value={dateRange}
+                        value={draft.actionId !== null ? String(draft.actionId) : null}
                         onChange={(value) => {
-                            applyDateRange([value[0] ?? null, value[1] ?? null]);
+                            update({ actionId: value === null || value === '' ? null : Number(value) });
+                        }}
+                        className={classes.filterField}
+                    />
+                    <DateInput
+                        label="Date From"
+                        placeholder="Date From"
+                        value={draft.from}
+                        onChange={(value) => {
+                            update({ from: value ?? null });
                         }}
                         clearable
+                        className={classes.filterField}
                     />
-                </Stack>
+                    <DateInput
+                        label="Date To"
+                        placeholder="Date To"
+                        value={draft.to}
+                        onChange={(value) => {
+                            update({ to: value ?? null });
+                        }}
+                        clearable
+                        className={classes.filterField}
+                    />
+                </Group>
                 <FilterActions
-                    onApply={() => undefined}
-                    onReset={resetFilters}
+                    onApply={() => {
+                        onApply(draft);
+                    }}
+                    onReset={onReset}
                     onRefresh={onRefresh}
                     isFetching={isFetching}
-                    isApplyDisabled
-                    showReset
+                    isApplyDisabled={sameFilters(draft, filters)}
                 />
-                <Text size="xs" c="dimmed">
-                    Selected kinds: {selectedKinds.size > 0 ? [...selectedKinds].join(', ') : 'all'} (
-                    {ALL_TIMELINE_KINDS.length} kinds available).
-                </Text>
             </Stack>
-        </Card>
+        </Paper>
     );
 }

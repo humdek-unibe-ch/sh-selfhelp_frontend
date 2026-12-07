@@ -3,26 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import dayjs from 'dayjs';
-import type { ITimelineEvent, ITimelineSubject } from '../../../../../shared';
-
-export interface ITimelineDayGroup {
-    dayKey: string;
-    heading: string;
-    events: ITimelineEvent[];
-}
-
-/** The person a timeline is about and what an event line may open (the same for the list, a chain and a card). */
-export interface ITimelineEventLinks {
-    subject: ITimelineSubject;
-    onRecordClick?: (tableName: string, recordId: number) => void;
-    onJobClick?: (jobId: number) => void;
-    onMembershipClick?: () => void;
-    onOpenActionHistory?: (actionId: number, title: string) => void;
-    canOpenRecord?: boolean;
-    canOpenJob?: boolean;
-    canOpenMembership?: boolean;
-    canOpenActionHistory?: boolean;
-}
+import type { ITimelineEvent } from '../../../../../shared';
 
 export interface ITimelineChainNode {
     event: ITimelineEvent;
@@ -35,7 +16,7 @@ export function localDayKey(isoUtc: string): string {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function formatTimelineDayHeading(isoUtc: string): string {
+function formatTimelineDayHeading(isoUtc: string): string {
     return new Date(isoUtc).toLocaleDateString(undefined, {
         weekday: 'long',
         day: 'numeric',
@@ -44,36 +25,41 @@ export function formatTimelineDayHeading(isoUtc: string): string {
     });
 }
 
+/** "Thu, 4 Dec, 12:54" in the viewer's locale; the year only when it is not this year. */
+export function formatTimelineDateTime(isoUtc: string): string {
+    const date = new Date(isoUtc);
+    return date.toLocaleString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    });
+}
+
+/** "in 3 hours" or "3 hours ago" in the viewer's locale, from `nowMs` (the participant's clock). */
+export function formatRelativeTime(isoUtc: string, nowMs: number): string {
+    const diffSeconds = Math.round((Date.parse(isoUtc) - nowMs) / 1000);
+    const abs = Math.abs(diffSeconds);
+    const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+    if (abs < 3600) return formatter.format(Math.round(diffSeconds / 60), 'minute');
+    if (abs < 86_400) return formatter.format(Math.round(diffSeconds / 3600), 'hour');
+    return formatter.format(Math.round(diffSeconds / 86_400), 'day');
+}
+
 export function formatTimelineLocalTime(isoUtc: string): string {
     return new Date(isoUtc).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
-/** Groups events by local day, newest days first; events within a day newest first. */
-export function groupEventsByDay(events: ITimelineEvent[]): ITimelineDayGroup[] {
-    const sorted = [...events].sort((a, b) => b.at.localeCompare(a.at));
-    const map = new Map<string, ITimelineEvent[]>();
-    for (const event of sorted) {
-        const key = localDayKey(event.at);
-        const bucket = map.get(key) ?? [];
-        bucket.push(event);
-        map.set(key, bucket);
-    }
-    return [...map.entries()]
-        .sort(([a], [b]) => b.localeCompare(a))
-        .map(([dayKey, dayEvents]) => ({
-            dayKey,
-            heading: formatTimelineDayHeading(dayEvents[0].at),
-            events: dayEvents,
-        }));
-}
-
-export function buildTimelineForest(events: ITimelineEvent[]): ITimelineChainNode[] {
+function buildTimelineForest(events: ITimelineEvent[]): ITimelineChainNode[] {
     const byId = new Map(events.map((e) => [e.id, e]));
 
     function childrenOf(parentId: string): ITimelineChainNode[] {
         return events
             .filter((e) => e.links.caused_by === parentId)
-            .sort((a, b) => b.at.localeCompare(a.at))
+            .sort((a, b) => a.at.localeCompare(b.at))
             .map((e) => ({ event: e, children: childrenOf(e.id) }));
     }
 
@@ -85,6 +71,21 @@ export function buildTimelineForest(events: ITimelineEvent[]): ITimelineChainNod
     return roots
         .sort((a, b) => b.at.localeCompare(a.at))
         .map((e) => ({ event: e, children: childrenOf(e.id) }));
+}
+
+/**
+ * The chains of all loaded events, grouped by the local day of their first event, newest first. A chain is built
+ * before the days are split, so an effect on a later day stays under its cause.
+ */
+export function groupChainsByDay(events: ITimelineEvent[]): { dayKey: string; heading: string; chains: ITimelineChainNode[] }[] {
+    const days = new Map<string, ITimelineChainNode[]>();
+    for (const chain of buildTimelineForest(events)) {
+        const key = localDayKey(chain.event.at);
+        days.set(key, [...(days.get(key) ?? []), chain]);
+    }
+    return [...days.entries()]
+        .sort(([a], [b]) => b.localeCompare(a))
+        .map(([dayKey, chains]) => ({ dayKey, heading: formatTimelineDayHeading(chains[0].event.at), chains }));
 }
 
 /** Count every node in a chain subtree (including nested children). */

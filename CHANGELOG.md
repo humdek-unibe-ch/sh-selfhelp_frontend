@@ -32,6 +32,15 @@ No engineering diary, no implementation detail — that belongs in
   Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
 
 ### Changed
+- Participant timeline: three tabs. "History" is the shared admin table, grouped
+  by day, with each effect under its cause (even on a later day), long chains
+  folded and the details of a line opened in place; its filters use the same card
+  as the other admin lists (Type, Action, Date From, Date To, then Apply Filters,
+  Reset and Refresh), and applied filters are in the address. "Coming up" lists
+  what is waiting (soonest first) and marks a job that is due but has not run.
+  "Did not happen" lists failed, skipped and cancelled messages and actions that
+  planned nothing, each with the reason in a sentence. Both carry their count on
+  the tab and ignore the history filters. The test clock sits in the title row.
 - Admin: one back control on every screen opened from a list ("All users", "All
   apps", "All plugins"), left of the page title, as on the CMS app and survey
   screens.

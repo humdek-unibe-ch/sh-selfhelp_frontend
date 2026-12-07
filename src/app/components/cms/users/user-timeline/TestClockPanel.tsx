@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import { Button, Group, Paper, Text } from '@mantine/core';
+import { Button, Group, Text } from '@mantine/core';
 import { IconClock } from '@tabler/icons-react';
 import { formatClockOffset, useMoveTestClock } from '../../../../../hooks/useUserTimeline';
 import classes from './UserTimeline.module.css';
@@ -18,12 +18,12 @@ export function TestClockPanel({ userId, offsetSeconds }: ITestClockPanelProps) 
     const moveClock = useMoveTestClock(userId);
 
     return (
-        <Paper withBorder p="sm" radius="md" className={classes.testClockPanel}>
+        <Group gap="xs" wrap="wrap" align="center" className={classes.testClockPanel}>
             <Group gap="sm" wrap="wrap" align="center">
                 <Group gap={6}>
                     <IconClock size={18} aria-hidden />
                     <Text size="sm">
-                        Clock: <strong>{formatClockOffset(offsetSeconds)}</strong> ahead
+                        Test clock: <strong>{formatClockOffset(offsetSeconds)}</strong> ahead
                     </Text>
                 </Group>
                 <Button
@@ -57,6 +57,6 @@ export function TestClockPanel({ userId, offsetSeconds }: ITestClockPanelProps) 
                     Reset clock
                 </Button>
             </Group>
-        </Paper>
+        </Group>
     );
 }
