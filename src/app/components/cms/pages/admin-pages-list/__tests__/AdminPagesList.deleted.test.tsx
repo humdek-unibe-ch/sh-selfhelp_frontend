@@ -59,6 +59,7 @@ const livePage: IAdminPage = {
     is_system: false,
     is_settings: false,
     crud: 0,
+    menu_eligible: true,
 };
 
 const deletedPage: IAdminPage = {

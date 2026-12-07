@@ -69,6 +69,7 @@ const configPage: IAdminPage = {
     is_system: false,
     is_settings: true,
     crud: 15,
+    menu_eligible: true,
 };
 
 describe('ConfigurationPageEditor F276', () => {

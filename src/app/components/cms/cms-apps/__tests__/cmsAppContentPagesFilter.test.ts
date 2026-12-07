@@ -23,6 +23,7 @@ function makePage(partial: Partial<IAdminPage> & Pick<IAdminPage, 'id_pages' | '
         is_system: false,
         is_settings: false,
         crud: 0,
+        menu_eligible: true,
         cms_app_id: null,
         ...partial,
     };

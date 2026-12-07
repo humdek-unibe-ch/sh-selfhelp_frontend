@@ -74,6 +74,7 @@ describe('useAdminPages configuration pages', () => {
                 is_system: false,
                 is_settings: false,
                 crud: 15,
+                menu_eligible: true,
                 title: 'Home',
             },
             {
@@ -88,6 +89,7 @@ describe('useAdminPages configuration pages', () => {
                 is_system: false,
                 is_settings: true,
                 crud: 15,
+                menu_eligible: true,
                 title: 'Mail',
             },
             {
@@ -102,6 +104,7 @@ describe('useAdminPages configuration pages', () => {
                 is_system: false,
                 is_settings: true,
                 crud: 15,
+                menu_eligible: true,
                 title: 'Mobile app',
             },
         ]);

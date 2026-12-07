@@ -42,6 +42,7 @@ function page(overrides: Partial<IAdminPage> & Pick<IAdminPage, 'id_pages' | 'ke
         is_system: false,
         is_settings: false,
         crud: 15,
+        menu_eligible: true,
         title: overrides.keyword,
         ...overrides,
     };

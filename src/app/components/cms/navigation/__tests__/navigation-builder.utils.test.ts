@@ -81,6 +81,7 @@ describe('navigation-builder.utils', () => {
             is_system: false,
             is_settings: false,
             crud: 15,
+            menu_eligible: true,
         },
         {
             id_pages: 2,
@@ -94,6 +95,7 @@ describe('navigation-builder.utils', () => {
             is_system: false,
             is_settings: false,
             crud: 15,
+            menu_eligible: true,
         },
     ];
 
@@ -301,10 +303,10 @@ describe('menu_eligible page filtering', () => {
     const page = (over: Partial<IAdminPage> & { id_pages: number }): IAdminPage => ({
         keyword: 'p', url: 'p', id_parent_page: null, is_headless: false,
         is_open_access: false, id_page_access_types: 1, id_page_types: 2,
-        is_system: false, is_settings: false, crud: 15, ...over,
+        is_system: false, is_settings: false, crud: 15, menu_eligible: true, ...over,
     });
     // Mirrors the picker predicate in NavigationItemModals.
-    const eligible = (p: IAdminPage) => p.menu_eligible !== false;
+    const eligible = (p: IAdminPage) => p.menu_eligible;
 
     it('drops pages the backend marks ineligible', () => {
         expect(eligible(page({ id_pages: 1, menu_eligible: false }))).toBe(false);
@@ -315,8 +317,8 @@ describe('menu_eligible page filtering', () => {
         expect(eligible(page({ id_pages: 3, is_headless: true, menu_eligible: true }))).toBe(true);
     });
 
-    it('keeps every page when the field is absent (core < 0.1.43)', () => {
-        expect(eligible(page({ id_pages: 4 }))).toBe(true);
+    it('keeps pages with menu_eligible=true', () => {
+        expect(eligible(page({ id_pages: 4, menu_eligible: true }))).toBe(true);
     });
 });
 

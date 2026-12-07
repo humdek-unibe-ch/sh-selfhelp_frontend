@@ -31,6 +31,7 @@ function page(partial: Partial<IAdminPage>): IAdminPage {
         id_page_types: 1,
         id_page_access_types: 1,
         crud: 0,
+        menu_eligible: true,
         ...partial,
     };
 }

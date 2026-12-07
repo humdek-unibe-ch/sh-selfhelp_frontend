@@ -342,20 +342,19 @@ function AddMenuItemModalContent({
     }, [menuItems]);
 
     // Page types that can never appear in a public menu are dropped outright —
-    // unlike headless, an author cannot fix that from the CMS. `menu_eligible`
-    // is absent on cores < 0.1.43, where every page stays listed.
+    // unlike headless, an author cannot fix that from the CMS.
     const ineligiblePageCount = useMemo(
-        () => (pages ?? []).filter((page) => page.menu_eligible === false).length,
+        () => (pages ?? []).filter((page) => !page.menu_eligible).length,
         [pages],
     );
     const availablePages = useMemo(
         () => (pages ?? []).filter(
-            (page) => !usedPageIds.has(page.id_pages) && page.menu_eligible !== false,
+            (page) => !usedPageIds.has(page.id_pages) && page.menu_eligible,
         ),
         [pages, usedPageIds],
     );
     const usedPageCount = (pages ?? []).filter(
-        (page) => usedPageIds.has(page.id_pages) && page.menu_eligible !== false,
+        (page) => usedPageIds.has(page.id_pages) && page.menu_eligible,
     ).length;
     const hiddenPageCount = usedPageCount + ineligiblePageCount;
 

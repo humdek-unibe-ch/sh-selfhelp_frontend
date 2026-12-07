@@ -21,16 +21,26 @@ vi.mock('../../../../../api/admin/navigation.api', () => ({
 vi.mock('../../../../../hooks/useAdminPages', () => ({
     useAdminPages: () => ({
         pages: [
-            { id_pages: 10, keyword: 'home', url: '/home', id_parent_page: null },
+            {
+                id_pages: 10, keyword: 'home', url: '/home', id_parent_page: null,
+                is_headless: false, is_open_access: true, id_page_access_types: 1, id_page_types: 1,
+                is_system: false, is_settings: false, crud: 0, menu_eligible: true,
+            },
             // Carries a localized title: the picker shows it before the keyword.
             {
                 id_pages: 11,
                 keyword: 'about',
                 url: '/about',
                 id_parent_page: null,
+                is_headless: false, is_open_access: true, id_page_access_types: 1, id_page_types: 1,
+                is_system: false, is_settings: false, crud: 0, menu_eligible: true,
                 titles: [{ language_id: 1, title: 'Über uns' }],
             },
-            { id_pages: 12, keyword: 'contact', url: '/contact', id_parent_page: null },
+            {
+                id_pages: 12, keyword: 'contact', url: '/contact', id_parent_page: null,
+                is_headless: false, is_open_access: true, id_page_access_types: 1, id_page_types: 1,
+                is_system: false, is_settings: false, crud: 0, menu_eligible: true,
+            },
         ],
         isLoading: false,
     }),
