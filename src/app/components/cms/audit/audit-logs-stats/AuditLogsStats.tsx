@@ -25,7 +25,7 @@ import { IconAlertCircle, IconDatabase, IconShield, IconShieldCheck, IconTrendin
 import { useAuditStats, useAuditLogs } from '../../../../../hooks/useAuditLogs';
 import { DatePickerInput } from '@mantine/dates';
 import type { IAuditStatsParams } from '../../../../../types/responses/admin/audit.types';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { adminTableClasses as tableStyles } from '../../shared/admin-table';
 
 export function AuditLogsStats() {
@@ -168,7 +168,7 @@ export function AuditLogsStats() {
                 onReset={clearFilters}
                 onRefresh={refetch}
                 isFetching={isFetching}
-                isApplyDisabled={localDateRange === dateRange}
+                isApplyDisabled={sameFilterValues(localDateRange, dateRange)}
               />
               </Group>
             </Stack>
