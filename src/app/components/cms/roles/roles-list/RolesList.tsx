@@ -492,7 +492,8 @@ export function RolesList({
         <PageHeader
           title="Roles Management"
           subtitle="Manage user roles and their permissions"
-          badge={rolesData?.pagination.totalCount ?? 0}
+          badge={rolesData?.pagination.totalCount}
+          badgeLoading={rolesData === undefined && isFetching}
           badgeAriaLabel="roles"
         >
           {mayCreateRoles && (
