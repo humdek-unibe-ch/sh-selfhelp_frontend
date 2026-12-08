@@ -9,7 +9,7 @@ import { ActionIcon, Box, Group, LoadingOverlay, Select, Stack, Table, Text, Tex
 import { IconSearch, IconX } from '@tabler/icons-react';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { AdminTableFooter, adminTableClasses as tableStyles } from '../admin-table';
 import { UserStatusBadge, UserStatusFilterSelect } from '../user-status';
 import { useUsers } from '../../../../../hooks/useUsers';
@@ -93,7 +93,7 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
             }}
             onRefresh={refetch}
             isFetching={isFetching}
-            isApplyDisabled={form === applied}
+            isApplyDisabled={sameFilterValues(form, applied)}
           />
         </Group>
 
