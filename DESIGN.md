@@ -67,7 +67,7 @@ Use the shared parts; do not copy them (paths under `src/app/components/`):
 - `AdminShell` with an `aside` and `InspectorLayout` for edit-in-place screens (page editor is the reference); `DecisionDialog` when the server asks before it writes; `LockedField`, `FieldLabelWithTooltip`, `collapsible-section`, `locale-tabs`.
 - Buttons: one filled button for the main action of a screen or modal; others `default` or `subtle`; red only for destructive actions; icon-only buttons are `ActionIcon` with an `aria-label`.
 - Forms: label above the field, required fields marked by Mantine's `withAsterisk`, help in `description`, the error under the field; no placeholder as the only label.
-- Loading: a `Skeleton` in the shape of the content it replaces, not a page-centre spinner; a button that saves shows its own loader.
+- Loading: a `Skeleton` in the shape of the content it replaces, not a page-centre spinner; a button that saves shows its own loader. Never show a count, percentage or verdict before its data has loaded (no "0" in a header badge, no "All clear"): show a placeholder instead (`PageHeader` `badgeLoading`).
 - Errors from requests go through `showErrorNotification`; one green notification per successful action.
 - Icons: `@tabler/icons-react` only.
 
