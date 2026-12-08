@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-11-20.
+Last verified: 2026-12-07.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 ## Permission Architecture
@@ -44,9 +44,12 @@ graph TD
 ## ACL Management System
 
 ```typescript
-// Page access for groups: one right, select (can see the page and use its forms)
+// Page access for groups: one right, select (can see the page and use its forms).
+// Shape matches the group API response (`AdminGroupService::formatAclForResponse`).
 interface IGroupPageAcl {
     page_id: number;
+    page_keyword: string;
+    page_url: string | null;
     acl_select: boolean;
 }
 

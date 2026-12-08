@@ -50,9 +50,8 @@ const TILES: ITile[] = [
  * Status select's job (it goes through Apply Filters like every other backend
  * query param), and the tiles highlight whichever status is applied.
  *
- * These are independent counts, not a breakdown of `total`: the unused
- * `interested`/`auto_created` statuses count toward `total` but have no tile,
- * so never render these as parts of a whole (stacked bar, % of total).
+ * These are independent counts, not a breakdown of `total`: never render them
+ * as parts of a whole (stacked bar, % of total).
  */
 export function UsersStatsTiles({
   stats,

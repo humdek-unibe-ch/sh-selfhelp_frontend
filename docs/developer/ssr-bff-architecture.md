@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-12-04.
+Last verified: 2026-12-07.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 This document explains **why** the SelfHelp frontend is structured the
