@@ -47,7 +47,7 @@ import { ActionOverdueResumeDialog } from '../action-state/ActionOverdueResumeDi
 import { useResumeActionFromList } from '../action-state/useResumeActionFromList';
 import { useDataTables } from '../../../../../hooks/useData';
 import { useLookupsByType } from '../../../../../hooks/useLookups';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { AdminTableFooter, adminTableClasses as tableStyles } from '../../shared/admin-table';
@@ -450,7 +450,7 @@ export function ActionsPage() {
                                     onReset={handleResetFilters}
                                     onRefresh={() => refetch()}
                                     isFetching={isFetching}
-                                    isApplyDisabled={filterParams === params && showDeleted === (params.deleted === 'include')}
+                                    isApplyDisabled={sameFilterValues(filterParams, params) && showDeleted === (params.deleted === 'include')}
                                 />
                             </Group>
                         </Group>
