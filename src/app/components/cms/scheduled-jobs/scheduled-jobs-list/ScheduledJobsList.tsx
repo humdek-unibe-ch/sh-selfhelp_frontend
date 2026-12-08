@@ -57,7 +57,7 @@ import classes from './ScheduledJobsList.module.css';
 import { getJobStatusColor } from '../utils/job-status';
 import { ScheduledJobActionsMenuItems } from '../utils/ScheduledJobActionsMenuItems';
 import { useScheduledJobRights } from '../utils/useScheduledJobRights';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
@@ -798,7 +798,7 @@ export function ScheduledJobsList({
                 onReset={handleResetFilters}
                 onRefresh={() => refetch()}
                 isFetching={isFetching}
-                isApplyDisabled={filterParams === params}
+                isApplyDisabled={sameFilterValues(filterParams, params)}
               />
             </Stack>
           </Paper>
