@@ -648,7 +648,8 @@ export function UsersList({
         <PageHeader
           title="Users Management"
           subtitle="Manage user accounts, permissions, and settings"
-          badge={usersData?.pagination.totalCount ?? 0}
+          badge={usersData?.pagination.totalCount}
+          badgeLoading={usersData === undefined && isFetching}
           badgeAriaLabel="users"
         >
           <Group gap="xs">
