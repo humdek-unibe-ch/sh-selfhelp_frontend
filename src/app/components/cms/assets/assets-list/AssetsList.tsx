@@ -442,7 +442,8 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         <PageHeader
           title="Assets Management"
           subtitle="Upload and manage media files. Assets without groups are public; add groups to restrict who can see them."
-          badge={allAssetsData?.pagination.total ?? 0}
+          badge={allAssetsData?.pagination.total}
+          badgeLoading={allAssetsData === undefined && isLoading}
           badgeAriaLabel="assets"
         >
           {permissions.canCreate && (
