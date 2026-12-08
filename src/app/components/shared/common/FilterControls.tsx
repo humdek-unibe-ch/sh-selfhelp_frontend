@@ -16,6 +16,10 @@ interface FilterActionsProps {
   showReset?: boolean;
 }
 
+/**
+ * The buttons of the shared filter card. Only Refresh shows the loading state while the list fetches; Apply and
+ * Reset keep their labels, so the card never turns into three spinners.
+ */
 export function FilterActions({
   onApply,
   onReset,
@@ -31,7 +35,6 @@ export function FilterActions({
         variant="filled"
         color="blue"
         onClick={onApply}
-        loading={isFetching}
         disabled={isApplyDisabled}
       >
         Apply Filters
@@ -42,7 +45,6 @@ export function FilterActions({
           leftSection={<IconRestore size={16} />}
           color="gray"
           onClick={onReset}
-          loading={isFetching}
         >
           Reset
         </Button>

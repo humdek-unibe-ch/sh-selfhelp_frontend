@@ -19,4 +19,11 @@ describe('FilterActions', () => {
         const row = screen.getByRole('button', { name: 'Apply Filters' }).parentElement;
         expect(row?.style.getPropertyValue('--group-wrap')).toBe('wrap');
     });
+
+    it('shows the loading state only on Refresh while the list fetches; Apply and Reset keep their labels', () => {
+        renderActions({ isFetching: true });
+        expect(screen.getByRole('button', { name: 'Refresh' })).toHaveAttribute('data-loading');
+        expect(screen.getByRole('button', { name: 'Apply Filters' })).not.toHaveAttribute('data-loading');
+        expect(screen.getByRole('button', { name: 'Reset' })).not.toHaveAttribute('data-loading');
+    });
 });
