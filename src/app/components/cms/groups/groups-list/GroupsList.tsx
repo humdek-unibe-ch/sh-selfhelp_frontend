@@ -388,7 +388,8 @@ export function GroupsList({
         <PageHeader
           title="Groups Management"
           subtitle="Manage user groups and their permissions"
-          badge={groupsData?.pagination.totalCount ?? 0}
+          badge={groupsData?.pagination.totalCount}
+          badgeLoading={groupsData === undefined && isFetching}
           badgeAriaLabel="groups"
         >
           {canCreateGroup && (
