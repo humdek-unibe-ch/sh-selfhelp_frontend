@@ -67,6 +67,9 @@ vi.mock('../../../../../../hooks/useAssets', () => ({
 import { describeApiError } from '../../../../../../utils/api-error-texts';
 import { AssetsList } from '../AssetsList';
 
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
+
 const asset = (id: number, name: string, extras: Record<string, unknown> = {}) => ({
   id,
   uuid: `${String(id).repeat(8)}-1111-4111-8111-111111111111`,
@@ -105,12 +108,12 @@ describe('AssetsList mark-deleted (C3)', () => {
   it('shows the Show deleted switch only for delete-right holders', async () => {
     hasPermission.mockImplementation((p) => p === PERMISSIONS.ADMIN_ASSET_UPDATE);
     const { unmount } = renderWithProviders(<AssetsList />);
-    expect(screen.queryByRole('switch', { name: /show deleted/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('show-deleted-filter')).not.toBeInTheDocument();
     unmount();
 
     hasPermission.mockImplementation(allAssetPerms);
     renderWithProviders(<AssetsList />);
-    expect(await screen.findByRole('switch', { name: /show deleted/i })).toBeInTheDocument();
+    expect(await screen.findByTestId('show-deleted-filter')).toBeInTheDocument();
   });
 
   it('sends deleted=include for assets and folders when Show deleted is on', async () => {
@@ -118,7 +121,10 @@ describe('AssetsList mark-deleted (C3)', () => {
     const user = userEvent.setup();
     renderWithProviders(<AssetsList />);
 
-    await user.click(await screen.findByRole('switch', { name: /show deleted/i }));
+    await user.click(await screen.findByTestId('show-deleted-filter'));
+    await user.click(await screen.findByText('Include deleted'));
+    // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+    await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
 
     await waitFor(() => {
       expect(listRequests.some((r) => r.deleted === 'include')).toBe(true);
@@ -133,7 +139,10 @@ describe('AssetsList mark-deleted (C3)', () => {
     ];
     const user = userEvent.setup();
     renderWithProviders(<AssetsList />);
-    await user.click(await screen.findByRole('switch', { name: /show deleted/i }));
+    await user.click(await screen.findByTestId('show-deleted-filter'));
+    await user.click(await screen.findByText('Include deleted'));
+    // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+    await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
 
     expect(await screen.findByText('logo.png')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restore logo.png' })).toBeInTheDocument();
@@ -146,7 +155,10 @@ describe('AssetsList mark-deleted (C3)', () => {
     assetsState.assets = [asset(5, 'old.png', { deleted_at: '2026-11-02T12:00:00Z' })];
     const user = userEvent.setup();
     renderWithProviders(<AssetsList />);
-    await user.click(await screen.findByRole('switch', { name: /show deleted/i }));
+    await user.click(await screen.findByTestId('show-deleted-filter'));
+    await user.click(await screen.findByText('Include deleted'));
+    // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+    await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
     await screen.findByText('old.png');
 
     await user.click(screen.getByRole('button', { name: 'Restore old.png' }));

@@ -89,7 +89,7 @@ const BULK_COPY = {
   },
 };
 
-const DEFAULT_FILTERS = { search: '', groupId: null as string | null, pageSize: 20 };
+const DEFAULT_FILTERS = { search: '', groupId: null as string | null, pageSize: 20, showDeleted: false };
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -125,11 +125,11 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
   const [renamingId, setRenamingId] = useState<number | null>(null);
   // undefined = no new folder is being named; null = at the top level; id = inside that folder.
   const [creatingIn, setCreatingIn] = useState<number | null | undefined>(undefined);
-  const [showDeleted, setShowDeleted] = useState(false);
   const [restoringAssetId, setRestoringAssetId] = useState<number | null>(null);
   const [restoringFolderId, setRestoringFolderId] = useState<number | null>(null);
 
-  const deletedFilter = deletedFilterFor(showDeleted);
+  // "Show deleted" is part of the draft: the list changes on Apply Filters, like every other filter.
+  const deletedFilter = deletedFilterFor(filters.showDeleted);
 
   const deleteAssetMutation = useDeleteAsset();
   const restoreAssetMutation = useRestoreAsset();
@@ -503,8 +503,8 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
               />
               {permissions.canDelete ? (
                 <ShowDeletedSwitch
-                  checked={showDeleted}
-                  onChange={setShowDeleted}
+                  checked={draft.showDeleted}
+                  onChange={(checked) => setDraft({ ...draft, showDeleted: checked })}
                   itemsLabel="assets"
                 />
               ) : null}
