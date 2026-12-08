@@ -409,6 +409,7 @@ export function TranslationsPage() {
                 title="Translations"
                 subtitle={languagePairSubtitle}
                 badge={missingTotal}
+                badgeLoading={summaryQuery.isLoading}
                 badgeAriaLabel="missing translations"
             >
                 <Button
