@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 "use client";
 
-import { Group, Text, Title, Badge, Container } from '@mantine/core';
+import { Group, Text, Title, Badge, Stack } from '@mantine/core';
 import { type ReactNode } from 'react';
 import { BackButton, type IBackButtonProps } from './BackButton';
 
@@ -21,6 +21,11 @@ interface PageHeaderProps {
   children?: ReactNode;
 }
 
+/**
+ * The header of an admin screen: the title row (back step, title, count) with the screen's actions on the same
+ * row, and the subtitle on its own line below, so a long subtitle never pushes the actions onto a second row.
+ * On a narrow screen the actions wrap under the title.
+ */
 export function PageHeader({
   title,
   subtitle,
@@ -30,40 +35,36 @@ export function PageHeader({
   children
 }: PageHeaderProps) {
   return (
-    <Group justify="space-between" align="center" wrap="wrap" gap="lg">
-      {/* Left side */}
-      <Group>
-        <Container pl={0}>
-          <Group gap={8} align="center">
-            {back && <BackButton {...back} />}
-            {/* The screen's main heading; kept at the h2 visual size. */}
-            <Title order={1} size="h2">{title}</Title>
-            {badge !== undefined && (
-              <Badge
-                variant="light"
-                color="blue"
-                size="lg"
-                radius="xl"
-                aria-label={`${badge} ${badgeAriaLabel ?? title}`}
-              >
-                {badge}
-              </Badge>
-            )}
-          </Group>
-          {subtitle && (
-            <Text size="sm" c="dimmed" mt={4}>
-              {subtitle}
-            </Text>
+    <Stack gap={4}>
+      <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+        <Group gap={8} align="center">
+          {back && <BackButton {...back} />}
+          {/* The screen's main heading; kept at the h2 visual size. */}
+          <Title order={1} size="h2">{title}</Title>
+          {badge !== undefined && (
+            <Badge
+              variant="light"
+              color="blue"
+              size="lg"
+              radius="xl"
+              aria-label={`${badge} ${badgeAriaLabel ?? title}`}
+            >
+              {badge}
+            </Badge>
           )}
-        </Container>
-      </Group>
-
-      {/* Right side - Legend, buttons, etc. */}
-      {children && (
-        <Group gap="sm" align="center">
-          {children}
         </Group>
+
+        {children && (
+          <Group gap="sm" align="center">
+            {children}
+          </Group>
+        )}
+      </Group>
+      {subtitle && (
+        <Text size="sm" c="dimmed">
+          {subtitle}
+        </Text>
       )}
-    </Group>
+    </Stack>
   );
 }

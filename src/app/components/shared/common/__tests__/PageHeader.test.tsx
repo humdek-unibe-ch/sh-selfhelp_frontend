@@ -32,4 +32,15 @@ describe('PageHeader', () => {
         renderWithProviders(<PageHeader title="Languages" badge={3} />);
         expect(screen.getByLabelText('3 Languages')).toBeInTheDocument();
     });
+
+    it('keeps the actions and the subtitle apart, so a long subtitle does not push the actions down', () => {
+        renderWithProviders(
+            <PageHeader title="Assets" subtitle="A long explanation of what this screen is for and who sees what.">
+                <button type="button">Upload</button>
+            </PageHeader>,
+        );
+        const titleRow = screen.getByRole('heading', { level: 1, name: 'Assets' }).parentElement?.parentElement;
+        expect(titleRow).toContainElement(screen.getByRole('button', { name: 'Upload' }));
+        expect(titleRow).not.toHaveTextContent('A long explanation');
+    });
 });
