@@ -51,7 +51,7 @@ import { useCanReadRegistrationCodes, useCanCreateRegistrationCodes } from '../.
 import { ROUTES } from '../../../../config/routes.config';
 import { PageHeader } from '../../shared/common/PageHeader';
 import { EmptyState } from '../../shared/common/EmptyState';
-import { FilterActions } from '../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../shared/common/FilterControls';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
 import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../shared/admin-table';
 import { RegistrationCodesStatsTiles } from './RegistrationCodesStatsTiles';
@@ -392,7 +392,7 @@ export function RegistrationCodesPage() {
                                     onReset={handleResetFilters}
                                     onRefresh={refetch}
                                     isFetching={isFetching}
-                                    isApplyDisabled={filterParams === params}
+                                    isApplyDisabled={sameFilterValues(filterParams, params)}
                                 />
                             </Group>
                         </Group>
