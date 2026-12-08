@@ -13,7 +13,7 @@ Researchers and study staff who run studies on SelfHelp 2 through the admin CMS:
 SelfHelp 2 is a CMS for running research studies: pages built from sections, forms and surveys, participants with groups and roles, actions and scheduled jobs that react to what a participant does, and a mobile app. The admin must let a researcher do a task quickly and be sure of the result.
 
 ## Operating Context
-Used on any device: desktop, laptop, tablet or phone, during study set-up and while a study runs. Every admin screen must work from phone width up; dense screens may show less at once on small screens but never lose a function. People return to the same screens often. Some people may not see everything: rights and blinding hide data.
+Used on any device: desktop, laptop, tablet or phone, during study set-up and while a study runs. Every admin screen must work from phone width up: on a phone, people view, search and make light edits (change a field, save, publish); heavy editing such as drag and drop, building page structure or bulk changes may need a larger screen. Dense screens may show less at once on small screens, but what they show stays readable and usable. People return to the same screens often. Some people may not see everything: rights and blinding hide data.
 
 ## Capabilities and Constraints
 - Next.js, Mantine 9 and Tailwind; the look is Mantine. The admin has one look built from shared parts (modals, page header, filters, admin table, empty state).
