@@ -48,7 +48,7 @@ import { AssetFormModal } from '../asset-form-modal/AssetFormModal';
 import { AssetFolderAccessModal } from '../asset-folder-access-modal/AssetFolderAccessModal';
 import { BulkGroupMembershipModal } from '../../users/users-list/BulkGroupMembershipModal';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import type { IAsset, IAssetFolder } from '../../../../../api/admin/asset.api';
 import { AdminTableFooter, adminTableClasses as tableStyles } from '../../shared/admin-table';
 import { PageHeader } from '../../../shared/common/PageHeader';
@@ -513,7 +513,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
                 onReset={resetFilters}
                 onRefresh={() => void refetch()}
                 isFetching={isFetching}
-                isApplyDisabled={draft === filters}
+                isApplyDisabled={sameFilterValues(draft, filters)}
               />
             </Group>
           </Group>
