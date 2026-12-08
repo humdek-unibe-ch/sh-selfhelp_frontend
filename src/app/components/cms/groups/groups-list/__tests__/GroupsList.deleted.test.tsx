@@ -71,6 +71,9 @@ vi.mock('../../../../../../api/admin/revision-history.api', () => ({
 
 import { GroupsList } from '../GroupsList';
 
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
+
 describe('GroupsList show deleted and restore (C3)', () => {
     beforeEach(() => {
         notify.mockReset();
@@ -96,15 +99,19 @@ describe('GroupsList show deleted and restore (C3)', () => {
         state.held.delete('admin.group.delete');
         renderWithProviders(<GroupsList />);
         await screen.findByText('Live Team');
-        expect(screen.queryByTestId('show-deleted-switch')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('show-deleted-filter')).not.toBeInTheDocument();
         expect(state.listParams.deleted).toBeUndefined();
     });
 
-    it('sends deleted=include when the switch is turned on', async () => {
+    it('waits for Apply Filters before it sends deleted=include', async () => {
         const user = userEvent.setup();
         renderWithProviders(<GroupsList />);
         await screen.findByText('Live Team');
-        await user.click(screen.getByTestId('show-deleted-switch'));
+        await user.click(await screen.findByTestId('show-deleted-filter'));
+        await user.click(await screen.findByText('Include deleted'));
+        expect(state.listParams.deleted).toBeUndefined();
+        // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+        await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
         await waitFor(() => expect(state.listParams.deleted).toBe('include'));
         expect(await screen.findByText('Old Team')).toBeInTheDocument();
     });
@@ -113,7 +120,10 @@ describe('GroupsList show deleted and restore (C3)', () => {
         const user = userEvent.setup();
         renderWithProviders(<GroupsList />);
         await screen.findByText('Live Team');
-        await user.click(screen.getByTestId('show-deleted-switch'));
+        await user.click(await screen.findByTestId('show-deleted-filter'));
+        await user.click(await screen.findByText('Include deleted'));
+        // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+        await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
         await screen.findByText('Old Team');
         expect(screen.getByTestId('deleted-badge')).toBeInTheDocument();
         expect(screen.getByTestId('restore-button')).toBeInTheDocument();
@@ -127,7 +137,10 @@ describe('GroupsList show deleted and restore (C3)', () => {
         const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
         await screen.findByText('Live Team');
-        await user.click(screen.getByTestId('show-deleted-switch'));
+        await user.click(await screen.findByTestId('show-deleted-filter'));
+        await user.click(await screen.findByText('Include deleted'));
+        // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+        await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
         await screen.findByText('Old Team');
         await user.click(screen.getByTestId('restore-button'));
 
@@ -154,7 +167,10 @@ describe('GroupsList show deleted and restore (C3)', () => {
 
         renderWithProviders(<GroupsList />);
         await screen.findByText('Live Team');
-        await user.click(screen.getByTestId('show-deleted-switch'));
+        await user.click(await screen.findByTestId('show-deleted-filter'));
+        await user.click(await screen.findByText('Include deleted'));
+        // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+        await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
         await screen.findByText('Old Team');
         await user.click(screen.getByTestId('restore-button'));
 

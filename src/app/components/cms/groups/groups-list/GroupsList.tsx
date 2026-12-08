@@ -190,8 +190,8 @@ export function GroupsList({
     setShowDeleted(checked);
     const deleted = deletedFilterFor(checked);
     const next = (prev: IGroupsListParams) => ({ ...prev, deleted, page: 1 });
+    // Part of the draft: the list changes on Apply Filters, like every other filter.
     setFilterParams(next);
-    setParams(next);
   }, []);
 
   // Define table columns
