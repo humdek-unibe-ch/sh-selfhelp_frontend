@@ -27,7 +27,7 @@ import { useCmsPreferences } from '../../../../../hooks/usePreferences';
 import type { IUserBasic } from '../../../../../types/responses/admin/users.types';
 import { DataTablesViewer } from '../tables/DataTablesViewer';
 import { BulkExportModal } from '../modals/BulkExportModal';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { ShowDeletedSwitch } from '../../shared/deleted-items';
 import { useAuthUser } from '../../../../../hooks/useUserData';
@@ -368,7 +368,10 @@ export function DataAdminPage() {
               onReset={handleResetFilters}
               onRefresh={handleRefresh}
               isFetching={isTablesFetching}
-              isApplyDisabled={false}
+              isApplyDisabled={sameFilterValues(
+                { userId: selectedUserId, tableIds: selectedTableIds, showDeletedRows, languageId: selectedLanguageId },
+                { userId: activeSelectedUserId, tableIds: activeTableIds, showDeletedRows: activeShowDeletedRows, languageId: activeSelectedLanguageId },
+              )}
             />
           </Stack>
         </Card>

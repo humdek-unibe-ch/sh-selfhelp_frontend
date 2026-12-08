@@ -46,7 +46,10 @@ vi.mock('../../../../../../hooks/usePreferences', () => ({
 // Keep the test focused on the alert/permission gate, not child chrome.
 vi.mock('../../tables/DataTablesViewer', () => ({ DataTablesViewer: () => <div data-testid="viewer" /> }));
 vi.mock('../../modals/BulkExportModal', () => ({ BulkExportModal: () => null }));
-vi.mock('../../../../shared/common/FilterControls', () => ({ FilterActions: () => <div data-testid="filters" /> }));
+vi.mock('../../../../shared/common/FilterControls', async (importOriginal) => ({
+    ...(await importOriginal<typeof FilterControlsModule>()),
+    FilterActions: () => <div data-testid="filters" />,
+}));
 vi.mock('../../../../shared/common/PageHeader', () => ({
     PageHeader: ({ title, children }: { title: string; children?: React.ReactNode }) => (
         <div><h2>{title}</h2>{children}</div>
@@ -54,6 +57,7 @@ vi.mock('../../../../shared/common/PageHeader', () => ({
 }));
 
 import { DataAdminPage } from '../DataAdminPage';
+import type * as FilterControlsModule from '../../../../shared/common/FilterControls';
 
 const ALERT = /No Access to Data Tables/i;
 
