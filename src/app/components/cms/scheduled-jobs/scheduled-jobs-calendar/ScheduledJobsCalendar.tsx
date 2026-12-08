@@ -42,7 +42,7 @@ import { EventHoverDetails } from "./EventHoverDetails";
 import classes from "./ScheduledJobsCalendar.module.css";
 import { ScheduledJobActionsMenuItems } from "../utils/ScheduledJobActionsMenuItems";
 import { type DateStringValue, getStartOfWeek } from "@mantine/dates";
-import { FilterActions } from "../../../shared/common/FilterControls";
+import { FilterActions, sameFilterValues } from "../../../shared/common/FilterControls";
 import { EmptyState } from "../../../shared/common/EmptyState";
 import { PageHeader } from "../../../shared/common/PageHeader";
 
@@ -432,7 +432,10 @@ export default function ScheduledJobsCalendar() {
               onReset={handleResetFilters}
               onRefresh={handleRefresh}
               isFetching={isFetching}
-              isApplyDisabled={!isFiltersActive}
+              isApplyDisabled={sameFilterValues(
+                { userId: currentUserId, actionId: currentActionId },
+                { userId: params.userId, actionId: params.actionId },
+              )}
             />
           </Group>
         </Paper>
