@@ -25,7 +25,8 @@ export function FilterActions({
   showReset = true,
 }: FilterActionsProps) {
   return (
-    <Group gap="sm" justify="flex-end" wrap="nowrap">
+    // Wraps on a narrow screen so no button is cut off by the filter card.
+    <Group gap="sm" justify="flex-end" wrap="wrap">
       <Button
         variant="filled"
         color="blue"
