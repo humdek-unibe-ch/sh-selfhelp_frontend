@@ -50,7 +50,7 @@ import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import type { IGroupDetails, IGroupsListParams } from '../../../../../types/responses/admin/groups.types';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 import { GroupMembersModal } from './GroupMembersModal';
@@ -451,7 +451,7 @@ export function GroupsList({
                 onReset={handleResetFilters}
                 onRefresh={refetch}
                 isFetching={isFetching}
-                isApplyDisabled={filterParams === params}
+                isApplyDisabled={sameFilterValues(filterParams, params)}
               />
             </Group>
           </Group>
