@@ -383,7 +383,8 @@ export default function ScheduledJobsCalendar() {
           <PageHeader
             title="Scheduled Jobs Calendar"
             subtitle="Manage and monitor scheduled jobs via calendar"
-            badge={scheduledJobsData?.totalCount ?? 0}
+            badge={scheduledJobsData?.totalCount}
+            badgeLoading={scheduledJobsData === undefined && isFetching}
             badgeAriaLabel="jobs"
           >
             {/* Legend as children */}
