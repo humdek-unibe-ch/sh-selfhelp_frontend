@@ -14,7 +14,16 @@ No engineering diary, no implementation detail — that belongs in
 
 ## Unreleased
 
+### Removed
+- The unused `profile-link` account-menu chain (`getProfilePagesSSR`,
+  `selectProfilePages`, and the SSR profile-pages prop on the site header). The
+  signed-in account menu is always Profile and Log out.
+- Mantine `*Alias` type aliases kept only for old imports.
+
 ### Changed
+- Group page-access type `IGroupPageAcl` matches the server
+  (`page_id`, `page_keyword`, `page_url`, `acl_select`).
+- The condition builder page picker maps pages by keyword only.
 - Pins `@selfhelp/shared` **1.37.0** and removes leftover compatibility fallbacks
   from pre-0.2 contracts (legacy section-create response aliases, old auth-events
   bootstrap shape, deprecated field aliases and soft guards).
@@ -65,6 +74,13 @@ No engineering diary, no implementation detail — that belongs in
   sections everywhere keep their content mounted and only hide it.
 
 ### Fixed
+- The Plugins admin safe-mode alert names `php bin/console selfhelp:safe-mode
+  --disable` (the removed `selfhelp:plugin:safe-mode` command is gone).
+- `npm run e2e:up` no longer opens console windows on Windows.
+- Group page access: reopening the dialog after a save shows the saved Can see
+  ticks again when the group was still in the React Query cache (the modal
+  remounts on each open). Each page row also shows its public URL next to the
+  keyword.
 - The e2e harness leaves the backend's `test` cache usable after it removes the
   fixture plugin (no `QaLiveJobHandler does not exist` on the next backend run),
   no longer leaves a broken `.next/dev/types` behind that fails `next build`, and
