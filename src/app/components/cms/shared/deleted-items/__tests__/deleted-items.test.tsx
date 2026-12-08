@@ -8,15 +8,28 @@ import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
 import { DeletedBadge, RestoreActionIcon, ShowDeletedSwitch } from '..';
 
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
+
 describe('shared deleted-items parts (contract C3)', () => {
-    it('the switch reports what the person chose', async () => {
+    it('in a filter card it is a select like the other filters, and reports what the person chose', async () => {
         const onChange = vi.fn();
         renderWithProviders(<ShowDeletedSwitch checked={false} onChange={onChange} itemsLabel="groups" />);
 
-        await userEvent.click(screen.getByRole('switch', { name: /Show deleted/ }));
+        const select = screen.getByRole('combobox', { name: 'Deleted groups' });
+        expect(select).toHaveValue('Hide deleted');
+        await userEvent.click(select);
+        await userEvent.click(await screen.findByText('Include deleted'));
 
         expect(onChange).toHaveBeenCalledWith(true);
-        expect(screen.getByText('Include deleted groups, so they can be restored.')).toBeInTheDocument();
+    });
+
+    it('beside the switch where there is no filter row (sidebar)', async () => {
+        const onChange = vi.fn();
+        renderWithProviders(<ShowDeletedSwitch checked={false} onChange={onChange} itemsLabel="pages" layout="inline" />);
+        expect(screen.getByText('Include deleted pages, so they can be restored.')).toBeVisible();
+        await userEvent.click(screen.getByRole('switch', { name: /Show deleted/ }));
+        expect(onChange).toHaveBeenCalledWith(true);
     });
 
     it('the badge says "Deleted"', () => {
