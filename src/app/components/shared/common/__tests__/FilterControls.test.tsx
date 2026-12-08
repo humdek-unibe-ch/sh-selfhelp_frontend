@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
-import { FilterActions } from '../FilterControls';
+import { FilterActions, sameFilterValues } from '../FilterControls';
 
 function renderActions(props: Partial<Parameters<typeof FilterActions>[0]> = {}) {
     return renderWithProviders(
@@ -25,5 +25,25 @@ describe('FilterActions', () => {
         expect(screen.getByRole('button', { name: 'Refresh' })).toHaveAttribute('data-loading');
         expect(screen.getByRole('button', { name: 'Apply Filters' })).not.toHaveAttribute('data-loading');
         expect(screen.getByRole('button', { name: 'Reset' })).not.toHaveAttribute('data-loading');
+    });
+});
+
+describe('sameFilterValues', () => {
+    it('treats a draft with the same values as unchanged, even when it is a new object', () => {
+        expect(sameFilterValues({ search: 'anna', page: 1 }, { search: 'anna', page: 1 })).toBe(true);
+    });
+
+    it('treats empty string, null and undefined as the same "no filter"', () => {
+        expect(sameFilterValues({ search: '', status: null }, { status: undefined })).toBe(true);
+    });
+
+    it('compares lists and dates by value', () => {
+        expect(sameFilterValues({ groups: [1, 2], from: new Date(2026, 6, 13) }, { groups: [1, 2], from: new Date(2026, 6, 13) })).toBe(true);
+        expect(sameFilterValues({ groups: [1, 2] }, { groups: [2, 1] })).toBe(false);
+    });
+
+    it('sees a real change', () => {
+        expect(sameFilterValues({ search: 'anna' }, { search: 'ben' })).toBe(false);
+        expect(sameFilterValues({ search: 'anna' }, {})).toBe(false);
     });
 });
