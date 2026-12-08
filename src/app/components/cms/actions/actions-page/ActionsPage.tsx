@@ -378,7 +378,8 @@ export function ActionsPage() {
                 <PageHeader
                     title="Actions"
                     subtitle="Manage and monitor actions"
-                    badge={data?.pagination?.totalCount ?? 0}
+                    badge={data?.pagination?.totalCount}
+                    badgeLoading={data === undefined && isFetching}
                     badgeAriaLabel="actions"
                 >
                     {canCreate && (
