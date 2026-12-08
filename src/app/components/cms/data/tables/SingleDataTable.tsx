@@ -423,12 +423,11 @@ export default function SingleDataTable({
           <Checkbox
             label="Show content version"
             checked={columnVisibility.content_ref !== false}
-            onChange={(event) =>
-              setColumnVisibility((previous) => ({
-                ...previous,
-                content_ref: event.currentTarget.checked,
-              }))
-            }
+            onChange={(event) => {
+              // Read the value now: React clears currentTarget before the updater below runs.
+              const showContentRef = event.currentTarget.checked;
+              setColumnVisibility((previous) => ({ ...previous, content_ref: showContentRef }));
+            }}
           />
         )}
       </Group>
