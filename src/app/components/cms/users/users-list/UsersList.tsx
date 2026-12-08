@@ -76,7 +76,7 @@ import { UserStatusBadge, UserStatusFilterSelect } from '../../shared/user-statu
 import classes from './UsersList.module.css';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 import { UsersStatsTiles } from './UsersStatsTiles';
 import { UsersBulkActionsBar } from './UsersBulkActionsBar';
@@ -780,7 +780,7 @@ export function UsersList({
                 onReset={handleResetFilters}
                 onRefresh={refetch}
                 isFetching={isFetching}
-                isApplyDisabled={filterParams === params}
+                isApplyDisabled={sameFilterValues(filterParams, params)}
               />
             </Group>
           </Stack>
