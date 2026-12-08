@@ -102,11 +102,11 @@ export function ActionsPage() {
     const [versionsTarget, setVersionsTarget] = useState<IActionDetails | null>(null);
     const [triggerLogTarget, setTriggerLogTarget] = useState<IActionDetails | null>(null);
 
-    const applyShowDeleted = useCallback((checked: boolean) => {
+    const handleShowDeletedChange = useCallback((checked: boolean) => {
         setShowDeleted(checked);
         const deleted = deletedFilterFor(checked);
+        // Part of the draft: the list changes on Apply Filters, like every other filter.
         setFilterParams((prev) => ({ ...prev, page: 1, deleted }));
-        setParams((prev) => ({ ...prev, page: 1, deleted }));
     }, []);
 
     const handleSearch = useCallback((value: string) => {
@@ -126,11 +126,13 @@ export function ActionsPage() {
             sortDirection: 'asc',
             triggerTypeId: undefined,
             dataTableId: undefined,
-            deleted: deletedFilterFor(showDeleted),
+            deleted: deletedFilterFor(false),
         };
+        // Reset clears "Show deleted" too, as on Groups and Roles.
+        setShowDeleted(false);
         setFilterParams(defaultParams);
         setParams(defaultParams);
-    }, [showDeleted]);
+    }, []);
 
     const clearSearch = useCallback(() => handleSearch(''), [handleSearch]);
 
@@ -443,6 +445,13 @@ export function ActionsPage() {
                                     clearable
                                     w={180}
                                 />
+                                {mayDelete && (
+                                    <ShowDeletedSwitch
+                                        checked={showDeleted}
+                                        onChange={handleShowDeletedChange}
+                                        itemsLabel="actions"
+                                    />
+                                )}
                             </Group>
                             <Group justify="flex-end">
                                 <FilterActions
@@ -454,13 +463,6 @@ export function ActionsPage() {
                                 />
                             </Group>
                         </Group>
-                        {mayDelete && (
-                            <ShowDeletedSwitch
-                                checked={showDeleted}
-                                onChange={applyShowDeleted}
-                                itemsLabel="actions"
-                            />
-                        )}
                     </Stack>
                 </Card>
 

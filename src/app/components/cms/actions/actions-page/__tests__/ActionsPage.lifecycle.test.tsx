@@ -11,6 +11,9 @@ import { PERMISSIONS } from '../../../../../../types/auth/jwt-payload.types';
 import type { IActionDetails, IActionsListResponse } from '../../../../../../types/responses/admin/actions.types';
 import { ARMS_HIDDEN_TEXT } from '../../../../../../utils/api-error-texts';
 
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
+
 const action = (overrides: Partial<IActionDetails> & Pick<IActionDetails, 'id' | 'name'>): IActionDetails => ({
     config: null,
     can_update: true,
@@ -180,12 +183,15 @@ describe('ActionsPage lifecycle', () => {
     it('shows Show deleted only for delete holders and sends deleted=include', async () => {
         state.held.delete(PERMISSIONS.ADMIN_ACTION_DELETE);
         const { unmount } = renderWithProviders(<ActionsPage />);
-        expect(screen.queryByTestId('show-deleted-switch')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('show-deleted-filter')).not.toBeInTheDocument();
         unmount();
 
         state.held.add(PERMISSIONS.ADMIN_ACTION_DELETE);
         renderWithProviders(<ActionsPage />);
-        await userEvent.click(screen.getByTestId('show-deleted-switch'));
+        await userEvent.click(await screen.findByTestId('show-deleted-filter'));
+        await userEvent.click(await screen.findByText('Include deleted'));
+        // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+        await userEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
         await waitFor(() => expect(state.listParams.deleted).toBe('include'));
     });
 
