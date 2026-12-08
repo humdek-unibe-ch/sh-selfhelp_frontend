@@ -42,7 +42,6 @@ import { useAdminPages } from '../../../../../hooks/useAdminPages';
 import { useLanguageContext } from '../../../contexts/LanguageContext';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { notifications } from '@mantine/notifications';
-import { type IPageItem } from '../../../../../shared';
 import { 
     getRenderStats, 
     getWarnings, 
@@ -168,16 +167,13 @@ function DebugMenuPanel({ opened, onClose }: IDebugMenuPanelProps) {
     // user has actually opened the menu). On a public page where the menu
     // stays closed these queries never fire, so `/admin/pages` no longer
     // hits Symfony on every reload of a public route.
-    const { pages, headerMenu, footerMenu, routes, profilePages } = useAppNavigation();
+    const { pages, headerMenu, footerMenu, routes } = useAppNavigation();
     const { systemPageLinks, categorizedSystemPages } = useAdminPages();
     const { currentLanguageId, languages, setCurrentLanguageId } = useLanguageContext();
     const pendingPageFetches = useIsFetching({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.PAGE_BY_KEYWORD_ALL });
     const isUpdatingLanguage = pendingPageFetches > 0;
     const { permissionChecker } = useAuth();
 
-    // Derived values for profile pages
-    const profileLinkPage = profilePages.length > 0 ? profilePages[0] : null;
-    const profileChildren = profileLinkPage?.children || [];
     const currentLanguage = languages.find(lang => lang.id === currentLanguageId);
 
     useEffect(() => {
@@ -434,43 +430,18 @@ function DebugMenuPanel({ opened, onClose }: IDebugMenuPanelProps) {
                     <Tabs.Panel value="profile" pt="md">
                         <Stack gap="md">
                             <Text size="sm" c="dimmed">
-                                Profile dropdown data and structure.
+                                The account menu is fixed: Profile and Log out.
                             </Text>
-
-                            <Group>
-                                <Badge color={profileLinkPage ? "green" : "red"}>
-                                    Profile Link: {profileLinkPage ? "Found" : "Not Found"}
-                                </Badge>
-                                <Badge color="blue">Children: {profileChildren.length}</Badge>
-                            </Group>
-
-                            {profileLinkPage && (
-                                <div>
-                                    <Text fw={500} mb="xs">Profile Link Page:</Text>
-                                    <Code block>
-                                        {JSON.stringify({
-                                            keyword: profileLinkPage.keyword,
-                                            title: profileLinkPage.title,
-                                            url: profileLinkPage.url,
-                                            id: profileLinkPage.id_pages
-                                        }, null, 2)}
-                                    </Code>
-                                </div>
-                            )}
-
-                            {profileChildren.length > 0 && (
-                                <div>
-                                    <Text fw={500} mb="xs">Profile Children:</Text>
-                                    <Code block>
-                                        {JSON.stringify(profileChildren.map((c: IPageItem) => ({
-                                            keyword: c.keyword,
-                                            title: c.title,
-                                            url: c.url,
-                                            id: c.id_pages
-                                        })), null, 2)}
-                                    </Code>
-                                </div>
-                            )}
+                            <Code block>
+                                {JSON.stringify(
+                                    [
+                                        { keyword: 'profile', label: 'Profile' },
+                                        { keyword: 'logout', label: 'Logout' },
+                                    ],
+                                    null,
+                                    2,
+                                )}
+                            </Code>
                         </Stack>
                     </Tabs.Panel>
 

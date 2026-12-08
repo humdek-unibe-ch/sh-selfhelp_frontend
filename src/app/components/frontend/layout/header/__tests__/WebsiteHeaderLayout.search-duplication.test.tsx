@@ -45,7 +45,6 @@ vi.mock('../../../../../../hooks/useAppNavigation', () => ({
         navigation: navigationPayload,
         routes: [],
         footerMenu: null,
-        profilePages: [],
     }),
 }));
 
