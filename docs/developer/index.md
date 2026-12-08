@@ -3,7 +3,7 @@
 Audience: Frontend developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-11-13.
+Last verified: 2026-12-08.
 Source of truth: Frontend source code, configuration, and tests in this repository.
 
 Technical documentation for the Next.js frontend. See [../README.md](../README.md) for the whole-repo docs map.
@@ -11,6 +11,7 @@ Technical documentation for the Next.js frontend. See [../README.md](../README.m
 ## Architecture
 
 - [ssr-bff-architecture.md](ssr-bff-architecture.md) - Current Server Components vs Client Components and the Backend-For-Frontend proxy model.
+- [architecture-layers.md](architecture-layers.md) - Layer rules (API vs components) enforced by ESLint (`selfhelp/layers`, rule 1.4c).
 - [component-hierarchy.md](component-hierarchy.md) - Component tree and composition.
 - [data-flow.md](data-flow.md) - Data flow between server, BFF, and client.
 - [styling-system.md](styling-system.md) - Mantine + Tailwind styling system.

@@ -38,6 +38,11 @@ No engineering diary, no implementation detail — that belongs in
   parallel workers.
 
 ### Added
+- ESLint layer rules (`selfhelp/layers` in `eslint.config.mjs`, task
+  `2026-12-07-structure-checks`): no `fetch` / default `axios` outside
+  `src/api/` (and the server-side BFF doors), and `src/api/` / `src/utils/` /
+  `src/types/` import no `app/components`. Today's six breaks are listed F576
+  exceptions; the list only shrinks. See `docs/developer/architecture-layers.md`.
 - A kept-alive QA stack for quick screen checks: `npm run e2e:up` starts the test
   backend (port 8100) and `next dev` (port 3100) and keeps them running,
   `npm run test:dev -- <specs>` runs specs against it without a reset, and

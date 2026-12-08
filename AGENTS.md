@@ -253,6 +253,7 @@ Navigation is a cross-repo contract: the backend `GET /navigation` payload (menu
 ## Linting Rules (mandatory)
 Linting is mandatory whenever code is changed. ESLint uses the flat config in `eslint.config.mjs` (type-aware: `projectService` + `tseslint.parser`) layered on top of `eslint-config-next`.
 
+- Layer rules (`selfhelp/layers/*` in `eslint.config.mjs`, workspace rule 1.4c): no `fetch` / default `axios` outside `src/api/` (the BFF doors `src/app/api/**`, `src/app/_lib/**`, `src/config/server.config.ts` excepted); `src/api/`, `src/utils/` and `src/types/` import no `app/components`. Named `AxiosError` / `isAxiosError` and type imports from axios stay allowed. Today's F576 files are listed exceptions in the config; never extend that list, fix the break instead. Details: `docs/developer/architecture-layers.md`.
 - After changing any TypeScript / JavaScript / React / Next.js code, run `npm run lint` (and `npm run lint:fix` for the safe autofixes). Type-aware rules also require `npm run tsc` to pass.
 - If lint fails on code you touched, fix it before finishing. Do not hand back work with new lint errors you introduced.
 - All lint fixes must be behavior-preserving. Never change functionality, control flow, return values, async ordering, side effects, or public/runtime contracts only to satisfy a lint rule. If "fix the lint" and "don't change behavior" conflict, preserving behavior wins.
