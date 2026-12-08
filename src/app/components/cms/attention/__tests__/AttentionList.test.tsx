@@ -9,6 +9,9 @@ import { renderWithProviders } from '../../../../../test-utils/renderWithProvide
 import { AttentionList } from '../AttentionList';
 import type { IAttentionItem } from '../../../../../shared';
 
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
+
 vi.mock('../../scheduled-jobs/scheduled-job-details-modal/ScheduledJobDetailsModal', () => ({
   ScheduledJobDetailsModal: () => null,
 }));
@@ -100,9 +103,21 @@ describe('AttentionList', () => {
 
   it('sends kind and include_test filters', async () => {
     renderWithProviders(<AttentionList />);
-    await userEvent.click(screen.getByLabelText('Include test participants'));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Test participants' }));
+    await userEvent.click(await screen.findByText('Include test participants'));
     await userEvent.click(screen.getByRole('button', { name: /apply/i }));
     expect(params.last?.include_test).toBe(true);
+  });
+
+  it('lets the person include test participants without a crash, and waits for Apply', async () => {
+    renderWithProviders(<AttentionList />);
+    const choice = screen.getByRole('combobox', { name: 'Test participants' });
+    expect(choice).toHaveValue('Hide test participants');
+    await userEvent.click(choice);
+    await userEvent.click(await screen.findByText('Include test participants'));
+    expect(choice).toHaveValue('Include test participants');
+    expect(params.last?.include_test).toBeUndefined();
+    expect(screen.getByRole('button', { name: /apply/i })).toBeEnabled();
   });
 
   it('shows hidden detail text', () => {
