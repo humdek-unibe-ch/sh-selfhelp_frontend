@@ -110,7 +110,8 @@ export function AttentionList() {
         <PageHeader
           title="Needs attention"
           subtitle="Planning and delivery items that need a person"
-          badge={openCountQuery.data ?? 0}
+          badge={openCountQuery.data}
+          badgeLoading={openCountQuery.isLoading}
           badgeAriaLabel="open items"
         />
 
