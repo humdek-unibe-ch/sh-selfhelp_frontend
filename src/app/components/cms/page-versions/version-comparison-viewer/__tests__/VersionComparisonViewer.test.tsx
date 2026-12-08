@@ -14,8 +14,8 @@ import type { IPageVersion } from '../../../../../../types/responses/admin/page-
 
 /**
  * M7: the Compare Versions dialog ignored Escape and stripped the side-by-side
- * HTML diff to raw text. It now shows the readable comparison when the backend
- * sends both page structures, and the side-by-side diff of an older backend.
+ * HTML diff to raw text. It now shows the readable comparison when both page
+ * structures are present, and the side-by-side text diff when they are not.
  */
 const compareVersions = vi.fn();
 const compareDraftWithVersion = vi.fn();
@@ -112,7 +112,7 @@ describe('VersionComparisonViewer', () => {
         expect(compareDraftWithVersion).not.toHaveBeenCalled();
     });
 
-    it('says the versions are the same when an older backend sends an empty diff', async () => {
+    it('says the versions are the same when the comparison sends an empty diff', async () => {
         compareVersions.mockResolvedValue({ format: 'side_by_side', diff: '' });
         renderViewer();
 

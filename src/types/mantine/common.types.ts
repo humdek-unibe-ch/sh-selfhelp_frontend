@@ -117,29 +117,3 @@ export interface IMantineMultiSelectData {
     label: string;
     disabled?: boolean;
 }
-
-// ===== aliases preserved for back-compat =====
-// The pre-migration file exposed several `*Alias` aliases that other
-// files import. Keep them so consumers don't break.
-export type TMantineFullWidthAlias = boolean;
-export type TMantineCompactAlias = boolean;
-export type TMantineAutoContrastAlias = boolean;
-export type TMantineIsLinkAlias = boolean;
-export type TMantineUseMantineStyleAlias = boolean;
-export type TMantineDisabledAlias = boolean;
-export type TMantineOpenInNewTabAlias = boolean;
-export type TMantineLoadingAlias = boolean;
-export type TMantineMultipleAlias = boolean;
-export type TMantineCheckedAlias = boolean;
-export type TMantineReadonlyAlias = boolean;
-export type TMantineWithCloseButtonAlias = boolean;
-export type TMantineProcessingAlias = boolean;
-export type TMantineBlockAlias = boolean;
-export type TMantineWithIconAlias = boolean;
-export type TMantineAllowStepClickAlias = boolean;
-export type TMantineAllowNextClicksAlias = boolean;
-export type TMantineSwatchesAlias = boolean;
-export type TMantineWrapAlias = boolean;
-export type TMantineGrowAlias = boolean;
-export type TMantineInlineAlias = boolean;
-export type TMantineFluidAlias = boolean;

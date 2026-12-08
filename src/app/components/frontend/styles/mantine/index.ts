@@ -153,28 +153,6 @@ export type {
     TMantineGrow,
     TMantineInline,
     TMantineFluid,
-    TMantineFullWidthAlias,
-    TMantineCompactAlias,
-    TMantineAutoContrastAlias,
-    TMantineIsLinkAlias,
-    TMantineUseMantineStyleAlias,
-    TMantineDisabledAlias,
-    TMantineOpenInNewTabAlias,
-    TMantineLoadingAlias,
-    TMantineMultipleAlias,
-    TMantineCheckedAlias,
-    TMantineReadonlyAlias,
-    TMantineWithCloseButtonAlias,
-    TMantineProcessingAlias,
-    TMantineBlockAlias,
-    TMantineWithIconAlias,
-    TMantineAllowStepClickAlias,
-    TMantineAllowNextClicksAlias,
-    TMantineSwatchesAlias,
-    TMantineWrapAlias,
-    TMantineGrowAlias,
-    TMantineInlineAlias,
-    TMantineFluidAlias
 } from '../../../../../types/mantine/common.types';
 
 // ===========================================
