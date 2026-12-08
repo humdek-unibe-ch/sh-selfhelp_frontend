@@ -33,6 +33,13 @@ describe('PageHeader', () => {
         expect(screen.getByLabelText('3 Languages')).toBeInTheDocument();
     });
 
+    it('shows a placeholder instead of a count while the count loads, never a 0', () => {
+        renderWithProviders(<PageHeader title="Roles" badge={undefined} badgeLoading badgeAriaLabel="roles" />);
+        expect(screen.getByTestId('page-header-badge-loading')).toBeInTheDocument();
+        expect(screen.queryByLabelText(/roles$/)).not.toBeInTheDocument();
+        expect(screen.queryByText('0')).not.toBeInTheDocument();
+    });
+
     it('keeps the actions and the subtitle apart, so a long subtitle does not push the actions down', () => {
         renderWithProviders(
             <PageHeader title="Assets" subtitle="A long explanation of what this screen is for and who sees what.">

@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 "use client";
 
-import { Group, Text, Title, Badge, Stack } from '@mantine/core';
+import { Group, Text, Title, Badge, Skeleton, Stack } from '@mantine/core';
 import { type ReactNode } from 'react';
 import { BackButton, type IBackButtonProps } from './BackButton';
 
@@ -13,6 +13,9 @@ interface PageHeaderProps {
   subtitle?: string;
   /** Item count pilled next to the title. Shown even when 0; omit for no badge. */
   badge?: number;
+  /** The count is still loading: a placeholder pill stands in for it, so the header never claims 0 before the
+   *  data has arrived. Pass the query's loading flag together with `badge={data?.total}`. */
+  badgeLoading?: boolean;
   /** Names what `badge` counts for screen readers, e.g. "groups" reads as
    *  "248 groups". Defaults to the title. */
   badgeAriaLabel?: string;
@@ -30,6 +33,7 @@ export function PageHeader({
   title,
   subtitle,
   badge,
+  badgeLoading = false,
   badgeAriaLabel,
   back,
   children
@@ -41,7 +45,7 @@ export function PageHeader({
           {back && <BackButton {...back} />}
           {/* The screen's main heading; kept at the h2 visual size. */}
           <Title order={1} size="h2">{title}</Title>
-          {badge !== undefined && (
+          {badge !== undefined && !badgeLoading ? (
             <Badge
               variant="light"
               color="blue"
@@ -51,7 +55,9 @@ export function PageHeader({
             >
               {badge}
             </Badge>
-          )}
+          ) : badgeLoading ? (
+            <Skeleton height={26} width={40} radius="xl" aria-hidden="true" data-testid="page-header-badge-loading" />
+          ) : null}
         </Group>
 
         {children && (
