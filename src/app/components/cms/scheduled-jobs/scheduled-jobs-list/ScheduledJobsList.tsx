@@ -109,7 +109,7 @@ const formatVerbalLog =(log: string) => {
 function TransactionsSubTable({ transactions }: { transactions: IScheduledJobTransaction[] }) {
     return (
         <div style={{ marginLeft: 40, marginTop: 8, marginBottom: 16 }}>
-            <Paper p="xs" withBorder style={{ backgroundColor: 'var(--mantine-color-gray-0)' }}>
+            <Paper p="xs" withBorder bg="var(--mantine-color-default-hover)">
                 <Text size="sm" fw={600} mb="xs">
                     Transactions ({transactions.length})
                 </Text>
