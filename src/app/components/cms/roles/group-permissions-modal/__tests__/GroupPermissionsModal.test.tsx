@@ -31,10 +31,10 @@ describe('GroupPermissionsModal', () => {
     });
 
     it('shows each group with its member count and 2FA badge, and no group type', async () => {
-        // A payload from an older backend would still carry the removed field:
-        // the screen must not draw a badge from it.
-        const legacy = { ...group(2, 'qa_study_team', true), id_group_types: 3 };
-        vi.spyOn(AdminDataAccessApi, 'getAvailableGroups').mockResolvedValue([group(1, 'qa_open_group', false), legacy]);
+        // A payload that still carries the removed group-type field must not
+        // draw a badge from it.
+        const withRemovedField = { ...group(2, 'qa_study_team', true), id_group_types: 3 };
+        vi.spyOn(AdminDataAccessApi, 'getAvailableGroups').mockResolvedValue([group(1, 'qa_open_group', false), withRemovedField]);
 
         renderWithProviders(<GroupPermissionsModal opened onClose={vi.fn()} roleId={7} roleName="qa_role" />);
 

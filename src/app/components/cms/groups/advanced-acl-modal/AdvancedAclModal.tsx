@@ -41,6 +41,8 @@ import { ModalWrapper } from '../../../shared';
 export interface IAclPage {
     id: number;
     keyword: string;
+    /** Public path from the server (`page.url` / ACL `page_url`); shown next to the keyword. */
+    url: string;
     title: string | null;
     isSystem: boolean;
     isConfiguration: boolean;
@@ -83,6 +85,7 @@ export function AclManagement({
         const transformedPages = pages.map(page => ({
             id: page.id_pages,
             keyword: page.keyword,
+            url: page.url || '',
             title: page.keyword,
             isSystem: page.is_system,
             isConfiguration: page.is_settings,
@@ -95,6 +98,7 @@ export function AclManagement({
 
         return transformedPages.filter(page =>
             page.keyword.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            page.url.toLowerCase().includes(searchTerm.toLowerCase()) ||
             (page.title && page.title.toLowerCase().includes(searchTerm.toLowerCase()))
         );
     }, [pages, selectedPages, searchTerm]);
@@ -137,6 +141,7 @@ export function AclManagement({
             updatedPages.push({
                 id: pageId,
                 keyword: pageData.keyword,
+                url: pageData.url,
                 title: pageData.title,
                 isSystem: pageData.isSystem,
                 isConfiguration: pageData.isConfiguration,
@@ -173,9 +178,16 @@ export function AclManagement({
                         <Paper key={page.id} p="xs" style={{ backgroundColor: 'var(--mantine-color-default)' }} withBorder>
                             <Group justify="space-between" wrap="nowrap">
                                 <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
-                                    <Text size="sm" fw={500} truncate>
-                                        {page.keyword}
-                                    </Text>
+                                    <Stack gap={0} style={{ minWidth: 0 }}>
+                                        <Text size="sm" fw={500} truncate>
+                                            {page.keyword}
+                                        </Text>
+                                        {page.url ? (
+                                            <Text size="xs" c="dimmed" truncate>
+                                                {page.url}
+                                            </Text>
+                                        ) : null}
+                                    </Stack>
                                     {page.isSystem && (
                                         <Tooltip label="System Page">
                                             <IconLock size="0.875rem" color="var(--mantine-color-orange-6)" />
@@ -326,7 +338,11 @@ export function AdvancedAclModal({
     // Keep selectedPages in sync with open/close, group changes, and loaded ACLs
     // without a set-state-in-effect, tracking the previous inputs (this mirrors
     // the previous open-reset + load + close-reset effects).
-    const [prevOpened, setPrevOpened] = useState(opened);
+    // Start closed so a remount with `opened` already true (GroupsPage unmounts
+    // the modal when it closes) still applies cached group details. Initialising
+    // from `opened` skipped that path and left every Can see unchecked after a
+    // save-and-reopen when React Query still had the group in cache.
+    const [prevOpened, setPrevOpened] = useState(false);
     const [prevGroupId, setPrevGroupId] = useState(groupId);
     const [prevGroupDetails, setPrevGroupDetails] = useState(groupDetails);
     if (prevOpened !== opened || prevGroupId !== groupId) {

@@ -20,6 +20,11 @@ export function convertAclsToApiFormat(pages: IAclPage[]): IAclRequest[] {
 
 /**
  * Convert API response format to UI ACL format.
+ *
+ * The server sends `page_id`, `page_keyword`, `page_url`, `acl_select`. Kind flags
+ * (`isSystem` / `isConfiguration`) and a display title come from the admin pages
+ * list when the dialog builds its picker; the conversion only needs id + keyword
+ * to mark which pages are already selected.
  */
 export function convertApiAclsToUiFormat(acls: IGroupPageAcl[]): IAclPage[] {
   return acls
@@ -27,9 +32,10 @@ export function convertApiAclsToUiFormat(acls: IGroupPageAcl[]): IAclPage[] {
     .map(acl => ({
       id: acl.page_id,
       keyword: acl.page_keyword || '',
-      title: acl.page_title || null,
-      isSystem: acl.is_system || false,
-      isConfiguration: acl.is_configuration || false,
+      url: acl.page_url || '',
+      title: null,
+      isSystem: false,
+      isConfiguration: false,
       permissions: {
         select: true,
       },

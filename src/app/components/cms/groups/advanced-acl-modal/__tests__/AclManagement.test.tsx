@@ -10,12 +10,12 @@ import { convertAclsToApiFormat } from '../../../../../../utils/acl-conversion.u
 
 const pages = [
     // Content page with a high type id — must land in Content, not Configuration.
-    { id_pages: 10, keyword: 'home', id_page_types: 50, is_system: false, is_settings: false },
-    { id_pages: 20, keyword: 'contact', id_page_types: 50, is_system: false, is_settings: false },
+    { id_pages: 10, keyword: 'home', url: '/home', id_page_types: 50, is_system: false, is_settings: false },
+    { id_pages: 20, keyword: 'contact', url: '/contact', id_page_types: 50, is_system: false, is_settings: false },
     // Settings page with a low type id — Configuration only.
-    { id_pages: 30, keyword: 'sh-mail-config', id_page_types: 1, is_system: false, is_settings: true },
+    { id_pages: 30, keyword: 'sh-mail-config', url: '/sh-mail-config', id_page_types: 1, is_system: false, is_settings: true },
     // System page.
-    { id_pages: 40, keyword: 'login', id_page_types: 2, is_system: true, is_settings: false },
+    { id_pages: 40, keyword: 'login', url: '/login', id_page_types: 2, is_system: true, is_settings: false },
 ];
 
 vi.mock('../../../../../../hooks/useAdminPages', () => ({
@@ -33,6 +33,7 @@ describe('AclManagement (one-right page access)', () => {
         );
 
         expect(screen.getByLabelText('Can see home')).toBeInTheDocument();
+        expect(screen.getByText('/home')).toBeInTheDocument();
         expect(screen.getByLabelText('Can see contact')).toBeInTheDocument();
         expect(screen.getByText('Members of this group can see these pages and use their forms.')).toBeInTheDocument();
         expect(screen.queryByLabelText(/^Insert$/i)).not.toBeInTheDocument();
