@@ -34,7 +34,6 @@ vi.mock('../../../../../hooks/useAppNavigation', () => ({
         footerMenu: { items: [{ id: 1, label: 'Legal' }], preset: 'columns' },
         headerMenu: { preset: 'dropdown', items: [{ id: 2, label: 'Home' }] },
         navigation: null,
-        profilePages: [],
     }),
 }));
 

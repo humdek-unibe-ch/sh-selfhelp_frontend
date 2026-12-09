@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-06-03.
+Last verified: 2026-12-08.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 > **New here?** Read these in order:
@@ -240,9 +240,12 @@ npm run dev:fast
 # Production build
 npm run build
 
-# Lint code
+# Lint code (includes layer rules: no fetch/axios outside src/api/,
+# lower layers import no component; see architecture-layers.md)
 npm run lint
 ```
+
+Layer rules live in `eslint.config.mjs` under `selfhelp/layers/*` (workspace rule 1.4c). Details, the F576 exception list, and how to fix a violation: [architecture-layers.md](architecture-layers.md).
 
 ## Development Workflow
 
@@ -532,9 +535,9 @@ console.log('User permissions:', user?.permissions);
 6. **Code review** - Get feedback on complex changes
 
 ### LEARNING RESOURCES
-1. **Architecture Document** (`architecture.md`) - Project structure and principles
-2. **Comprehensive Guide** (`docs/COMPREHENSIVE_FRONTEND_GUIDE.md`) - Detailed implementation guide
-3. **Debug Configuration** (`docs/debug-configuration.md`) - Debugging setup
+1. **Architecture Document** ([ssr-bff-architecture.md](ssr-bff-architecture.md)) - Project structure and principles
+2. **Developer docs index** ([index.md](index.md)) - Full map of frontend developer docs
+3. **Debug Configuration** ([debug-configuration.md](debug-configuration.md)) - Debugging setup
 4. **Existing Components** - Study implemented patterns
 5. **Type Definitions** - Understand data structures
 

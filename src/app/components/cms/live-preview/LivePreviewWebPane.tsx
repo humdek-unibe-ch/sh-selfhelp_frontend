@@ -55,7 +55,7 @@ interface ILivePreviewWebPaneProps {
 
 export function LivePreviewWebPane({ keyword, path, routeParams, onNavigate }: ILivePreviewWebPaneProps) {
     const { isPreviewMode } = usePreviewMode();
-    const { routes, footerMenu, headerMenu, navigation, profilePages } = useAppNavigation();
+    const { routes, footerMenu, headerMenu, navigation } = useAppNavigation();
 
     const effectiveKeyword = keyword && keyword.trim() ? keyword.trim().replace(/^\/+/, '') : HOME_KEYWORD;
 
@@ -105,7 +105,6 @@ export function LivePreviewWebPane({ keyword, path, routeParams, onNavigate }: I
                             initialHeaderMenu={headerMenu}
                             initialNavigation={navigation}
                             initialBranding={navigation?.branding ?? null}
-                            initialProfilePages={profilePages}
                         />
                     </Box>
                 )}

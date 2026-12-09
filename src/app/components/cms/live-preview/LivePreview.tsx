@@ -63,6 +63,7 @@ import { IconAlertTriangle } from '@tabler/icons-react';
 import { REACT_QUERY_CONFIG } from '../../../../config/react-query.config';
 import { API_CONFIG } from '../../../../config/api.config';
 import { PageApi } from '../../../../api/page.api';
+import { warmEditorRoute } from '../../../../api/live-preview.api';
 import { useAppNavigation } from '../../../../hooks/useAppNavigation';
 import { usePublicLanguages } from '../../../../hooks/useLanguages';
 import { useLanguageContext } from '../../contexts/LanguageContext';
@@ -523,9 +524,7 @@ export function LivePreview({ keyword, initialPath, modal }: ILivePreviewProps) 
         if (editorWarmedRef.current) return undefined;
         editorWarmedRef.current = true;
         const controller = new AbortController();
-        void fetch(editorHref, { signal: controller.signal, credentials: 'same-origin' }).catch(
-            () => {},
-        );
+        void warmEditorRoute(editorHref, { signal: controller.signal }).catch(() => {});
         return () => controller.abort();
     }, [editorHref]);
 

@@ -13,7 +13,7 @@ The `@selfhelp/shared` package is installed via `file:../sh-selfhelp_shared` and
 | Install `@selfhelp/shared` via `file:` dep                        | DONE        | `package.json -> dependencies`. |
 | Bridge `src/shared/index.ts` re-exports                            | DONE        | `STYLE_REGISTRY`, `ENDPOINTS`, theme tables, helpers all re-exported. |
 | `IContentField` migrated to shared                                 | DONE        | `src/types/common/styles.types.ts` re-exports the shared shape. |
-| **Mantine common types migrated to shared**                        | **DONE**    | `src/types/mantine/common.types.ts` is now a thin shim re-exporting `TMantine*` from shared. Local-only `IMantine*Data` interfaces and `*Alias` types stay in-tree. |
+| **Mantine common types migrated to shared**                        | **DONE**    | `src/types/mantine/common.types.ts` is now a thin shim re-exporting `TMantine*` from shared. Local-only `IMantine*Data` interfaces stay in-tree. |
 | **All ~80 per-style interfaces migrated to shared**                | **DONE**    | `IButtonStyle`, `IProfileStyle`, `IAccordionStyle`, … all re-exported from shared. Two frontend-only legacy styles (`IRefContainerStyle`, `IDataContainerStyle`) stay in-tree as they're admin-only and never reach mobile. `IVersionStyle` keeps a local interface only for the legacy base; its `about` block and headings are picked from shared because mobile draws the same block. |
 | **`IBaseStyle` overrides `fields` as `Record<…, IContentField<any>>`** | **DONE** | Local override keeps legacy admin code (`style.fields.foo.content`) compiling without explicit casts. Mobile uses the strict shared `IBaseStyle` (`<unknown>`). |
 | **`TStyle` discriminated union sourced from shared interfaces**    | **DONE**    | The local `TStyle` reflects the same union, plus the three legacy admin styles. |
@@ -61,7 +61,6 @@ The mobile app's typecheck will fail until you implement the new style — that'
 - Refine-specific types and adapters.
 - Next.js BFF proxy types.
 - The three legacy admin-only styles (`ref-container`, `data-container`, `version`).
-- `*Alias` Mantine types — kept for back-compat with old imports; safe to delete when no consumer remains.
 
 ## Don't
 

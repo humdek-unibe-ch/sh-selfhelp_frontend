@@ -11,7 +11,7 @@ import { AuthButton } from '../../../shared/auth/AuthButton';
 import { LanguageSelector } from '../../../shared/common/LanguageSelector';
 import { ThemeToggle } from '../../../shared/common/ThemeToggle';
 import { BurgerMenuClient } from '../../../shared/common/BurgerMenuClient';
-import type { IPageItem, INavigationBranding, INavigationPayload } from '../../../../../shared';
+import type { INavigationBranding, INavigationPayload } from '../../../../../shared';
 import { HeaderBrand } from './HeaderBrand';
 import { HeaderUtilityCluster } from './HeaderUtilityCluster';
 import { WebsiteHeaderNavRow } from './WebsiteHeaderNavRow';
@@ -21,14 +21,12 @@ interface IWebsiteHeaderLayoutProps {
     initialHeaderMenu?: INavigationMenu | null;
     initialNavigation?: INavigationPayload | null;
     initialBranding?: INavigationBranding | null;
-    initialProfilePages?: IPageItem[];
 }
 
 export function WebsiteHeaderLayout({
     initialHeaderMenu = null,
     initialNavigation = null,
     initialBranding = null,
-    initialProfilePages = [],
 }: IWebsiteHeaderLayoutProps) {
     const { headerMenu: liveHeaderMenu } = useAppNavigation();
     const menu = liveHeaderMenu ?? initialHeaderMenu;
@@ -61,7 +59,6 @@ export function WebsiteHeaderLayout({
                     <WebsiteHeaderNavRow
                         initialHeaderMenu={menu}
                         initialNavigation={initialNavigation}
-                        initialProfilePages={initialProfilePages}
                     />
                 </Group>
 
@@ -70,12 +67,11 @@ export function WebsiteHeaderLayout({
                         <Group gap="sm" wrap="nowrap" visibleFrom="md">
                             <LanguageSelector />
                             <ThemeToggle />
-                            <AuthButton initialProfilePages={initialProfilePages} />
+                            <AuthButton />
                         </Group>
                     ) : null}
                     <Group gap="xs" wrap="nowrap" hiddenFrom="md">
                         <HeaderUtilityCluster
-                            initialProfilePages={initialProfilePages}
                             initialNavigation={initialNavigation}
                             searchSurface="mobile"
                         />

@@ -109,6 +109,132 @@ const config = [
       "no-console": ["error", { allow: ["warn", "error"] }],
     },
   },
+
+  // Layer rules (concepts/rules.md 1.4c). Network calls go through src/api/;
+  // lower layers (api, utils, types) import no component. Split across several
+  // flat-config objects so later no-restricted-imports options do not wipe
+  // earlier ones for the same files.
+  {
+    name: "selfhelp/layers/no-fetch-outside-api",
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/api/**",
+      "src/app/api/**",
+      "src/app/_lib/**",
+      "src/config/server.config.ts",
+      "**/__tests__/**",
+      "**/*.test.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.name='fetch']",
+          message:
+            "Rule 1.4c: do not call fetch outside the API layer. Add a function in src/api/ and call that instead.",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='window'][callee.property.name='fetch']",
+          message:
+            "Rule 1.4c: do not call window.fetch outside the API layer. Add a function in src/api/ and call that instead.",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='globalThis'][callee.property.name='fetch']",
+          message:
+            "Rule 1.4c: do not call globalThis.fetch outside the API layer. Add a function in src/api/ and call that instead.",
+        },
+      ],
+    },
+  },
+  {
+    name: "selfhelp/layers/no-axios-outside-api",
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/api/**",
+      "src/app/api/**",
+      "src/app/_lib/**",
+      "src/config/server.config.ts",
+      "**/__tests__/**",
+      "**/*.test.{ts,tsx}",
+      // utils/types restate the axios ban together with the component ban below
+      // (flat config replaces no-restricted-imports wholesale per file).
+      "src/utils/**",
+      "src/types/**",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "axios",
+              importNames: ["default"],
+              message:
+                "Rule 1.4c: do not import axios's default outside the API layer. Add a function in src/api/ and call that instead. Named AxiosError / isAxiosError and type imports stay allowed.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "selfhelp/layers/api-no-component",
+    files: ["src/api/**/*.{ts,tsx}"],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)app/components(/|$)",
+              message:
+                "Rule 1.4c: lower layers (src/api/) import no component. Move the shared type or helper out of app/components.",
+            },
+            {
+              regex: "^@/components(/|$)",
+              message:
+                "Rule 1.4c: lower layers (src/api/) import no component. Move the shared type or helper out of app/components.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    name: "selfhelp/layers/utils-types-no-component",
+    files: ["src/utils/**/*.{ts,tsx}", "src/types/**/*.{ts,tsx}"],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "axios",
+              importNames: ["default"],
+              message:
+                "Rule 1.4c: do not import axios's default outside the API layer. Add a function in src/api/ and call that instead. Named AxiosError / isAxiosError and type imports stay allowed.",
+            },
+          ],
+          patterns: [
+            {
+              regex: "(^|/)app/components(/|$)",
+              message:
+                "Rule 1.4c: lower layers (src/utils/, src/types/) import no component. Move the shared type or helper out of app/components.",
+            },
+            {
+              regex: "^@/components(/|$)",
+              message:
+                "Rule 1.4c: lower layers (src/utils/, src/types/) import no component. Move the shared type or helper out of app/components.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];
 
 export default config;

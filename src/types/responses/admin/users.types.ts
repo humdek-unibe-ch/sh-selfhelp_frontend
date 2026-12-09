@@ -108,11 +108,8 @@ export interface IUsersListParams {
  * `pagination.totalCount` for that admin. They ignore the active
  * search/status/group filters.
  *
- * These are five independent counts, NOT a breakdown that sums to `total`. The
- * `interested` and `auto_created` statuses count toward `total` but have no
- * tile; they are unused today, so the numbers happen to add up, but do not
- * present them as parts of a whole (stacked bar, % of total) — that would
- * silently under-report if those statuses are ever used.
+ * These are five independent counts, NOT a breakdown that sums to `total`.
+ * Do not present them as parts of a whole (stacked bar, % of total).
  */
 export interface IUsersStats {
   total: number;

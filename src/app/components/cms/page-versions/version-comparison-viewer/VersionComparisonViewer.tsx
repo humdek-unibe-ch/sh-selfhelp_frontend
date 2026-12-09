@@ -90,7 +90,7 @@ export function VersionComparisonViewer({
 
     const olderJson = isDraftComparison ? comparison?.published_version?.page_json : comparison?.version1?.page_json;
     const newerJson = isDraftComparison ? comparison?.draft?.page_json : comparison?.version2?.page_json;
-    // An older backend sends no page structures; then the dialog shows its text diff.
+    // Without page_json (include_page_json was not requested), the dialog shows the text diff.
     const isReadable = olderJson !== undefined && newerJson !== undefined;
     const subject = isDraftComparison ? 'The draft' : `Version ${versionOf(newerId)?.version_number ?? ''}`.trim();
 
@@ -99,7 +99,7 @@ export function VersionComparisonViewer({
         label: v.version_name || `Version ${v.version_number}`
     }));
 
-    // side_by_side is an HTML table (older backends only).
+    // side_by_side is an HTML table when page_json is absent from the comparison.
     const diff = comparison?.diff;
     const diffText = typeof diff === 'string' ? diff : JSON.stringify(diff ?? null, null, 2);
     const hasNoDifferences = isSameVersion || (!!comparison && !isReadable && (diffText.trim() === '' || diffText === '[]'));

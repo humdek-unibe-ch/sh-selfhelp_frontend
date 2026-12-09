@@ -57,6 +57,7 @@ SPDX-License-Identifier: MPL-2.0
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import { AuthApi } from '../api/auth.api';
 import { useAuthStatus } from './useUserData';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
 import { useImpersonationStore } from '../app/store/impersonation.store';
@@ -140,15 +141,7 @@ export function useAclEventStream(): void {
             if (checkingAuth) return false;
             checkingAuth = true;
             try {
-                const res = await fetch('/api/auth/user-data', {
-                    method: 'GET',
-                    credentials: 'include',
-                    headers: {
-                        Accept: 'application/json',
-                        'X-Client-Type': 'web',
-                    },
-                    cache: 'no-store',
-                });
+                const res = await AuthApi.probeUserDataSession();
 
                 if (res.status !== 401) {
                     return false;

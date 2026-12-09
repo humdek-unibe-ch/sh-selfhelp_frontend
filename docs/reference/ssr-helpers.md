@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and integrators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-12-04.
+Last verified: 2026-12-07.
 Source of truth: Controllers, JSON schemas, route definitions, and exported types in this repository.
 
 A flat reference of the new helpers introduced by the v0.1.0 refactor.
@@ -32,7 +32,6 @@ import them from a Client Component** — the file is server-only.
 | `getPublicLanguagesSSR()`                 | `ILanguage[] \| null`                                            | Public — used to seed `['public-languages']`.                                                             |
 | `getNavigationSSR(languageId)`            | `INavigationPayload`                                             | Menu trees from `GET /navigation`; seeds the SSR header/footer chrome. Replaces the legacy `getMenuPagesSSR` helper. |
 | `getFrontendPagesSSR(languageId)`         | `IPageItem[]`                                                    | Full ACL-filtered page tree for one language (admin / legacy paths). Seeds `['frontend-pages', languageId]`. |
-| `getProfilePagesSSR(languageId)`          | `IPageItem[]` (`is_system`, keyword `profile-link`)              | Same shape as the client `useAppNavigation().profilePages`.                                              |
 | `getPageByKeywordSSRCached(keyword, languageId, preview)` | Page payload                                          | The single hot path used by both the slug layout prefetch and `generateMetadata`.                         |
 | `getAdminLookupsSSR()`                    | Lookups envelope                                                 | Seeds `['lookups']` for the admin layout.                                                                |
 
@@ -60,15 +59,14 @@ import them from a Client Component** — the file is server-only.
 | `useAclVersionWatcher()`                                   | `src/hooks/useAclVersionWatcher.ts`       | Watches `user.aclVersion` in the `['user-data']` cache; on bump it invalidates `['frontend-pages']`, `['admin-pages']`, and `['page-by-keyword']`. The two ACL hooks are designed to work together — never mount one without the other.            |
 | `useAuthUser()` / `useAuthStatus()`                        | `src/hooks/useUserData.ts`                | Read the SSR-seeded `['user-data']` cache. `useAuthStatus()` exposes `{ isAuthenticated, isLoading }` derived from the same cache; prefer it over Refine's `useIsAuthenticated` when you need first-paint correctness.                              |
 | `usePageContentByKeyword(keyword)`                         | `src/hooks/usePageContentByKeyword.ts`    | Fetches a public page by keyword. Replaces the legacy id-based `usePageContent` hook. Pulls language id + preview flag from context so callers stay simple.                                                                                       |
-| `useAppNavigation()`                                       | `src/hooks/useAppNavigation.ts`           | Client mirror of the SSR navigation helpers. Uses the shared `transformNavigationPages` / `selectMenuPages` / `selectFooterPages` / `selectProfilePages` from `src/utils/navigation.utils.ts` so SSR and client produce byte-identical output.    |
+| `useAppNavigation()`                                       | `src/hooks/useAppNavigation.ts`           | Client mirror of the SSR navigation helpers. Uses `transformNavigationPages` from `src/utils/navigation.utils.ts` for the page tree; the site header account menu is fixed (Profile, Log out) and does not read a CMS profile page.    |
 
 ## Utilities
 
 | Helper                                                                                  | Lives in                                  | Job                                                                                                                                                                                                                  |
 |-----------------------------------------------------------------------------------------|-------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `transformNavigationPages(rawPages)`                                                    | `src/utils/navigation.utils.ts`           | Legacy page-tree transform used by admin page lists; public chrome now consumes `GET /navigation` instead.                                                     |
-| `selectMenuPages` / `selectFooterPages` / `selectProfilePages`                          | `src/utils/navigation.utils.ts`           | Legacy predicates on the page tree; retained for admin previews until fully retired.                                                                                                    |
-| `getPageTitle(page)`                                                                    | `src/utils/navigation.utils.ts`           | Resolves the user-visible label for any nav entry: translated `title` if present, otherwise the keyword formatted as a sentence. Replaces three identical copies that used to live next to the call sites.          |
+| `transformNavigationPages(rawPages)`                                                    | `src/utils/navigation.utils.ts`           | Page-tree transform used by `useAppNavigation` and admin page lists; public chrome menus come from `GET /navigation`.                                                     |
+| `getPageTitle(page)`                                                                    | `src/utils/navigation.utils.ts`           | Resolves the user-visible label for any nav entry: translated `title` if present, otherwise the keyword formatted as a sentence.          |
 | `writeBrowserCookie(name, value, maxAge)`                                               | `src/utils/auth.utils.ts`                 | The only sanctioned way to write a preference cookie from the browser. Used by `LanguageContext`, `PreviewModeContext`, and `cookieColorSchemeManager`. Stamps `path=/`, `SameSite=Lax`, and `Secure` on HTTPS.       |
 | `readCsrfToken()`                                                                       | `src/utils/auth.utils.ts`                 | Reads the non-`httpOnly` `sh_csrf` cookie for the Axios CSRF interceptor.                                                                                                                                            |
 | `cookieColorSchemeManager()`                                                            | `src/utils/cookie-color-scheme-manager.ts`| Custom Mantine `ColorSchemeManager` whose `get` / `set` go through the `sh_color_scheme` cookie instead of `localStorage`. Eliminates the SSR/client first-paint flicker on the theme toggle.                       |
