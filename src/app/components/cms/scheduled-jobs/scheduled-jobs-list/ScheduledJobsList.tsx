@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -30,7 +29,6 @@ import {
   Stack,
   Button,
   Menu,
-  Box,
   Checkbox,
   Paper,
   Tooltip,
@@ -48,6 +46,7 @@ import {
   IconClock,
   IconListDetails,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import { useScheduledJobs, useScheduledJobsStats } from '../../../../../hooks/useScheduledJobs';
 import { useActions } from '../../../../../hooks/useActions';
 import { ScheduledJobOriginCell } from './ScheduledJobOriginCell';
@@ -63,7 +62,7 @@ import { useScheduledJobRights } from '../utils/useScheduledJobRights';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { SortHeader, AdminDataTable } from '../../shared/admin-table';
 interface IScheduledJobsListProps {
     onViewJob?: (jobId: number) => void;
     onExecuteJob?: (jobId: number) => void;
@@ -345,6 +344,7 @@ export function ScheduledJobsList({
       () => [
         {
           id: "expand",
+          meta: { width: 44 },
           header: "",
           cell: ({ row }) => {
             const hasTransactions =
@@ -369,6 +369,7 @@ export function ScheduledJobsList({
         },
         {
           id: "select",
+          meta: { width: 52 },
           header: ({ table }) => (
             <Checkbox
               checked={table.getIsAllPageRowsSelected()}
@@ -391,6 +392,8 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "id",
+          meta: { label: 'ID', pinned: true, width: 80 },
+          enableHiding: false,
           header: ({ column }) => <SortHeader label="ID" column={column} />,
           cell: ({ row }) => (
             <Text size="sm" c="dimmed">
@@ -401,6 +404,7 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "date_created",
+          meta: { label: 'Entry date', width: 170 },
           header: ({ column }) => <SortHeader label="Entry Date" column={column} />,
           cell: ({ row }) => (
             <Text size="sm">{formatDate(row.original.date_created)}</Text>
@@ -409,6 +413,7 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "date_to_be_executed",
+          meta: { label: 'Date to be executed', width: 190 },
           header: ({ column }) => <SortHeader label="Date to be Executed" column={column} />,
           cell: ({ row }) => (
             <Text size="sm">
@@ -419,6 +424,7 @@ export function ScheduledJobsList({
         },
         {
           id: "calculated_time",
+          meta: { label: 'Calculated (timezone)', width: 210 },
           header: "Calculated (timezone)",
           cell: ({ row }) => {
             const schedule = row.original.schedule;
@@ -453,6 +459,7 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "date_executed",
+          meta: { label: 'Execution date', width: 170 },
           header: ({ column }) => <SortHeader label="Execution Date" column={column} />,
           cell: ({ row }) => (
             <Text size="sm">
@@ -465,6 +472,7 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "status",
+          meta: { label: 'Status', width: 110 },
           header: "Status",
           cell: ({ row }) => (
             <Badge
@@ -479,18 +487,22 @@ export function ScheduledJobsList({
         },
         {
           id: "origin",
+          meta: { label: 'Origin', width: 170 },
           header: "Origin",
           cell: ({ row }) => <ScheduledJobOriginCell job={row.original} />,
           enableSorting: false,
         },
         {
           accessorKey: "job_types",
+          meta: { label: 'Type', width: 120 },
           header: "Type",
           cell: ({ row }) => <Text size="sm">{row.original.job_types}</Text>,
           enableSorting: true,
         },
         {
           accessorKey: "description",
+          meta: { label: 'Description' },
+          enableHiding: false,
           header: "Description",
           cell: ({ row }) => (
             <Tooltip
@@ -507,6 +519,7 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "user_email",
+          meta: { label: 'User email', width: 220 },
           header: "User Email",
           cell: ({ row }) => {
             if (row.original.redacted_at) {
@@ -533,6 +546,7 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "config.email.subject",
+          meta: { label: 'Email subject', width: 220 },
           header: "Email Subject",
           cell: ({ row }) => {
             const subject = row.original.config?.email?.subject ?? row.original.email_subject;
@@ -556,6 +570,7 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "user_timezone",
+          meta: { label: 'User timezone', width: 150 },
           header: "User Timezone",
           cell: ({ row }) => (
             <Text size="sm">{row.original.user_timezone || "-"}</Text>
@@ -563,6 +578,7 @@ export function ScheduledJobsList({
         },
         {
           id: "actions",
+          meta: { width: 70 },
           header: "Actions",
           cell: ({ row }) => (
             <Menu shadow="md" width={200}>
@@ -606,6 +622,7 @@ export function ScheduledJobsList({
     );
 
     // Initialize table
+    const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('scheduled-jobs', ['date_created', 'calculated_time', 'date_executed', 'origin', 'config_email_subject', 'user_timezone']);
     // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
     const table = useReactTable({
         data: scheduledJobs,
@@ -615,8 +632,11 @@ export function ScheduledJobsList({
         manualPagination: true,
         state: {
             sorting,
+            columnVisibility,
         },
         onSortingChange: handleSortingChange,
+        onColumnVisibilityChange,
+        initialState: { columnVisibility: defaultColumnVisibility },
         enableSortingRemoval: false,
     });
 
@@ -812,89 +832,34 @@ export function ScheduledJobsList({
           </Paper>
 
           {/* Table Section */}
-          <div className={tableStyles.tableWrapper}>
-
-            <Box className={tableStyles.tableScrollContainer}>
-              <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-                <TableThead>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableTr key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext(),
-                              )}
-                        </TableTh>
-                      ))}
-                    </TableTr>
-                  ))}
-                </TableThead>
-                <TableTbody>
-                  {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
-                  {scheduledJobsData === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
-                  {table.getRowModel().rows.map((row) => (
-                    <React.Fragment key={row.id}>
-                      <TableTr>
-                        {row.getVisibleCells().map((cell) => (
-                          <TableTd key={cell.id} className={tableStyles.tableCell}>
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )}
-                          </TableTd>
-                        ))}
-                      </TableTr>
-                      {expandedJobs.has(row.original.id) &&
-                        row.original.transactions && (
-                          <TableTr>
-                            <TableTd
-                              colSpan={table.getAllColumns().length}
-                              style={{ padding: 0, border: "none" }}
-                            >
-                              <TransactionsSubTable
-                                transactions={row.original.transactions}
-                              />
-                            </TableTd>
-                          </TableTr>
-                        )}
-                    </React.Fragment>
-                  ))}
-                </TableTbody>
-              </Table>
-            </Box>
-
-            {/* Empty state — rendered below the table (headers stay visible,
-                matching the other admin lists). */}
-            {scheduledJobsData !== undefined && scheduledJobs.length === 0 && (
+          <AdminDataTable
+            table={table}
+            itemLabel="jobs"
+            isFirstLoad={scheduledJobsData === undefined && isFetching}
+            isEmpty={scheduledJobsData !== undefined && scheduledJobs.length === 0}
+            emptyState={
               <EmptyState
                 title="No scheduled jobs found"
                 description={
                   params.search
                     ? "Try adjusting your search criteria"
-                    : params.status ||
-                        params.jobType ||
-                        params.dateFrom !== params.dateTo
+                    : params.status || params.jobType || params.dateFrom !== params.dateTo
                       ? "No jobs match your current filters"
                       : "No jobs are currently scheduled in the selected period"
                 }
               />
-            )}
-
-            {/* Footer — always visible. */}
-            <AdminTableFooter
-              totalCount={pagination.totalCount}
-              itemLabel="jobs"
-              pagination={{
-                page: pagination.page,
-                pageSize: pagination.pageSize,
-                totalPages: pagination.totalPages,
-                onPageChange: handlePageChange,
-              }}
-            />
-          </div>
+            }
+            pagination={{ ...pagination, onPageChange: handlePageChange }}
+            renderSubRow={(row) =>
+              expandedJobs.has(row.original.id) && row.original.transactions ? (
+                <TableTr>
+                  <TableTd colSpan={table.getVisibleLeafColumns().length} style={{ padding: 0, border: "none" }}>
+                    <TransactionsSubTable transactions={row.original.transactions} />
+                  </TableTd>
+                </TableTr>
+              ) : null
+            }
+          />
         </Stack>
       </div>
     );
