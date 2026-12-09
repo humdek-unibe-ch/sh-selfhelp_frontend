@@ -67,6 +67,25 @@ SPDX-License-Identifier: MPL-2.0
   white-space: nowrap;
 }
 
+/* Row actions stay in view when a wide table scrolls sideways: the cell that holds them and its column
+   header stick to the right edge, with a thin line where the rows scroll under them. */
+.tableScrollContainer td:has(.actionsCell),
+.tableScrollContainer table:has(td .actionsCell) thead th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  box-shadow: -1px 0 0 var(--mantine-color-default-border);
+}
+
+.tableScrollContainer td:has(.actionsCell) {
+  background-color: var(--mantine-color-body);
+}
+
+/* The pinned cell follows the row's hover colour (Mantine's --table-hover-color is opaque). */
+.tableScrollContainer tr:hover td:has(.actionsCell) {
+  background-color: var(--table-hover-color, var(--mantine-color-body));
+}
+
 /* Monospace identifier / code cell. */
 .monoCell {
   font-family: var(--mantine-font-family-monospace);
