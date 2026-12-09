@@ -20,6 +20,13 @@ SPDX-License-Identifier: MPL-2.0
   overflow-x: auto;
 }
 
+/* Columns keep their widths when rows change (a folder opens, a row grows): give the fixed columns a width
+   (`w` on their header) and let the main column take the rest. Pair with a `miw` so a phone scrolls
+   sideways instead of squeezing. */
+.fixedLayout {
+  table-layout: fixed;
+}
+
 /* ── Header row ─────────────────────────────────────────────────────────── */
 /* Quiet uppercase column labels. The typography sits on `.tableHeader` itself
    so bare-text `<th>` labels get it too, and on `.colHeader`/`.sortHeader` for

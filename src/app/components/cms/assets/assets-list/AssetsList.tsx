@@ -564,7 +564,8 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
 
         <div className={tableStyles.tableWrapper} data-dragging={dragging || undefined}>
           <Box className={tableStyles.tableScrollContainer}>
-              <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
+              {/* Fixed layout: opening a folder must not shift the columns (the Asset column takes the rest). */}
+              <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md" className={tableStyles.fixedLayout} miw={760}>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th w={40} className={tableStyles.tableHeader}>
@@ -578,8 +579,8 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
                     </Table.Th>
                     <Table.Th className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Asset</span></Table.Th>
                     <Table.Th w={110} className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Type</span></Table.Th>
-                    <Table.Th className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Who can see it</span></Table.Th>
-                    <Table.Th w={150} className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Actions</span></Table.Th>
+                    <Table.Th w={220} className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Who can see it</span></Table.Th>
+                    <Table.Th w={176} className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Actions</span></Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
