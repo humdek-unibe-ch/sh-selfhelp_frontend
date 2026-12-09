@@ -111,10 +111,9 @@ const config = [
   },
 
   // Layer rules (concepts/rules.md 1.4c). Network calls go through src/api/;
-  // lower layers (api, utils, types) import no component. Today's breaks are
-  // listed F576 exceptions and the list only shrinks — fix the break, do not
-  // extend the list. Split across several flat-config objects so later
-  // no-restricted-imports options do not wipe earlier ones for the same files.
+  // lower layers (api, utils, types) import no component. Split across several
+  // flat-config objects so later no-restricted-imports options do not wipe
+  // earlier ones for the same files.
   {
     name: "selfhelp/layers/no-fetch-outside-api",
     files: ["src/**/*.{ts,tsx}"],
@@ -125,16 +124,6 @@ const config = [
       "src/config/server.config.ts",
       "**/__tests__/**",
       "**/*.test.{ts,tsx}",
-      // F576: plugin manifest fetch (hook)
-      "src/app/components/cms/plugins/hooks/usePluginJsonLogicOperations.ts",
-      // F576: plugin manifest fetch (provider)
-      "src/app/components/frontend/plugin-runtime/PluginsProvider.tsx",
-      // F576: non-API version.json probe for mobile preview
-      "src/app/components/cms/live-preview/hooks/useMobilePreviewAvailability.ts",
-      // F576: non-API editor warm-up fetch
-      "src/app/components/cms/live-preview/LivePreview.tsx",
-      // F576: /api/auth/user-data fetch in ACL event stream
-      "src/hooks/useAclEventStream.ts",
     ],
     rules: {
       "no-restricted-syntax": [
@@ -217,12 +206,7 @@ const config = [
   {
     name: "selfhelp/layers/utils-types-no-component",
     files: ["src/utils/**/*.{ts,tsx}", "src/types/**/*.{ts,tsx}"],
-    ignores: [
-      "**/__tests__/**",
-      "**/*.test.{ts,tsx}",
-      // F576: type import from AdvancedAclModal — overridden below for axios-only
-      "src/utils/acl-conversion.utils.ts",
-    ],
+    ignores: ["**/__tests__/**", "**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -245,27 +229,6 @@ const config = [
               regex: "^@/components(/|$)",
               message:
                 "Rule 1.4c: lower layers (src/utils/, src/types/) import no component. Move the shared type or helper out of app/components.",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    // F576: type import from AdvancedAclModal — exempt from the component ban
-    // only; still may not default-import axios.
-    name: "selfhelp/layers/f576-acl-conversion",
-    files: ["src/utils/acl-conversion.utils.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [
-            {
-              name: "axios",
-              importNames: ["default"],
-              message:
-                "Rule 1.4c: do not import axios's default outside the API layer. Add a function in src/api/ and call that instead. Named AxiosError / isAxiosError and type imports stay allowed.",
             },
           ],
         },
