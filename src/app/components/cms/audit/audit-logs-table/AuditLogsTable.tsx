@@ -207,7 +207,7 @@ export function AuditLogsTable({
                 variant="subtle"
                 color="gray"
                 size="sm"
-                aria-label="View details"
+                aria-label={`View details of entry ${row.original.id}`}
                 onClick={() => onViewDetails?.(row.original.id)}
               >
                 <IconEye size={16} />

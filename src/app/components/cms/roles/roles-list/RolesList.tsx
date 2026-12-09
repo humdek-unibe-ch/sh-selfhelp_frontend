@@ -286,7 +286,7 @@ export function RolesList({
             return (
               <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
                 {canReadRoles && (
-                  <HistoryActionIcon onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
+                  <HistoryActionIcon itemLabel={role.name} onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
                 )}
                 {mayDeleteRoles && role.can_delete !== false && (
                   <RestoreActionIcon
@@ -324,7 +324,7 @@ export function RolesList({
           return (
             <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
               {canReadRoles && (
-                <HistoryActionIcon onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
+                <HistoryActionIcon itemLabel={role.name} onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
               )}
 
               <Tooltip
@@ -335,7 +335,7 @@ export function RolesList({
                   variant="subtle"
                   color="gray"
                   size="sm"
-                  aria-label="Edit role"
+                  aria-label={`Edit ${role.name}`}
                   disabled={editReason !== null}
                   onClick={() => editReason === null && onEditRole?.(role.id)}
                 >
@@ -391,7 +391,7 @@ export function RolesList({
 
               <Menu shadow="md" width={260} position="bottom-end" withArrow>
                 <Menu.Target>
-                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="More actions">
+                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label={`More actions for ${role.name}`}>
                     <IconDots size={16} />
                   </ActionIcon>
                 </Menu.Target>

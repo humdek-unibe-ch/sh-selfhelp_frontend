@@ -83,7 +83,7 @@ describe('RolesList is_superuser protection', () => {
         expect(screen.getByText('Full access')).toBeInTheDocument();
         expect(screen.getByText('admin')).toBeInTheDocument();
 
-        const moreButtons = screen.getAllByLabelText('More actions');
+        const moreButtons = screen.getAllByLabelText(/^More actions for /);
         expect(moreButtons).toHaveLength(2);
 
         // Superuser (Owners): delete disabled

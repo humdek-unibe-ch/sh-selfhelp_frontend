@@ -175,9 +175,9 @@ describe('ActionsPage lifecycle', () => {
         renderWithProviders(<ActionsPage />);
         const row = screen.getByText('Frozen').closest('tr');
         expect(row).toBeTruthy();
-        expect(within(row!).queryByRole('button', { name: 'Edit action' })).not.toBeInTheDocument();
-        expect(within(row!).queryByRole('button', { name: 'Pause action' })).not.toBeInTheDocument();
-        expect(within(row!).getByRole('button', { name: 'Dry run' })).toBeInTheDocument();
+        expect(within(row!).queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
+        expect(within(row!).queryByRole('button', { name: /^Pause / })).not.toBeInTheDocument();
+        expect(within(row!).getByRole('button', { name: 'Dry run Frozen' })).toBeInTheDocument();
     });
 
     it('shows Show deleted only for delete holders and sends deleted=include', async () => {
@@ -220,13 +220,13 @@ describe('ActionsPage lifecycle', () => {
         renderWithProviders(<ActionsPage />);
         const row = screen.getByText('Live').closest('tr');
         expect(within(row!).getByText(ARMS_HIDDEN_TEXT)).toBeInTheDocument();
-        expect(within(row!).getByRole('button', { name: 'Edit action' })).toBeDisabled();
+        expect(within(row!).getByRole('button', { name: /^Edit / })).toBeDisabled();
     });
 
     it('with arms read, Edit is enabled for a randomized row', () => {
         renderWithProviders(<ActionsPage />);
         const row = screen.getByText('Live').closest('tr');
-        expect(within(row!).getByRole('button', { name: 'Edit action' })).toBeEnabled();
+        expect(within(row!).getByRole('button', { name: /^Edit / })).toBeEnabled();
     });
 });
 

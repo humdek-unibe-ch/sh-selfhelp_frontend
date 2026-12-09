@@ -55,9 +55,9 @@ describe('GroupsList write controls follow the rights of their routes', () => {
 
         expect(await screen.findByText('qa_access_group')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Create Group' })).not.toBeInTheDocument();
-        expect(screen.queryByLabelText('Edit group')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText(/^Edit /)).not.toBeInTheDocument();
 
-        await user.click(screen.getByLabelText('More actions'));
+        await user.click(screen.getByLabelText(/^More actions for /));
         expect(await screen.findByText('View members')).toBeInTheDocument();
         expect(screen.queryByText('Delete group')).not.toBeInTheDocument();
     });
@@ -68,8 +68,8 @@ describe('GroupsList write controls follow the rights of their routes', () => {
         renderWithProviders(<GroupsList />);
 
         expect(await screen.findByRole('button', { name: 'Create Group' })).toBeInTheDocument();
-        expect(screen.getByLabelText('Edit group')).toBeInTheDocument();
-        await user.click(screen.getByLabelText('More actions'));
+        expect(screen.getByLabelText(/^Edit /)).toBeInTheDocument();
+        await user.click(screen.getByLabelText(/^More actions for /));
         expect(await screen.findByText('Delete group')).toBeInTheDocument();
     });
 
@@ -77,7 +77,7 @@ describe('GroupsList write controls follow the rights of their routes', () => {
         state.held = new Set(['admin.access', 'admin.group.read', 'admin.group.update']);
         renderWithProviders(<GroupsList />);
 
-        expect(await screen.findByLabelText('Edit group')).toBeInTheDocument();
+        expect(await screen.findByLabelText(/^Edit /)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Create Group' })).not.toBeInTheDocument();
     });
 
@@ -89,8 +89,8 @@ describe('GroupsList write controls follow the rights of their routes', () => {
         renderWithProviders(<GroupsList />);
 
         expect(await screen.findByText('qa_access_group')).toBeInTheDocument();
-        expect(screen.queryByLabelText('Edit group')).not.toBeInTheDocument();
-        await user.click(screen.getByLabelText('More actions'));
+        expect(screen.queryByLabelText(/^Edit /)).not.toBeInTheDocument();
+        await user.click(screen.getByLabelText(/^More actions for /));
         expect(await screen.findByText('View members')).toBeInTheDocument();
         expect(screen.queryByText('Delete group')).not.toBeInTheDocument();
     });

@@ -256,7 +256,7 @@ export function GroupsList({
             return (
               <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
                 {canReadGroups && (
-                  <HistoryActionIcon onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
+                  <HistoryActionIcon itemLabel={group.name} onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
                 )}
                 {mayDeleteGroups && group.can_delete !== false && (
                   <RestoreActionIcon
@@ -272,7 +272,7 @@ export function GroupsList({
           return (
             <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
               {canReadGroups && (
-                <HistoryActionIcon onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
+                <HistoryActionIcon itemLabel={group.name} onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
               )}
 
               {mayUpdateGroups && group.can_update === true && (
@@ -281,7 +281,7 @@ export function GroupsList({
                     variant="subtle"
                     color="gray"
                     size="sm"
-                    aria-label="Edit group"
+                    aria-label={`Edit ${group.name}`}
                     onClick={() => onEditGroup?.(group.id)}
                   >
                     <IconEdit size={16} />
@@ -295,7 +295,7 @@ export function GroupsList({
                     variant="subtle"
                     size="sm"
                     color="blue"
-                    aria-label="Page access"
+                    aria-label={`Page access of ${group.name}`}
                     onClick={() => onManageAcls?.(group.id, group.name)}
                   >
                     <IconShield size={16} />
@@ -305,7 +305,7 @@ export function GroupsList({
 
               <Menu shadow="md" width={200} position="bottom-end" withArrow>
                 <Menu.Target>
-                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="More actions">
+                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label={`More actions for ${group.name}`}>
                     <IconDots size={16} />
                   </ActionIcon>
                 </Menu.Target>

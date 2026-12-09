@@ -195,7 +195,7 @@ export function AssetRow({ asset, depth, folderLink }: IAssetRowProps) {
               <ActionIcon
                 variant="subtle"
                 color="gray"
-                aria-label="History"
+                aria-label={`History of ${label}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   setHistoryOpen(true);

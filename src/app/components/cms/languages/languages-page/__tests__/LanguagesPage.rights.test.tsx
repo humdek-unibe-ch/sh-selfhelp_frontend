@@ -44,8 +44,8 @@ describe('LanguagesPage rights', () => {
 
         expect(screen.getByText('Deutsch (Schweiz)')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Add Language/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Edit language' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Delete language' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Delete / })).not.toBeInTheDocument();
         expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument();
     });
 
@@ -54,7 +54,7 @@ describe('LanguagesPage rights', () => {
         renderWithProviders(<LanguagesPage />);
 
         expect(screen.getByRole('button', { name: /Add Language/ })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Edit language' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Delete language' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Edit / })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Delete / })).toBeInTheDocument();
     });
 });

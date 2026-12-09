@@ -111,7 +111,7 @@ describe('RolesList draws its actions from can_update and can_delete', () => {
         renderWithProviders(<RolesList {...callbacks} />);
 
         const row = rowOf('editors');
-        const edit = within(row).getByLabelText('Edit role');
+        const edit = within(row).getByLabelText(/^Edit /);
         const page = within(row).getByLabelText('Manage Page Permissions');
         const dataTable = within(row).getByLabelText('Manage Data Table Permissions');
         const group = within(row).getByLabelText('Manage Group Permissions');
@@ -126,7 +126,7 @@ describe('RolesList draws its actions from can_update and can_delete', () => {
         expect(callbacks.onManageDataTablePermissions).toHaveBeenCalledWith(2, 'editors');
         expect(callbacks.onManageGroupPermissions).toHaveBeenCalledWith(2, 'editors');
 
-        await user.click(within(row).getByLabelText('More actions'));
+        await user.click(within(row).getByLabelText(/^More actions for /));
         const deleteItem = await menuItem('Delete Role');
         expect(deleteItem).not.toHaveAttribute('data-disabled');
         await user.click(deleteItem);
@@ -139,7 +139,7 @@ describe('RolesList draws its actions from can_update and can_delete', () => {
         renderWithProviders(<RolesList {...callbacks} />);
 
         const row = rowOf('above_me');
-        const edit = within(row).getByLabelText('Edit role');
+        const edit = within(row).getByLabelText(/^Edit /);
         expect(edit).toBeDisabled();
 
         // A locked grant button is named after the reason, like the full-access role's.
@@ -156,7 +156,7 @@ describe('RolesList draws its actions from can_update and can_delete', () => {
         expect(callbacks.onManageDataTablePermissions).not.toHaveBeenCalled();
         expect(callbacks.onManageGroupPermissions).not.toHaveBeenCalled();
 
-        await user.click(within(row).getByLabelText('More actions'));
+        await user.click(within(row).getByLabelText(/^More actions for /));
         const deleteItem = await menuItem(REASON_NOT_HELD);
         expect(deleteItem).toHaveAttribute('data-disabled', 'true');
         await user.click(deleteItem);
@@ -168,10 +168,10 @@ describe('RolesList draws its actions from can_update and can_delete', () => {
         renderWithProviders(<RolesList {...handlers()} />);
 
         const row = rowOf('with_users');
-        expect(within(row).getByLabelText('Edit role')).toBeEnabled();
+        expect(within(row).getByLabelText(/^Edit /)).toBeEnabled();
         expect(within(row).getByLabelText('Manage Page Permissions')).toBeEnabled();
 
-        await user.click(within(row).getByLabelText('More actions'));
+        await user.click(within(row).getByLabelText(/^More actions for /));
         const deleteItem = await menuItem(REASON_HAS_USERS);
         expect(deleteItem).toHaveAttribute('data-disabled', 'true');
     });
@@ -181,12 +181,12 @@ describe('RolesList draws its actions from can_update and can_delete', () => {
         renderWithProviders(<RolesList {...handlers()} />);
 
         const row = rowOf('Owners');
-        expect(within(row).getByLabelText('Edit role')).toBeEnabled();
+        expect(within(row).getByLabelText(/^Edit /)).toBeEnabled();
         const grants = within(row).getAllByLabelText(REASON_SUPERUSER_GRANTS);
         expect(grants).toHaveLength(3);
         grants.forEach((button) => expect(button).toBeDisabled());
 
-        await user.click(within(row).getByLabelText('More actions'));
+        await user.click(within(row).getByLabelText(/^More actions for /));
         const deleteItem = await menuItem(REASON_SUPERUSER_DELETE);
         expect(deleteItem).toHaveAttribute('data-disabled', 'true');
     });
@@ -198,11 +198,11 @@ describe('RolesList draws its actions from can_update and can_delete', () => {
         renderWithProviders(<RolesList {...handlers()} />);
 
         const row = rowOf('plain');
-        expect(within(row).getByLabelText('Edit role')).toBeDisabled();
+        expect(within(row).getByLabelText(/^Edit /)).toBeDisabled();
         const grants = within(row).getAllByLabelText(REASON_NEEDS_UPDATE);
         expect(grants).toHaveLength(3);
 
-        await user.click(within(row).getByLabelText('More actions'));
+        await user.click(within(row).getByLabelText(/^More actions for /));
         const deleteItem = await menuItem(REASON_NEEDS_DELETE);
         expect(deleteItem).toHaveAttribute('data-disabled', 'true');
     });
@@ -216,8 +216,8 @@ describe('RolesList draws its actions from can_update and can_delete', () => {
         renderWithProviders(<RolesList {...handlers()} />);
 
         const row = rowOf('unflagged');
-        expect(within(row).getByLabelText('Edit role')).toBeDisabled();
-        await user.click(within(row).getByLabelText('More actions'));
+        expect(within(row).getByLabelText(/^Edit /)).toBeDisabled();
+        await user.click(within(row).getByLabelText(/^More actions for /));
         const deleteItem = await menuItem(REASON_NOT_HELD);
         expect(deleteItem).toHaveAttribute('data-disabled', 'true');
     });

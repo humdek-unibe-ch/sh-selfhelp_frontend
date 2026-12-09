@@ -251,7 +251,7 @@ export function ActionsPage() {
                                     variant="subtle"
                                     color="gray"
                                     size="sm"
-                                    aria-label="Dry run"
+                                    aria-label={`Dry run ${action.name}`}
                                     onClick={() => setDryRunTarget(action)}
                                 >
                                     <IconFlask size={16} />
@@ -262,7 +262,7 @@ export function ActionsPage() {
                                     variant="subtle"
                                     color="gray"
                                     size="sm"
-                                    aria-label="Versions"
+                                    aria-label={`Versions of ${action.name}`}
                                     onClick={() => setVersionsTarget(action)}
                                 >
                                     <IconHistory size={16} />
@@ -273,7 +273,7 @@ export function ActionsPage() {
                                     variant="subtle"
                                     color="gray"
                                     size="sm"
-                                    aria-label="Trigger log"
+                                    aria-label={`Trigger log of ${action.name}`}
                                     onClick={() => setTriggerLogTarget(action)}
                                 >
                                     <IconListDetails size={16} />
@@ -292,7 +292,7 @@ export function ActionsPage() {
                                                 variant="subtle"
                                                 color="gray"
                                                 size="sm"
-                                                aria-label="Edit action"
+                                                aria-label={`Edit ${action.name}`}
                                                 disabled={editBlinded}
                                                 onClick={() => !editBlinded && setEditAction(action)}
                                             >
@@ -308,7 +308,7 @@ export function ActionsPage() {
                                                         variant="subtle"
                                                         color="teal"
                                                         size="sm"
-                                                        aria-label="Resume action"
+                                                        aria-label={`Resume ${action.name}`}
                                                         loading={overduePrompt?.actionId === action.id}
                                                         onClick={() => void resume(action.id)}
                                                     >
@@ -321,7 +321,7 @@ export function ActionsPage() {
                                                         variant="subtle"
                                                         color="yellow"
                                                         size="sm"
-                                                        aria-label="Pause action"
+                                                        aria-label={`Pause ${action.name}`}
                                                         loading={pauseMutation.isPending}
                                                         onClick={() => pauseMutation.mutate(action.id)}
                                                     >
@@ -337,7 +337,7 @@ export function ActionsPage() {
                                                 variant="subtle"
                                                 color="red"
                                                 size="sm"
-                                                aria-label="Delete action"
+                                                aria-label={`Delete ${action.name}`}
                                                 onClick={() => setDeleteTarget(action)}
                                             >
                                                 <IconTrash size={16} />

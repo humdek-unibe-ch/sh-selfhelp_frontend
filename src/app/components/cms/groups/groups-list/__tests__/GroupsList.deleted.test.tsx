@@ -127,8 +127,8 @@ describe('GroupsList show deleted and restore (C3)', () => {
         await screen.findByText('Old Team');
         expect(screen.getByTestId('deleted-badge')).toBeInTheDocument();
         expect(screen.getByTestId('restore-button')).toBeInTheDocument();
-        expect(screen.getAllByLabelText('Edit group')).toHaveLength(1);
-        expect(screen.getAllByLabelText('More actions')).toHaveLength(1);
+        expect(screen.getAllByLabelText(/^Edit /)).toHaveLength(1);
+        expect(screen.getAllByLabelText(/^More actions for /)).toHaveLength(1);
     });
 
     it('restores through AdminRestoreApi.group and invalidates the groups root', async () => {
@@ -190,7 +190,7 @@ describe('GroupsList show deleted and restore (C3)', () => {
 
         renderWithProviders(<GroupsList />);
         await screen.findByText('Live Team');
-        await user.click(screen.getByLabelText('History'));
+        await user.click(screen.getByLabelText(/^History of /));
 
         await waitFor(() => expect(listMock).toHaveBeenCalledWith('group', liveGroup.id, 1, 20));
         expect(await screen.findByText(`History · group ${liveGroup.name}`)).toBeInTheDocument();

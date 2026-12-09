@@ -296,7 +296,7 @@ export default function SingleDataTable({
                 </Tooltip>
               )}
               <Tooltip label="Delete row" withArrow>
-                <ActionIcon variant="subtle" color="red" size="sm" aria-label="Delete row" onClick={() => setIsDeleteRowOpen({ id: recordId, label: `${displayName} #${recordId}` })}>
+                <ActionIcon variant="subtle" color="red" size="sm" aria-label={`Delete row ${recordId}`} onClick={() => setIsDeleteRowOpen({ id: recordId, label: `${displayName} #${recordId}` })}>
                   <IconTrash size={16} />
                 </ActionIcon>
               </Tooltip>
