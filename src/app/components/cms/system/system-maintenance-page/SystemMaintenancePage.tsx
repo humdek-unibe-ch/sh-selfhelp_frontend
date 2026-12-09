@@ -824,7 +824,9 @@ export function SystemMaintenancePage() {
                         </Alert>
                     )}
                     {healthData && (
-                        <Table verticalSpacing="xs">
+                        // Scrolls inside its card on a narrow screen instead of widening the page.
+                        <Table.ScrollContainer minWidth={440}>
+                            <Table verticalSpacing="xs">
                             <Table.Thead>
                                 <Table.Tr>
                                     <Table.Th className={tableStyles.tableHeader}>Component</Table.Th>
@@ -843,7 +845,8 @@ export function SystemMaintenancePage() {
                                     </Table.Tr>
                                 ))}
                             </Table.Tbody>
-                        </Table>
+                            </Table>
+                        </Table.ScrollContainer>
                     )}
                     {healthData && (
                         <Text size="xs" c="dimmed" mt="xs">
