@@ -26,10 +26,12 @@ function page(partial: Partial<IAdminPage>): IAdminPage {
         id_parent_page: null,
         is_headless: false,
         is_system: false,
+        is_settings: false,
         is_open_access: false,
         id_page_types: 1,
         id_page_access_types: 1,
         crud: 0,
+        menu_eligible: true,
         ...partial,
     };
 }

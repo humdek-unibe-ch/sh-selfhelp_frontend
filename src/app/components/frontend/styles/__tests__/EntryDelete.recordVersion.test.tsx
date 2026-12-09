@@ -105,7 +105,7 @@ describe('an entry-record-delete button', () => {
     it('names the version of the record it deletes', async () => {
         renderWithProviders(
             <EntryRecordDeleteStyle
-                style={deleteButton({ record_id: { content: '5', meta: null }, record_version: { content: '3', meta: null } })}
+                style={deleteButton({ record_id: { content: '5' }, record_version: { content: '3' } })}
                 cssClass=""
             />,
         );
@@ -120,7 +120,7 @@ describe('an entry-record-delete button', () => {
     it('acts on the draft when the person looks at the draft', async () => {
         renderWithProviders(
             <EntryRecordDeleteStyle
-                style={deleteButton({ record_id: { content: '5', meta: null }, record_version: { content: '3', meta: null } })}
+                style={deleteButton({ record_id: { content: '5' }, record_version: { content: '3' } })}
                 cssClass=""
             />,
             { previewMode: true },
@@ -134,9 +134,9 @@ describe('an entry-record-delete button', () => {
     });
 
     it('is off when the page named no version, however the record id looks', () => {
-        for (const version of [undefined, { content: '', meta: null }, { content: '0', meta: null }, { content: 'abc', meta: null }]) {
+        for (const version of [undefined, { content: '' }, { content: '0' }, { content: 'abc' }]) {
             const { unmount } = renderWithProviders(
-                <EntryRecordDeleteStyle style={deleteButton({ record_id: { content: '5', meta: null }, record_version: version })} cssClass="" />,
+                <EntryRecordDeleteStyle style={deleteButton({ record_id: { content: '5' }, record_version: version })} cssClass="" />,
             );
             expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
             unmount();

@@ -14,7 +14,49 @@ No engineering diary, no implementation detail — that belongs in
 
 ## Unreleased
 
+### Removed
+- The unused `profile-link` account-menu chain (`getProfilePagesSSR`,
+  `selectProfilePages`, and the SSR profile-pages prop on the site header). The
+  signed-in account menu is always Profile and Log out.
+- Mantine `*Alias` type aliases kept only for old imports.
+
+### Changed
+- Changed (refactor, task `2026-12-08-architecture-cleanup`, part 2): the five
+  F576 `fetch` call sites go through `src/api/` (`plugins-manifest`,
+  `live-preview`, `AuthApi.probeUserDataSession`); `IAclPage` lives in
+  `src/types/`. No behaviour change.
+- Group page-access type `IGroupPageAcl` matches the server
+  (`page_id`, `page_keyword`, `page_url`, `acl_select`).
+- The condition builder page picker maps pages by keyword only.
+- Pins `@selfhelp/shared` **1.37.0** and removes leftover compatibility fallbacks
+  from pre-0.2 contracts (legacy section-create response aliases, old auth-events
+  bootstrap shape, deprecated field aliases and soft guards).
+- Removes the retired field `meta` from every field and translation type and
+  test fixture (a field value is `{ content }`), the scaffold keys
+  `form_field_name` / `form_field_label`, the group ACL `page_type`, the lookup
+  constants `STYLE_TYPE`, `PLUGINS` and `PAGE_ACTIONS` with their codes, and
+  the rendering of child sections inside a radio style (options come from
+  `radio_options`).
+- `npm run test:golden` runs one Playwright worker on Windows, like
+  `npm run test:access`: the single-threaded local backend timed out with
+  parallel workers.
+
 ### Added
+- ESLint layer rules (`selfhelp/layers` in `eslint.config.mjs`, task
+  `2026-12-07-structure-checks`): no `fetch` / default `axios` outside
+  `src/api/` (and the server-side BFF doors), and `src/api/` / `src/utils/` /
+  `src/types/` import no `app/components`. Today's six breaks are listed F576
+  exceptions; the list only shrinks. See `docs/developer/architecture-layers.md`.
+- A kept-alive QA stack for quick screen checks: `npm run e2e:up` starts the test
+  backend (port 8100) and `next dev` (port 3100) and keeps them running,
+  `npm run test:dev -- <specs>` runs specs against it without a reset, and
+  `npm run e2e:down` stops it again. `e2e/utils/shots.ts` takes desktop and phone
+  pictures when `SELFHELP_E2E_SHOTS` is set and fails a test that logs a console
+  error. The kept-alive stack owns its own database, Redis database, live-sync
+  topics and backend copy, so it runs beside `npm run test:golden` and the other
+  profile runs, started or stopped in any order; simultaneous starts end with one
+  stack, and `e2e:down` reports success only when everything stopped. See
+  `docs/developer/e2e-profiles.md`.
 - Comparing two page versions (or the draft with a version) now explains the
   change in plain words: a few sentences first ("Version 5 added Button “Save”
   to Card “Intro”."), then the page settings, the texts grouped per language,
@@ -29,7 +71,34 @@ No engineering diary, no implementation detail — that belongs in
   example `de-CH`) and the light/dark mode (`page.colorScheme`), so a plugin
   shows its own texts in the page's language and follows dark mode where the
   site theme does not reach. The SurveyJS survey follows the site language.
-  Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.34.0 is pinned).
+  Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.36.0 is pinned).
+- The **Mobile app** configuration page (`sh-mobile-config`) groups its update
+  texts into two cards in the page editor: "Update required screen" and
+  "Update available hint" (same grouping pattern as mail templates). Needs a
+  backend that seeds that page.
+- Configuration pages scroll again when they are longer than the window
+  (`sh-mail-config`, `sh-mobile-config`).
+- Collapsing and expanding a card that holds a code editor (for example
+  Properties on `sh-cms-preferences`) no longer crashes the page. Collapsed
+  sections everywhere keep their content mounted and only hide it.
+
+### Fixed
+- The Plugins admin safe-mode alert names `php bin/console selfhelp:safe-mode
+  --disable` (the removed `selfhelp:plugin:safe-mode` command is gone).
+- `npm run e2e:up` no longer opens console windows on Windows.
+- Group page access: reopening the dialog after a save shows the saved Can see
+  ticks again when the group was still in the React Query cache (the modal
+  remounts on each open). Each page row also shows its public URL next to the
+  keyword.
+- The e2e harness leaves the backend's `test` cache usable after it removes the
+  fixture plugin (no `QaLiveJobHandler does not exist` on the next backend run),
+  no longer leaves a broken `.next/dev/types` behind that fails `next build`, and
+  a profile's `next build` no longer type-checks the route types of a running
+  `next dev` (on Windows a profile started beside `npm run e2e:up` failed to build).
+- The page editor no longer says "Your editing session ended" when its lock is
+  gone without an idle end (for example the release of the page before a reload
+  reaching the server after the reloaded page took the lock). It asks for the lock
+  again; only the server's `lock_idle_ended` answer ends the session.
 
 ### Changed
 - Participant timeline: three tabs. "History" is the shared admin table, grouped

@@ -16,6 +16,6 @@ describe('should_fallback slug wiring', () => {
         const src = readFileSync(join(process.cwd(), 'src/app/[[...slug]]/page.tsx'), 'utf8');
         expect(src).toContain('shouldStaticFallback');
         expect(src).not.toMatch(/sections\.length === 0/);
-        expect(src).not.toMatch(/older BE|older-backend|older backend/i);
+        expect(src).not.toMatch(/older[\s-]BE|older[\s-]backend/i);
     });
 });

@@ -78,9 +78,6 @@ export const REFRESH_COOKIE = `sh_refresh${INSTANCE_COOKIE_SUFFIX}`;
  * cookies on logout / session invalidation so the one shared cookie left over
  * from before this upgrade is flushed instead of lingering inert for 30 days.
  */
-export const LEGACY_AUTH_COOKIE = 'sh_auth';
-export const LEGACY_REFRESH_COOKIE = 'sh_refresh';
-
 export const CSRF_COOKIE = `sh_csrf${INSTANCE_COOKIE_SUFFIX}`;
 export const LANG_COOKIE = `sh_lang${INSTANCE_COOKIE_SUFFIX}`;
 export const LOCALE_HINT_COOKIE = `sh_accept_locale${INSTANCE_COOKIE_SUFFIX}`;

@@ -18,12 +18,11 @@ SPDX-License-Identifier: MPL-2.0
  *   3. {{field}} interpolator (PageDb mirror) -> shared `replaceCalcedValues`.
  *   4. Mantine semantic types (`TMantineSize`, ...) -> shared types.
  *   5. Per-style interfaces (~70 files) -> shared `IFooStyle`.
- *   6. Style registry -> shared `STYLE_REGISTRY`.
+ *   6. Style registry helpers -> shared registry APIs.
  */
 
 export * from '@selfhelp/shared';
 export {
-    STYLE_REGISTRY,
     isKnownStyleName,
     getRegistryEntry,
 } from '@selfhelp/shared/registry';

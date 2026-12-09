@@ -36,19 +36,10 @@ import {
 } from '../../../../../hooks/useGroups';
 import { convertAclsToApiFormat, convertApiAclsToUiFormat } from '../../../../../utils/acl-conversion.utils';
 import { getApiErrorText } from '../../../../../utils/mutation-error-handler';
+import type { IAclPage } from '../../../../../types/acl-page.types';
 import { ModalWrapper } from '../../../shared';
 
-export interface IAclPage {
-    id: number;
-    keyword: string;
-    title: string | null;
-    type: number;
-    isSystem: boolean;
-    isConfiguration: boolean;
-    permissions: {
-        select: boolean;
-    };
-}
+export type { IAclPage };
 
 interface IAclManagementProps {
     selectedPages: IAclPage[];
@@ -84,10 +75,10 @@ export function AclManagement({
         const transformedPages = pages.map(page => ({
             id: page.id_pages,
             keyword: page.keyword,
+            url: page.url || '',
             title: page.keyword,
-            type: page.id_page_types || 3,
             isSystem: page.is_system,
-            isConfiguration: (page.id_page_types || 0) > 3,
+            isConfiguration: page.is_settings,
             permissions: {
                 select: selectedPages.some(p => p.id === page.id_pages && p.permissions.select),
             },
@@ -97,22 +88,23 @@ export function AclManagement({
 
         return transformedPages.filter(page =>
             page.keyword.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            page.url.toLowerCase().includes(searchTerm.toLowerCase()) ||
             (page.title && page.title.toLowerCase().includes(searchTerm.toLowerCase()))
         );
     }, [pages, selectedPages, searchTerm]);
 
-    // Group pages by category
+    // Group by server kind flags only; each page lands in exactly one group.
     const groupedPages = useMemo(() => {
-        const systemPages = filteredPages.filter(page => page.isSystem || [1, 2, 9].includes(page.type));
-        const configurationPages = filteredPages.filter(page => page.isConfiguration && !page.isSystem);
-        const experimentPages = filteredPages.filter(page =>
-            !page.isSystem && !page.isConfiguration && [3, 4].includes(page.type)
+        const systemPages = filteredPages.filter(page => page.isSystem);
+        const configurationPages = filteredPages.filter(page => page.isConfiguration);
+        const contentPages = filteredPages.filter(page =>
+            !page.isSystem && !page.isConfiguration
         );
 
         return {
             system: systemPages,
             configuration: configurationPages,
-            experiment: experimentPages,
+            content: contentPages,
         };
     }, [filteredPages]);
 
@@ -139,8 +131,8 @@ export function AclManagement({
             updatedPages.push({
                 id: pageId,
                 keyword: pageData.keyword,
+                url: pageData.url,
                 title: pageData.title,
-                type: pageData.type,
                 isSystem: pageData.isSystem,
                 isConfiguration: pageData.isConfiguration,
                 permissions: { select: true },
@@ -158,7 +150,7 @@ export function AclManagement({
         if (pages.length === 0) return null;
 
         return (
-            <Paper key={title} p="sm" withBorder>
+            <Paper key={title} p="sm" withBorder data-testid={`acl-page-group-${title.toLowerCase()}`}>
                 <Group justify="space-between" mb="xs">
                     <Group gap="xs">
                         <Badge color={color} variant="light">
@@ -176,9 +168,16 @@ export function AclManagement({
                         <Paper key={page.id} p="xs" style={{ backgroundColor: 'var(--mantine-color-default)' }} withBorder>
                             <Group justify="space-between" wrap="nowrap">
                                 <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
-                                    <Text size="sm" fw={500} truncate>
-                                        {page.keyword}
-                                    </Text>
+                                    <Stack gap={0} style={{ minWidth: 0 }}>
+                                        <Text size="sm" fw={500} truncate>
+                                            {page.keyword}
+                                        </Text>
+                                        {page.url ? (
+                                            <Text size="xs" c="dimmed" truncate>
+                                                {page.url}
+                                            </Text>
+                                        ) : null}
+                                    </Stack>
                                     {page.isSystem && (
                                         <Tooltip label="System Page">
                                             <IconLock size="0.875rem" color="var(--mantine-color-orange-6)" />
@@ -264,7 +263,7 @@ export function AclManagement({
                     <Stack gap="md">
                         {renderPageGroup('System', groupedPages.system, 'red')}
                         {renderPageGroup('Configuration', groupedPages.configuration, 'violet')}
-                        {renderPageGroup('Experiment', groupedPages.experiment, 'green')}
+                        {renderPageGroup('Content', groupedPages.content, 'green')}
                     </Stack>
 
                     {selectedPages.length > 0 && (
@@ -329,7 +328,11 @@ export function AdvancedAclModal({
     // Keep selectedPages in sync with open/close, group changes, and loaded ACLs
     // without a set-state-in-effect, tracking the previous inputs (this mirrors
     // the previous open-reset + load + close-reset effects).
-    const [prevOpened, setPrevOpened] = useState(opened);
+    // Start closed so a remount with `opened` already true (GroupsPage unmounts
+    // the modal when it closes) still applies cached group details. Initialising
+    // from `opened` skipped that path and left every Can see unchecked after a
+    // save-and-reopen when React Query still had the group in cache.
+    const [prevOpened, setPrevOpened] = useState(false);
     const [prevGroupId, setPrevGroupId] = useState(groupId);
     const [prevGroupDetails, setPrevGroupDetails] = useState(groupDetails);
     if (prevOpened !== opened || prevGroupId !== groupId) {

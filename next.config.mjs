@@ -73,6 +73,12 @@ const createNextConfig = (phase) => {
 
     transpilePackages: ['@selfhelp/shared'],
 
+    // The e2e harness builds with a copy of tsconfig.json that excludes `.next/dev`, so a profile build never
+    // type-checks the route types a running `next dev` is writing (scripts/e2e-stack.mjs, writeBuildTsconfig).
+    typescript: {
+      tsconfigPath: process.env.SELFHELP_E2E_TSCONFIG || 'tsconfig.json',
+    },
+
     /**
      * Keep server-only CommonJS packages OUT of the bundle.
      *

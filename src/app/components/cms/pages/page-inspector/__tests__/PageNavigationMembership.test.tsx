@@ -36,9 +36,12 @@ vi.mock('../../../../../../hooks/useAdminPages', () => ({
 
 import { PageNavigationMembership } from '../page-field-groups';
 
-// The waits below are 5 s each, which equals vitest's default test limit; under a loaded full run
-// (many files in parallel) the first menu render can take that long, so each async test gets 20 s.
+// Under a loaded full run (many files in parallel) opening the Mantine menu (its transition runs on
+// timers) can take more than 5 s, so each async test gets 20 s and each wait may use most of it.
+// A wait shorter than the test budget gave up while the menu was still opening (verify of task
+// 2026-12-08-architecture-cleanup: menu open, item "Web footer" not yet rendered after 5 s).
 const ASYNC_TEST_TIMEOUT_MS = 20_000;
+const WAIT_MS = 15_000;
 
 describe('PageNavigationMembership "Add to menu"', () => {
     beforeEach(() => {
@@ -50,12 +53,12 @@ describe('PageNavigationMembership "Add to menu"', () => {
         renderWithProviders(<PageNavigationMembership pageId={5} />);
 
         await userEvent.click(screen.getByRole('button', { name: 'Add to menu' }));
-        await userEvent.click(await screen.findByRole('menuitem', { name: 'Web footer' }, { timeout: 5000 }));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'Web footer' }, { timeout: WAIT_MS }));
 
         await waitFor(() =>
             expect(createMenuItem).toHaveBeenCalledWith('web_footer', { item_type: 'page', page_id: 5, parent_item_id: null }),
-        { timeout: 5000 });
-        await waitFor(() => expect(showNotification).toHaveBeenCalledWith(expect.objectContaining({ color: 'green' })));
+        { timeout: WAIT_MS });
+        await waitFor(() => expect(showNotification).toHaveBeenCalledWith(expect.objectContaining({ color: 'green' })), { timeout: WAIT_MS });
     }, ASYNC_TEST_TIMEOUT_MS);
 
     it('disables menus the page is already in', async () => {
@@ -63,7 +66,7 @@ describe('PageNavigationMembership "Add to menu"', () => {
 
         await userEvent.click(screen.getByRole('button', { name: 'Add to menu' }));
 
-        expect(await screen.findByRole('menuitem', { name: /Web header/ }, { timeout: 5000 })).toBeDisabled();
+        expect(await screen.findByRole('menuitem', { name: /Web header/ }, { timeout: WAIT_MS })).toBeDisabled();
     }, ASYNC_TEST_TIMEOUT_MS);
 
     // The menu builder never offers pages whose type can't be in a public menu.

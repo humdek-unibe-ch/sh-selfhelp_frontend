@@ -31,6 +31,7 @@ import {
     IconLanguage,
     IconSettings,
     IconMail,
+    IconDeviceMobile,
     IconTrash,
 } from '@tabler/icons-react';
 import { useForm } from '@mantine/form';
@@ -57,6 +58,11 @@ import { PageReadOnlyBanner, ReadOnlyFieldset, usePageEditRights } from '../page
 import { useDeletePageMutation } from '../../../../../hooks/mutations/useDeletePageMutation';
 import { useRouter } from 'next/navigation';
 import { CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
+import {
+    CONFIG_PAGE_GROUPINGS,
+    MAIL_CONFIG_KEYWORD,
+    groupConfigurationFields,
+} from './configurationFieldGroups';
 
 interface ConfigurationPageEditorProps {
     page: IAdminPage;
@@ -66,26 +72,11 @@ interface IConfigFormValues {
     fields: Record<string, Record<number, string>>; // fields[fieldName][languageId] = content
 }
 
-/**
- * Mail-config content fields are grouped per e-mail so each "Subject + Body"
- * pair sits together in a titled card instead of a cramped auto-fill grid where
- * the subjects overflow (issue #56). Fields are matched by name prefix; anything
- * unmatched falls back to the normal grid.
- */
-const MAIL_CONFIG_KEYWORD = 'sh-mail-config';
-const MAIL_FIELD_GROUPS: Array<{ title: string; prefix: string }> = [
-    { title: 'Welcome e-mail', prefix: 'mail_welcome_' },
-    { title: 'Account confirmation', prefix: 'mail_confirm_' },
-    { title: 'Password recovery', prefix: 'mail_recovery_' },
-    { title: 'Password changed', prefix: 'mail_password_changed_' },
-    { title: 'Two-factor authentication', prefix: 'mail_2fa_' },
-];
-
-// Subject before Body within a group.
-function mailFieldOrder(name: string): number {
-    if (name.endsWith('_subject')) return 0;
-    if (name.endsWith('_body')) return 1;
-    return 2;
+function groupIcon(kind: 'mail' | 'mobile') {
+    if (kind === 'mobile') {
+        return <IconDeviceMobile size={18} color="var(--mantine-color-blue-6)" />;
+    }
+    return <IconMail size={18} color="var(--mantine-color-blue-6)" />;
 }
 
 export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) {
@@ -290,33 +281,31 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
                 // Mail-config bodies are email templates: enable the email "Style"
                 // preset dropdown so admins can apply email-safe presets
                 // (buttons, callouts, muted text, inline code) (issue #56).
-                emailStyles={page.keyword === 'sh-mail-config'}
+                emailStyles={page.keyword === MAIL_CONFIG_KEYWORD}
             />
         );
     };
 
-    // Render the content fields for one language: grouped Subject/Body cards for
-    // the mail-config page, otherwise the standard responsive grid.
+    // Render the content fields for one language: grouped cards when the page
+    // keyword has a CONFIG_PAGE_GROUPINGS entry, otherwise the standard grid.
     const renderContentLayout = (languageId: number) => {
-        const isMailConfig = page.keyword === MAIL_CONFIG_KEYWORD;
+        const grouped = groupConfigurationFields(page.keyword, contentFields);
+        const grouping = CONFIG_PAGE_GROUPINGS[page.keyword];
 
-        if (isMailConfig) {
-            const remaining = [...contentFields];
-            const groups = MAIL_FIELD_GROUPS.map(group => {
-                const groupFields = remaining
-                    .filter(f => f.name.startsWith(group.prefix))
-                    .sort((a, b) => mailFieldOrder(a.name) - mailFieldOrder(b.name));
-                groupFields.forEach(f => remaining.splice(remaining.indexOf(f), 1));
-                return { ...group, fields: groupFields };
-            }).filter(group => group.fields.length > 0);
-
+        if (grouped && grouping) {
             return (
                 <Stack gap="md">
                     <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md" verticalSpacing="md">
-                        {groups.map(group => (
-                            <Paper key={group.prefix} withBorder radius="md" p="md">
+                        {grouped.groups.map(group => (
+                            <Paper
+                                key={group.prefix}
+                                withBorder
+                                radius="md"
+                                p="md"
+                                data-testid={`config-field-group-${group.prefix}`}
+                            >
                                 <Group gap="xs" mb="sm">
-                                    <IconMail size={18} color="var(--mantine-color-blue-6)" />
+                                    {groupIcon(grouping.icon)}
                                     <Text fw={600} size="sm">{group.title}</Text>
                                 </Group>
                                 <Stack gap="md">
@@ -327,9 +316,9 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
                             </Paper>
                         ))}
                     </SimpleGrid>
-                    {remaining.length > 0 && (
+                    {grouped.remaining.length > 0 && (
                         <div className={styles.fieldGrid}>
-                            {remaining.map(field => (
+                            {grouped.remaining.map(field => (
                                 <div key={field.id}>{renderContentField(field, languageId)}</div>
                             ))}
                         </div>
@@ -396,9 +385,11 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
     }
 
     return (
-        <Box className={styles.backgroundGray} style={{ minHeight: '100vh' }}>
-            <Container size="xl" p="md" className={styles.fullHeight}>
-                <Stack gap="lg" className={styles.fullHeight}>
+        // The admin page route gives its editors a fixed-height, overflow-hidden
+        // main (`AdminShell fullHeightMain`): this editor scrolls itself.
+        <Box className={styles.backgroundGray} data-testid="configuration-page-scroll">
+            <Container size="xl" p="md">
+                <Stack gap="lg">
                     {/* Info Alert - moved to top */}
                     <Alert
                         icon={<IconInfoCircle size="1.2rem" />}

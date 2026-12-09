@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
+import { createTestQueryClient, renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
 import type { IGroupDetails } from '../../../../../../types/responses/admin/groups.types';
 
 /**
@@ -17,8 +17,8 @@ import type { IGroupDetails } from '../../../../../../types/responses/admin/grou
 const { notify } = vi.hoisted(() => ({ notify: vi.fn() }));
 
 const pages = [
-    { id_pages: 10, keyword: 'home', id_page_types: 3, is_system: false },
-    { id_pages: 20, keyword: 'contact', id_page_types: 3, is_system: false },
+    { id_pages: 10, keyword: 'home', url: '/home', id_page_types: 3, is_system: false, is_settings: false },
+    { id_pages: 20, keyword: 'contact', url: '/contact', id_page_types: 3, is_system: false, is_settings: false },
 ];
 
 vi.mock('@mantine/notifications', () => ({ notifications: { show: notify } }));
@@ -48,10 +48,7 @@ const group: IGroupDetails = {
         {
             page_id: 10,
             page_keyword: 'home',
-            page_title: null,
-            page_type: 3,
-            is_system: false,
-            is_configuration: false,
+            page_url: '/home',
             acl_select: true,
         },
     ],
@@ -107,5 +104,21 @@ describe('AdvancedAclModal shows the server text of a refusal (C4)', () => {
 
         expect(await screen.findByText('The page access of this group could not be loaded.')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Save page access' })).toBeDisabled();
+    });
+
+    it('shows saved page access when opened with group details already in the query cache', () => {
+        // GroupsPage unmounts this modal on close. A remount with React Query still
+        // holding the group must apply those ACLs on the first paint (SL2-1 reopen).
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(['groups', 'detail', 7], group);
+        vi.spyOn(AdminGroupApi, 'getGroupById').mockResolvedValue(group);
+
+        renderWithProviders(
+            <AdvancedAclModal opened onClose={vi.fn()} groupId={7} groupName="qa_group" />,
+            { queryClient },
+        );
+
+        expect(screen.getByLabelText('Can see home')).toBeChecked();
+        expect(screen.getByLabelText('Can see contact')).not.toBeChecked();
     });
 });

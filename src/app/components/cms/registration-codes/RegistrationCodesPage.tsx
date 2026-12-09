@@ -208,13 +208,11 @@ export function RegistrationCodesPage() {
             ),
         },
         {
-            accessorKey: 'group_name',
+            accessorKey: 'group_names',
             meta: { label: 'Groups', width: 160 },
             header: () => <span className={tableStyles.colHeader}>Groups</span>,
             cell: ({ row }) => {
-                const names = row.original.group_names?.length
-                    ? row.original.group_names
-                    : (row.original.group_name ? [row.original.group_name] : []);
+                const names = row.original.group_names;
                 if (names.length === 0) return <Text size="xs" c="dimmed">—</Text>;
                 return (
                     <Group gap={4} wrap="wrap">

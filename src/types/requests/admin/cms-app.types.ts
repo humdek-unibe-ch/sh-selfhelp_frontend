@@ -17,7 +17,6 @@ export {
     type ICmsApp,
     type ICmsAppDetail,
     type ICmsAppPage,
-    type ICmsAppAssignedPage,
     type ICmsAppSummary,
     type TCmsAppRole,
 } from '@selfhelp/shared';
@@ -77,8 +76,6 @@ export interface IScaffoldCmsAppRequest {
     base_name?: string;
     data_table?: string;
     create_form?: boolean;
-    form_field_name?: string;
-    form_field_label?: string;
     form_fields?: ICmsAppFormField[];
     /** Draft/published status field + publish quick actions + public filter. Default true on the server. */
     with_status?: boolean;

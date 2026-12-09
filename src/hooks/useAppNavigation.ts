@@ -16,10 +16,7 @@ import {
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
 import { useLanguageContext } from '../app/components/contexts/LanguageContext';
 import { useAuthUser } from './useUserData';
-import {
-    selectProfilePages,
-    transformNavigationPages,
-} from '../utils/navigation.utils';
+import { transformNavigationPages } from '../utils/navigation.utils';
 import { keepPlaceholderWithinAuthScope, navigationAuthScopeFromUserId } from '../utils/navigation-query.utils';
 
 interface INavigationData {
@@ -27,7 +24,6 @@ interface INavigationData {
     navigation: INavigationPayload | null;
     headerMenu: INavigationMenu | null;
     footerMenu: INavigationMenu | null;
-    profilePages: IPageItem[];
     routes: IPageItem[];
     resources?: IResourceItem[];
 }
@@ -86,7 +82,6 @@ export function useAppNavigation(options: { isAdmin?: boolean } = {}) {
     const navigation = navigationQuery.data ?? null;
     const headerMenu = navigation?.menus?.web_header ?? null;
     const footerMenu = navigation?.menus?.web_footer ?? null;
-    const profilePages = selectProfilePages(fixedPages);
     const routes = flattenPages(fixedPages);
 
     const resources: IResourceItem[] = useMemo(() => {
@@ -116,10 +111,9 @@ export function useAppNavigation(options: { isAdmin?: boolean } = {}) {
         navigation,
         headerMenu,
         footerMenu,
-        profilePages,
         routes,
         resources,
-    }), [fixedPages, navigation, headerMenu, footerMenu, profilePages, routes, resources]);
+    }), [fixedPages, navigation, headerMenu, footerMenu, routes, resources]);
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -136,7 +130,6 @@ export function useAppNavigation(options: { isAdmin?: boolean } = {}) {
         navigation: data.navigation,
         headerMenu: data.headerMenu,
         footerMenu: data.footerMenu,
-        profilePages: data.profilePages,
         routes: data.routes,
         resources: data.resources ?? [],
         isLoading,

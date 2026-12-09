@@ -4,7 +4,6 @@ SPDX-License-Identifier: MPL-2.0
 */
 import React, { useState, useContext } from 'react';
 import { Radio, Tooltip, Group, Text, Input } from '@mantine/core';
-import BasicStyle from '../../BasicStyle';
 import { type IRadioStyle } from '../../../../../../types/common/styles.types';
 import { FormFieldValueContext } from '../../FormStyle';
 import parse from "html-react-parser";
@@ -56,8 +55,6 @@ type TRadioProps = { style?: React.CSSProperties;[key: string]: unknown };
  */
 const RadioStyle: React.FC<IRadioStyleProps> = ({ style, styleProps, cssClass }) => {
     const optionLabelsContent = style.option_labels?.content;
-    // Ensure children is an array before mapping
-    const children = Array.isArray(style.children) ? style.children : [];
 
     // Extract field values using the new unified field structure
     const label = style.label?.content;
@@ -240,11 +237,6 @@ const RadioStyle: React.FC<IRadioStyleProps> = ({ style, styleProps, cssClass })
                                     variant: !useRadioCard && variant === 'outline' ? 'outline' : undefined,
                                 }, option.text, useRadioCard, option)}
                             </div>
-                        ))}
-
-                        {/* Render any child RadioStyle components for backwards compatibility */}
-                        {children.map((child, index: number) => (
-                            child ? <BasicStyle key={`child-${index}`} style={child} /> : null
                         ))}
                     </div>
                 </Radio.Group>

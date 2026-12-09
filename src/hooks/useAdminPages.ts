@@ -45,6 +45,7 @@ export interface IPageHierarchy {
     level: number;
     navigationMembership: IAdminPage['navigationMembership'];
     is_system: boolean;
+    is_settings: boolean;
     is_headless: boolean;
     is_open_access: boolean;
     id_page_access_types: number;
@@ -130,9 +131,10 @@ export function useAdminPages() {
                 };
             }
 
-            const configurationPages = data.filter((page) => page.id_page_types && page.id_page_types > 3);
-            const regularPages = data.filter((page) => !page.id_page_types || page.id_page_types <= 3);
-            const systemPages = data.filter((page) => page.is_system && (!page.id_page_types || page.id_page_types <= 3));
+            // Kind flags from the server (page type kind); never compare id_page_types.
+            const configurationPages = data.filter((page) => page.is_settings);
+            const systemPages = data.filter((page) => page.is_system);
+            const regularPages = data.filter((page) => !page.is_settings && !page.is_system);
 
             const getAdminLabel = (page: IAdminPage): string => page.keyword;
 
@@ -148,9 +150,8 @@ export function useAdminPages() {
                     title: page.keyword,
                 }));
 
-            const currentSystemPages = data.filter((page) => page.is_system);
             const categorizedSystemPages = {
-                authentication: currentSystemPages
+                authentication: systemPages
                     .filter((page) => page.keyword?.toLowerCase().includes('auth') || page.keyword?.toLowerCase().includes('login'))
                     .map((page) => ({
                         label: page.keyword,
@@ -159,7 +160,7 @@ export function useAdminPages() {
                         id: page.id_pages,
                         title: page.keyword,
                     })),
-                profile: currentSystemPages
+                profile: systemPages
                     .filter((page) => page.keyword?.toLowerCase().includes('profile'))
                     .map((page) => ({
                         label: page.keyword,
@@ -168,7 +169,7 @@ export function useAdminPages() {
                         id: page.id_pages,
                         title: page.keyword,
                     })),
-                errors: currentSystemPages
+                errors: systemPages
                     .filter((page) => page.keyword?.toLowerCase().includes('error') || page.keyword?.toLowerCase().includes('404'))
                     .map((page) => ({
                         label: page.keyword,
@@ -177,7 +178,7 @@ export function useAdminPages() {
                         id: page.id_pages,
                         title: page.keyword,
                     })),
-                legal: currentSystemPages
+                legal: systemPages
                     .filter((page) =>
                         page.keyword?.toLowerCase().includes('privacy')
                         || page.keyword?.toLowerCase().includes('terms')
@@ -190,7 +191,7 @@ export function useAdminPages() {
                         id: page.id_pages,
                         title: page.keyword,
                     })),
-                other: currentSystemPages
+                other: systemPages
                     .filter(
                         (page) =>
                             !page.keyword?.toLowerCase().includes('auth')
@@ -234,6 +235,7 @@ export function useAdminPages() {
                             level,
                             navigationMembership: page.navigationMembership ?? [],
                             is_system: page.is_system,
+                            is_settings: page.is_settings,
                             is_headless: page.is_headless,
                             is_open_access: page.is_open_access,
                             id_page_access_types: page.id_page_access_types,

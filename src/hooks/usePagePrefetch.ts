@@ -79,9 +79,5 @@ export function usePagePrefetch() {
         prefetchPageByPath,
         prefetchPagesByPath,
         createHoverPrefetch,
-        /** @deprecated Use {@link prefetchPageByPath} — public cache is path-keyed. */
-        prefetchPage: prefetchPageByPath,
-        /** @deprecated Use {@link prefetchPagesByPath}. */
-        prefetchPages: prefetchPagesByPath,
     };
 }

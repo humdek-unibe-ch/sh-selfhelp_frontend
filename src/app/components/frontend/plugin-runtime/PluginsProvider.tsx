@@ -27,6 +27,7 @@ SPDX-License-Identifier: MPL-2.0
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { fetchPluginsManifest } from '../../../../api/plugins-manifest.api';
 import {
     getPluginRuntime,
     type IPluginManifest,
@@ -80,11 +81,7 @@ interface IPluginsProviderProps {
 }
 
 async function fetchManifest(baseUrl: string): Promise<IPluginManifest> {
-    const resp = await fetch(`${baseUrl}/plugins/manifest`, {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        credentials: 'include',
-    });
+    const resp = await fetchPluginsManifest(baseUrl);
     if (!resp.ok) {
         throw new Error(`[plugins-provider] manifest fetch failed (${resp.status})`);
     }

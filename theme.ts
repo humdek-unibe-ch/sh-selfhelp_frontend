@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import type { ComponentPropsWithoutRef } from "react";
-import { CloseButton, createTheme, Modal, Pagination } from "@mantine/core";
+import { CloseButton, Collapse, createTheme, Modal, Pagination } from "@mantine/core";
 
 // CloseButton's default-props type omits native button attributes.
 const closeButtonName: Pick<ComponentPropsWithoutRef<"button">, "aria-label"> = { "aria-label": "Close" };
@@ -38,6 +38,16 @@ export const theme = createTheme({
       defaultProps: {
         closeOnClickOutside: false,
         closeOnEscape: false,
+      },
+    }),
+    // A collapsed section hides its content with `display: none` and keeps it
+    // mounted. Mantine 9's default (`activity`) wraps it in React <Activity>,
+    // which runs the children's effect cleanups while keeping their state: a
+    // Monaco editor in a collapsed card was disposed and then reused on expand,
+    // and the page crashed ("InstantiationService has been disposed").
+    Collapse: Collapse.extend({
+      defaultProps: {
+        keepMountedMode: 'display-none',
       },
     }),
     MultiSelect: {

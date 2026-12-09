@@ -208,9 +208,15 @@ export function usePageEditLock(
                 }
                 if (status.mine) {
                     if (!holding) hold();
-                } else if (holding) {
-                    lose(status.held ? 'taken_over' : 'idle', status.holder);
+                } else if (holding && status.held) {
+                    lose('taken_over', status.holder);
                     void reloadDraft();
+                } else if (holding) {
+                    // The lease is gone and nobody holds the page. Only the server knows whether that was the idle
+                    // end (F258): ask for the lock again; it answers `lock_idle_ended` after an idle end and a new
+                    // lease otherwise (a lease that ran out, or this tab's own release from before a reload that
+                    // reached the server after the new page's acquire).
+                    await acquire(true);
                 } else {
                     setState((previous) =>
                         previous.pageId === id && previous.phase === 'blocked'

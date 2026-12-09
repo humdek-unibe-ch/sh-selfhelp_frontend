@@ -59,9 +59,7 @@ const SEVERITY_COLOR: Record<TUpdateCheckSeverity, string> = {
 const OPERATION_COLOR: Record<TUpdateOperationStatus, string> = {
     idle: 'gray',
     requested: 'blue',
-    approved: 'cyan',
     accepted: 'cyan',
-    running: 'indigo',
     preflight_running: 'indigo',
     preflight_failed: 'red',
     backup_running: 'indigo',
@@ -110,9 +108,7 @@ const SELF_REPORTED_FRONTEND_VERSION = process.env.NEXT_PUBLIC_FRONTEND_VERSION 
 // runs while the SSE stream is disconnected (see the page body).
 const ACTIVE_STATUSES: TUpdateOperationStatus[] = [
     'requested',
-    'approved',
     'accepted',
-    'running',
     'preflight_running',
     'backup_running',
     'update_running',
@@ -231,7 +227,6 @@ function statusPlanStepId(status: TUpdateOperationStatus): string {
         // Requested but not yet claimed: show the whole plan as "waiting" so the
         // operator knows what's coming without implying the manager has started.
         case 'requested':
-        case 'approved':
             return '__pending__';
         case 'accepted':
         case 'preflight_running':
@@ -239,7 +234,6 @@ function statusPlanStepId(status: TUpdateOperationStatus): string {
             return 'plan';
         case 'backup_running':
             return 'backup';
-        case 'running':
         case 'update_running':
             return 'pull';
         case 'migration_running':

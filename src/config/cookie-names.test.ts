@@ -95,12 +95,6 @@ describe('per-instance cookie names', () => {
         }
     });
 
-    it('exposes the legacy (pre-suffix) session names so logout can flush the old shared cookie', async () => {
-        const m = await loadWithEnvInstanceId('dddddd');
-        expect(m.LEGACY_AUTH_COOKIE).toBe('sh_auth');
-        expect(m.LEGACY_REFRESH_COOKIE).toBe('sh_refresh');
-    });
-
     it('strips characters that are not valid in a cookie name from the instance id', async () => {
         const m = await loadWithEnvInstanceId('a.b:c/d 1');
         expect(m.AUTH_COOKIE).toBe('sh_auth_abcd1');

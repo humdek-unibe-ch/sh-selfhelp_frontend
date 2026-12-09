@@ -25,7 +25,7 @@ export function AdminNavbarHeader() {
         >
             <SelfHelpLogo variant="compact" />
             <Group gap={4} wrap="nowrap">
-                <PreviewModeToggle variant="icon" />
+                <PreviewModeToggle />
                 <DebugMenu variant="inline" />
             </Group>
         </Group>

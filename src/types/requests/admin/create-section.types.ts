@@ -41,13 +41,6 @@ export interface IUpdateSectionInSectionData {
     position: number;
 }
 
-// Legacy interface for backwards compatibility
-export interface ICreateSectionRequest {
-    styleId: number;
-    name?: string;
-    position?: number;
-}
-
 // Variables interfaces for mutations
 export interface ICreateSectionInPageVariables {
     keyword: string;

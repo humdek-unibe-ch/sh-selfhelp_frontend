@@ -490,7 +490,7 @@ export function PluginsPage() {
 
             {safeMode && (
                 <Alert color="orange" title="Safe mode active">
-                    All plugins are disabled at boot. Disable safe mode (CLI: <Text component="span" ff="monospace">php bin/console selfhelp:plugin:safe-mode off</Text>) to resume normal operation.
+                    All plugins are disabled at boot. Disable safe mode (CLI: <Text component="span" ff="monospace">php bin/console selfhelp:safe-mode --disable</Text>) to resume normal operation.
                 </Alert>
             )}
 

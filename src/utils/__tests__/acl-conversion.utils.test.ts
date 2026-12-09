@@ -11,8 +11,8 @@ describe('convertAclsToApiFormat', () => {
             {
                 id: 12,
                 keyword: 'home',
+                url: '/home',
                 title: 'Home',
-                type: 3,
                 isSystem: false,
                 isConfiguration: false,
                 permissions: { select: true },
@@ -20,8 +20,8 @@ describe('convertAclsToApiFormat', () => {
             {
                 id: 99,
                 keyword: 'hidden',
+                url: '/hidden',
                 title: null,
-                type: 3,
                 isSystem: false,
                 isConfiguration: false,
                 permissions: { select: false },
@@ -33,23 +33,20 @@ describe('convertAclsToApiFormat', () => {
 });
 
 describe('convertApiAclsToUiFormat', () => {
-    it('maps API ACLs with acl_select to UI shape', () => {
+    it('maps API ACLs with acl_select to UI shape from the server fields', () => {
         const result = convertApiAclsToUiFormat([
             {
                 page_id: 7,
                 page_keyword: 'contact',
-                page_title: null,
-                page_type: 3,
-                is_system: false,
-                is_configuration: false,
+                page_url: '/contact',
                 acl_select: true,
             },
         ]);
         expect(result[0]).toMatchObject({
             id: 7,
             keyword: 'contact',
+            url: '/contact',
             title: null,
-            type: 3,
             isSystem: false,
             isConfiguration: false,
             permissions: { select: true },
@@ -62,10 +59,7 @@ describe('convertApiAclsToUiFormat', () => {
             {
                 page_id: 1,
                 page_keyword: 'k',
-                page_title: null,
-                page_type: 3,
-                is_system: false,
-                is_configuration: false,
+                page_url: null,
                 acl_select: true,
             },
         ]);

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-06-03.
+Last verified: 2026-12-04.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 > **BFF routing.** Axios is configured with `baseURL = '/api'`, so every
@@ -15,14 +15,14 @@ Source of truth: Runtime code, configuration, and tests in this repository.
 > (`src/app/api/[...path]/route.ts`), not on Symfony directly. The proxy
 > attaches `Authorization: Bearer <sh_auth>`, validates `X-CSRF-Token`,
 > handles silent refresh, and rewrites token-bearing response bodies into
-> httpOnly cookies. See `docs/architecture/ssr-bff-architecture.md` §15
+> httpOnly cookies. See `docs/developer/ssr-bff-architecture.md` §15
 > for the full lifecycle.
 >
 > A single non-`/api/[...path]/...` BFF route exists today:
 > `src/app/api/auth/events/route.ts` — a custom Server-Sent Events (SSE)
 > proxy to the Mercure hub used for real-time ACL invalidation. The
 > browser hook `useAclEventStream` opens an `EventSource` to it; on every
-> `acl-changed` message we invalidate `['user-data']`, which cascades
+> `changed` message carrying the `acl` tag we invalidate `['user-data']`, which cascades
 > into the navigation / page-content caches via `useAclVersionWatcher`.
 
 ## Centralized Configuration

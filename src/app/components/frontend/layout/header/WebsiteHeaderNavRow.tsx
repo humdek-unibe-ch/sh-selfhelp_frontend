@@ -10,25 +10,21 @@ import { useAppNavigation } from '../../../../../hooks/useAppNavigation';
 import { HeaderSearch } from './HeaderSearch';
 import { HeaderUtilityCluster } from './HeaderUtilityCluster';
 import { WebsiteHeaderMenu } from './WebsiteHeaderMenu';
-import type { IPageItem, INavigationPayload } from '../../../../../shared';
+import type { INavigationPayload } from '../../../../../shared';
 
 interface IWebsiteHeaderNavRowProps {
     initialHeaderMenu?: INavigationMenu | null;
     initialNavigation?: INavigationPayload | null;
-    initialProfilePages?: IPageItem[];
 }
 
 /** Top-row utility cluster: search, then language + theme + profile grouped together. */
 function HeaderUtilitySlot({
-    initialProfilePages = [],
     initialNavigation = null,
 }: {
-    initialProfilePages?: IPageItem[];
     initialNavigation?: INavigationPayload | null;
 }) {
     return (
         <HeaderUtilityCluster
-            initialProfilePages={initialProfilePages}
             initialNavigation={initialNavigation}
         />
     );
@@ -41,7 +37,6 @@ function HeaderUtilitySlot({
 export function WebsiteHeaderNavRow({
     initialHeaderMenu = null,
     initialNavigation = null,
-    initialProfilePages = [],
 }: IWebsiteHeaderNavRowProps) {
     const { headerMenu: liveHeaderMenu } = useAppNavigation();
     const menu = liveHeaderMenu ?? initialHeaderMenu;
@@ -55,7 +50,6 @@ export function WebsiteHeaderNavRow({
                     initialHeaderMenu={menu}
                     utilitySlot={
                         <HeaderUtilitySlot
-                            initialProfilePages={initialProfilePages}
                             initialNavigation={initialNavigation}
                         />
                     }

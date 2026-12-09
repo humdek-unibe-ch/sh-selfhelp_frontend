@@ -9,7 +9,7 @@ SPDX-License-Identifier: MPL-2.0
  * The BFF route there is a thin proxy that fetches a Mercure subscriber
  * JWT from Symfony and pipes the upstream Mercure subscription back to
  * the browser as same-origin SSE. The single connection multiplexes two
- * event types — `acl-changed` and `impersonation-status` — over a
+ * event types — `changed` and `impersonation-status` — over a
  * single Mercure JWT scoped to two topics on one upstream socket.
  *
  * ## One connection per BROWSER, not per tab
@@ -24,12 +24,6 @@ SPDX-License-Identifier: MPL-2.0
  *
  * ## Events handled
  *
- *   - **`acl-changed`** — `data: { aclVersion: string }`. Fired when
- *     the user's ACL membership changes (group/role mutation, async
- *     job grant, admin role change, etc.). Invalidates `['user-data']`;
- *     the refetch picks up the new `aclVersion`, which
- *     `useAclVersionWatcher` then cascades into surgical invalidations
- *     of `['frontend-pages']`, `['admin-pages']`, and `['page-by-keyword']`.
  *   - **`impersonation-status`** — `data: { active: boolean,
  *     targetEmail?: string, targetUserId: number, adminUserId: number,
  *     expiresAt?: number, expiresIn?: number }`. Fired when an admin
@@ -63,6 +57,7 @@ SPDX-License-Identifier: MPL-2.0
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import { AuthApi } from '../api/auth.api';
 import { useAuthStatus } from './useUserData';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
 import { useImpersonationStore } from '../app/store/impersonation.store';
@@ -106,7 +101,7 @@ function parseImpersonationStatus(raw: string): ImpersonationStatusPayload | nul
 const SSE_ENDPOINT = '/api/auth/events';
 
 /** Named events this stream forwards (must match the BFF / Mercure `event:` names). */
-const ACL_STREAM_EVENTS = ['acl-changed', 'impersonation-status', 'system-update', SYNC_EVENT_NAME] as const;
+const ACL_STREAM_EVENTS = ['impersonation-status', 'system-update', SYNC_EVENT_NAME] as const;
 
 /** The `acl` notice means the topic list of this subscription is out of date: reconnect to renew it (C4). */
 function isAclNotice(type: string, data: string): boolean {
@@ -146,15 +141,7 @@ export function useAclEventStream(): void {
             if (checkingAuth) return false;
             checkingAuth = true;
             try {
-                const res = await fetch('/api/auth/user-data', {
-                    method: 'GET',
-                    credentials: 'include',
-                    headers: {
-                        Accept: 'application/json',
-                        'X-Client-Type': 'web',
-                    },
-                    cache: 'no-store',
-                });
+                const res = await AuthApi.probeUserDataSession();
 
                 if (res.status !== 401) {
                     return false;
@@ -211,13 +198,6 @@ export function useAclEventStream(): void {
                         });
                         pendingNotices.add(cancel);
                     }
-                } else if (type === 'acl-changed') {
-                    // Invalidating user-data is enough: `useAclVersionWatcher`
-                    // will detect the bumped `aclVersion` after the refetch and
-                    // cascade the navigation / admin / page caches.
-                    void queryClient.invalidateQueries({
-                        queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.USER_DATA,
-                    });
                 } else if (type === 'impersonation-status') {
                     handleImpersonation(data);
                 } else if (type === 'system-update') {

@@ -2,7 +2,7 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-import type { IAclPage } from '../app/components/cms/groups/advanced-acl-modal/AdvancedAclModal';
+import type { IAclPage } from '../types/acl-page.types';
 import type { IAclRequest } from '../types/requests/admin/groups.types';
 import type { IGroupPageAcl } from '../types/responses/admin/groups.types';
 
@@ -20,6 +20,11 @@ export function convertAclsToApiFormat(pages: IAclPage[]): IAclRequest[] {
 
 /**
  * Convert API response format to UI ACL format.
+ *
+ * The server sends `page_id`, `page_keyword`, `page_url`, `acl_select`. Kind flags
+ * (`isSystem` / `isConfiguration`) and a display title come from the admin pages
+ * list when the dialog builds its picker; the conversion only needs id + keyword
+ * to mark which pages are already selected.
  */
 export function convertApiAclsToUiFormat(acls: IGroupPageAcl[]): IAclPage[] {
   return acls
@@ -27,10 +32,10 @@ export function convertApiAclsToUiFormat(acls: IGroupPageAcl[]): IAclPage[] {
     .map(acl => ({
       id: acl.page_id,
       keyword: acl.page_keyword || '',
-      title: acl.page_title || null,
-      type: acl.page_type || 3,
-      isSystem: acl.is_system || false,
-      isConfiguration: acl.is_configuration || false,
+      url: acl.page_url || '',
+      title: null,
+      isSystem: false,
+      isConfiguration: false,
       permissions: {
         select: true,
       },

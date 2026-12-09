@@ -14,6 +14,8 @@ import userEvent from '@testing-library/user-event';
  * `/admin/preview/...` (which would unmount the preview / mobile frame).
  *
  * Outside the preview (no provider) it must keep navigating normally.
+ *
+ * The signed-in menu always offers Profile and Log out.
  */
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
@@ -26,11 +28,6 @@ vi.mock('@refinedev/core', () => ({
 vi.mock('../../../../hooks/useUserData', () => ({
     useAuthStatus: () => ({ isAuthenticated: true, isLoading: false }),
     useAuthUser: () => ({ user: { name: 'QA Admin', email: 'qa.admin@selfhelp.test' } }),
-}));
-vi.mock('../../../../hooks/useAppNavigation', () => ({
-    // Empty list → AuthButton renders its synthesized "Profile" fallback item,
-    // which navigates to ROUTES.PROFILE ('/profile').
-    useAppNavigation: () => ({ profilePages: [] }),
 }));
 vi.mock('../common/ThemeToggle', () => ({ ThemeToggle: () => null }));
 

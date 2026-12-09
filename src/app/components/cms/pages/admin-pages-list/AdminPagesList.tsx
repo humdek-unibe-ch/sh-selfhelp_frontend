@@ -78,7 +78,7 @@ export function AdminPagesList({ onPageSelect }: AdminPagesListProps) {
     const { pages, isLoading, error } = useAdminPages();
     const restorePage = useRestorePage();
     const mayShowDeletedSwitch = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_PAGE_DELETE) ?? false;
-    const { data: cmsApps = [] } = useCmsAppsQuery(permissionChecker?.canReadCmsApps() ?? false);
+    const { data: cmsApps = [] } = useCmsAppsQuery({}, permissionChecker?.canReadCmsApps() ?? false);
     const [searchQuery, setSearchQuery] = useState('');
     const [exportImportOpen, setExportImportOpen] = useState(false);
     const [exportImportTab, setExportImportTab] = useState<'export' | 'examples'>('export');

@@ -24,9 +24,6 @@ export const PAGE_ACCESS_TYPES = 'pageAccessTypes';
 export const ASSET_TYPES = 'assetTypes';
 export const USER_TYPES = 'userTypes';
 export const USER_STATUS = 'userStatus';
-export const PAGE_ACTIONS = 'pageActions';
-export const STYLE_TYPE = 'styleType';
-export const PLUGINS = 'plugins';
 export const TIMEZONES = 'timezones';
 
 // Lookup Codes
@@ -125,20 +122,6 @@ export const USER_STATUS_ACTIVE = 'active';
 export const USER_STATUS_LOCKED = 'locked';
 /** Set by the CSV import; send-activation moves it to `invited`. */
 export const USER_STATUS_IMPORTED = 'imported';
-
-// pageActions
-export const PAGE_ACTIONS_BACKEND = 'backend';
-export const PAGE_ACTIONS_NAVIGATION = 'navigation';
-export const PAGE_ACTIONS_SECTIONS = 'sections';
-export const PAGE_ACTIONS_COMPONENT = 'component';
-export const PAGE_ACTIONS_AJAX = 'ajax';
-export const PAGE_ACTIONS_CMS_API = 'cms-api';
-export const PAGE_ACTIONS_EXPERIMENT = 'experiment';
-export const PAGE_ACTIONS_EXPORT = 'export';
-
-// styleType
-export const STYLE_TYPE_VIEW = 'view';
-export const STYLE_TYPE_COMPONENT = 'component';
 
 // resourceTypes
 export const RESOURCE_TYPES = 'resourceTypes';

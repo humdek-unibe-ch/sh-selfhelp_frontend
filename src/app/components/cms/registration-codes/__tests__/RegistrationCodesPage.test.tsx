@@ -81,8 +81,6 @@ function consumedCode(overrides: Partial<IRegistrationCode> = {}): IRegistration
     return {
         id: '1',
         code: 'QAQA1234ABCD',
-        id_groups: 1,
-        group_name: 'QA Group',
         group_ids: [1],
         group_names: ['QA Group'],
         created_at: '2026-06-01 10:00:00',

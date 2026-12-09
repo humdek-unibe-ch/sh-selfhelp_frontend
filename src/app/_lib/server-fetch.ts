@@ -52,14 +52,10 @@ import {
     SYMFONY_INTERNAL_URL,
 } from '../../config/server.config';
 import { IMPERSONATE_COOKIE } from '../../config/cookie-names';
-import {
-    selectProfilePages,
-    transformNavigationPages,
-} from '../../utils/navigation.utils';
 import { REFERRER_HOST_HEADER, externalReferrerHost } from '../../utils/referrer-host.utils';
 import { PAGE_VIEW_HEADER, PAGE_VIEW_HEADER_VALUE } from '../../utils/page-view.utils';
 import { buildPagesResolvePath, pageFromPayload } from '@selfhelp/shared';
-import type { IPageItem, IGetPageResponse, IPageContent, ILanguage, INavigationPayload } from '../../shared';
+import type { IGetPageResponse, IPageContent, ILanguage, INavigationPayload } from '../../shared';
 
 /** SSR cache lifetime for `/languages` in seconds. */
 const LANGUAGES_REVALIDATE_SECONDS = 300;
@@ -247,30 +243,6 @@ export const getNavigationSSR = cache(async (languageId: number): Promise<INavig
 export const getFooterMenuSSR = cache(async (languageId: number) => {
     const navigation = await getNavigationSSR(languageId);
     return navigation?.menus?.web_footer ?? null;
-});
-
-/**
- * Resolve the server-rendered profile-link entries for a given language.
- *
- * Used by the Server Component `WebsiteHeader` to seed the auth button's
- * profile dropdown title (e.g. "Profil" in German) so the SSR HTML and
- * the first client render do not flash the hardcoded English `'Profile'`
- * fallback while React Query rehydrates.
- *
- * Anonymous visitors get an empty list because the backend only returns
- * the system `profile-link` page when the request carries an
- * authenticated bearer token — which is exactly what we want, since the
- * auth button shows `Login` for them and never reads `profilePages`.
- *
- * Wrapped in `cache()` so the slug layout, SSR header and metadata calls
- * share the same `/pages/language/{id}` round-trip per request.
- */
-export const getProfilePagesSSR = cache(async (languageId: number): Promise<IPageItem[]> => {
-    const raw = await getFrontendPagesSSR(languageId);
-    const list = unwrapSsrList(raw);
-    if (list.length === 0) return [];
-    const transformed = transformNavigationPages(list as Parameters<typeof transformNavigationPages>[0]);
-    return selectProfilePages(transformed);
 });
 
 /**
