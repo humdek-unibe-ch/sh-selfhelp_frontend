@@ -50,7 +50,7 @@ export function StatusTiles({ noun, tiles, isLoading, isError = false, activeKey
       </ThemeIcon>
       <div className={classes.tileText}>
         {isLoading ? (
-          <Skeleton height={24} width={56} mb={6} />
+          <Skeleton height={26} width={56} />
         ) : (
           <Text fz={24} fw={700} lh={1.1}>
             {isError || tile.count === undefined ? '—' : tile.count}
