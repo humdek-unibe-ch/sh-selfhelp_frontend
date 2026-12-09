@@ -173,7 +173,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
     deleted: deletedFilter,
   }), [page, pageSize, filters, searching, deletedFilter]);
 
-  const { data: assetsData, isLoading, error, refetch } = useAssets(queryParams);
+  const { data: assetsData, isLoading, error, refetch } = useAssets(queryParams, { keepPrevious: true });
   const { data: allAssetsData } = useAssets({ page: 1, pageSize: 1 });
   const { data: groupsData } = useAllGroups();
   const assets = useMemo(() => assetsData?.assets ?? [], [assetsData]);

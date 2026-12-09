@@ -2,7 +2,7 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   AdminAssetApi,
   type IAssetsListResponse,
@@ -40,14 +40,18 @@ function refreshAssetsAndPickers(queryClient: QueryClient): void {
  * `fresh: true` refetches on mount and window focus (staleTime 0) — used by
  * asset pickers (e.g. navigation logo) so uploads made in another tab or page
  * appear without a full browser refresh.
+ *
+ * `keepPrevious: true` keeps the current rows on screen while a search or filter change loads (DESIGN.md
+ * Loading); only the Assets list's main query uses it, never a folder's page.
  */
-export function useAssets(params: IAssetsListParams = {}, options: { fresh?: boolean } = {}) {
+export function useAssets(params: IAssetsListParams = {}, options: { fresh?: boolean; keepPrevious?: boolean } = {}) {
   return useQuery<IAssetsListResponse>({
     queryKey: [...ASSETS_KEY, params],
     queryFn: () => AdminAssetApi.getAssets(params),
     staleTime: options.fresh ? 0 : REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
     refetchOnMount: options.fresh ? 'always' : true,
     refetchOnWindowFocus: options.fresh ? true : false,
+    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
   });
 }
 

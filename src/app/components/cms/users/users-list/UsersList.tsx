@@ -140,7 +140,7 @@ export function UsersList({
   );
 
   // Fetch users data
-  const { data: usersData, isFetching, error, refetch } = useUsers(params);
+  const { data: usersData, isFetching, error, refetch } = useUsers(params, { keepPrevious: true });
   const {
     data: statsData,
     isLoading: isLoadingStats,
