@@ -43,6 +43,8 @@ interface AuditLogsTableProps {
     totalPages: number;
   };
   onPageChange: (page: number) => void;
+  /** Rows per page in the table footer; applies at once. */
+  onPageSizeChange?: (pageSize: number) => void;
   onViewDetails?: (auditLogId: number) => void;
   loading: boolean;
   error: Error | null;
@@ -52,6 +54,7 @@ export function AuditLogsTable({
   data,
   pagination,
   onPageChange,
+  onPageSizeChange,
   onViewDetails,
   loading,
   error,
@@ -282,6 +285,8 @@ export function AuditLogsTable({
               pageSize: pagination.pageSize,
               totalPages: pagination.totalPages,
               onPageChange,
+              onPageSizeChange,
+              pageSizeOptions: [20, 50, 100],
             }}
           />
         )}

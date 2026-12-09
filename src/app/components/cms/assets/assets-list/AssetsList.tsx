@@ -492,15 +492,6 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
               />
             </Group>
             <Group justify="flex-end" gap="md" align="flex-end">
-              <Select
-                label="Rows per page"
-                data={['10', '20', '50', '100']}
-                value={draft.pageSize.toString()}
-                onChange={(value) => value && setDraft({ ...draft, pageSize: Number.parseInt(value, 10) })}
-                withCheckIcon={false}
-                allowDeselect={false}
-                w={110}
-              />
               {permissions.canDelete ? (
                 <ShowDeletedSwitch
                   checked={draft.showDeleted}
@@ -623,6 +614,12 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
                 pageSize,
                 totalPages: assetsData.pagination.totalPages,
                 onPageChange: setPage,
+                // Rows per page applies at once (it changes how much is shown, not what).
+                onPageSizeChange: (size) => {
+                  setDraft((prev) => ({ ...prev, pageSize: size }));
+                  setFilters((prev) => ({ ...prev, pageSize: size }));
+                  setPage(1);
+                },
               }}
             />
           )}

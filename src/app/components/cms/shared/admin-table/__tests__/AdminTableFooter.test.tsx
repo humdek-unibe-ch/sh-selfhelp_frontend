@@ -8,6 +8,9 @@ import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
 import { AdminTableFooter } from '../AdminTableFooter';
 
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
+
 type TFooterProps = Parameters<typeof AdminTableFooter>[0];
 
 function setup(overrides: Partial<TFooterProps> = {}) {
@@ -62,5 +65,26 @@ describe('AdminTableFooter', () => {
             setup({ totalCount: 0, itemLabel: 'plugins', pagination: undefined });
             expect(screen.getByText('No plugins')).toBeInTheDocument();
         });
+    });
+
+    it('offers rows per page next to the pager when the screen can change it, and reports the number at once', async () => {
+        const onPageSizeChange = vi.fn();
+        renderWithProviders(
+            <AdminTableFooter
+                totalCount={248}
+                itemLabel="users"
+                pagination={{ page: 1, pageSize: 20, totalPages: 13, onPageChange: vi.fn(), onPageSizeChange }}
+            />,
+        );
+        const select = screen.getByRole('combobox', { name: 'Rows per page' });
+        expect(select).toHaveValue('20');
+        await userEvent.click(select);
+        await userEvent.click(await screen.findByText('50'));
+        expect(onPageSizeChange).toHaveBeenCalledWith(50);
+    });
+
+    it('shows no rows-per-page choice when the screen does not offer it', () => {
+        setup();
+        expect(screen.queryByRole('combobox', { name: 'Rows per page' })).not.toBeInTheDocument();
     });
 });

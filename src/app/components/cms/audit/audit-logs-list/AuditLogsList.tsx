@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useState } from 'react';
-import { Card, Group, Button, Text, LoadingOverlay, Select } from '@mantine/core';
+import { Card, Group, Button, Text, LoadingOverlay } from '@mantine/core';
 import { IconFilter } from '@tabler/icons-react';
 import { useAuditLogs } from '../../../../../hooks/useAuditLogs';
 import { AuditLogsTable } from '../audit-logs-table/AuditLogsTable';
@@ -77,20 +77,6 @@ export function AuditLogsList({ onViewDetails }: AuditLogsListProps) {
             </Text>
           </div>
           <Group>
-            <Group gap="xs">
-              <Text size="sm" c="dimmed">Show:</Text>
-              <Select aria-label="Rows per page"
-                size="xs"
-                w={80}
-                data={[
-                  { value: '20', label: '20' },
-                  { value: '50', label: '50' },
-                  { value: '100', label: '100' },
-                ]}
-                value={pageSize.toString()}
-                onChange={(value) => handlePageSizeChange(parseInt(value || '20'))}
-              />
-            </Group>
             <Button
               variant="light"
               leftSection={<IconFilter size={16} />}
@@ -118,6 +104,7 @@ export function AuditLogsList({ onViewDetails }: AuditLogsListProps) {
           data={auditLogs}
           pagination={pagination}
           onPageChange={handlePageChange}
+          onPageSizeChange={handlePageSizeChange}
           onViewDetails={onViewDetails}
           loading={isFetching}
           error={error}
