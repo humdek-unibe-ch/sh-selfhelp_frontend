@@ -43,12 +43,16 @@ import {
   IconX,
   IconPlus,
   IconMinus,
+  IconCircleCheck,
+  IconCircleX,
+  IconClock,
+  IconListDetails,
 } from '@tabler/icons-react';
 import { useScheduledJobs, useScheduledJobsStats } from '../../../../../hooks/useScheduledJobs';
 import { useActions } from '../../../../../hooks/useActions';
 import { ScheduledJobOriginCell } from './ScheduledJobOriginCell';
 import { CONTENT_REMOVED_TEXT } from '../utils/job-origin.utils';
-import { ScheduledJobsStatsTiles } from '../scheduled-jobs-stats-tiles/ScheduledJobsStatsTiles';
+import { StatusTiles } from '../../shared/status-tiles';
 import { useLookups } from '../../../../../hooks/useLookups';
 import { getScheduledJobStatuses, getScheduledJobTypes, getScheduledJobSearchDateTypes } from '../../../../../utils/lookup-filters.utils';
 import { type IScheduledJobFilters, type IScheduledJob, type IScheduledJobTransaction } from '../../../../../types/responses/admin/scheduled-jobs.types';
@@ -644,13 +648,19 @@ export function ScheduledJobsList({
             )}
             </PageHeader>
 
-          {/* Status count tiles. Filter-independent: they describe the whole
-              visible set and reflect (not drive) the applied Status filter. */}
-          <ScheduledJobsStatsTiles
-            stats={statsData}
+          <StatusTiles
+            noun="jobs"
+            tiles={[
+              { key: undefined, label: 'Total jobs', count: statsData?.total, color: 'blue', icon: IconListDetails },
+              { key: 'queued', label: 'Queued', count: statsData?.queued, color: 'blue', icon: IconClock },
+              { key: 'done', label: 'Done', count: statsData?.done, color: 'green', icon: IconCircleCheck },
+              { key: 'failed', label: 'Failed', count: statsData?.failed, color: 'red', icon: IconCircleX },
+              { key: 'deleted', label: 'Deleted', count: statsData?.deleted, color: 'gray', icon: IconTrash },
+            ]}
             isLoading={isStatsLoading}
             isError={isStatsError}
-            activeStatus={params.status}
+            activeKey={params.status}
+            cols={{ base: 2, md: 3, lg: 6 }}
           />
 
           {/* Advanced Filters */}

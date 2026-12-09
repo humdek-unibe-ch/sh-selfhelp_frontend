@@ -40,6 +40,9 @@ import {
     IconX,
     IconDownload,
     IconSparkles,
+    IconCircleCheck,
+    IconCircleDashed,
+    IconTicket,
 } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { downloadBlobFile, generateExportFilename } from '../../../../utils/export-import.utils';
@@ -53,7 +56,7 @@ import { EmptyState } from '../../shared/common/EmptyState';
 import { FilterActions, sameFilterValues } from '../../shared/common/FilterControls';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
 import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../shared/admin-table';
-import { RegistrationCodesStatsTiles } from './RegistrationCodesStatsTiles';
+import { StatusTiles } from '../shared/status-tiles';
 import type { IRegistrationCode, IRegistrationCodesListParams } from '../../../../types/responses/admin/registration-codes.types';
 
 /**
@@ -324,11 +327,17 @@ export function RegistrationCodesPage() {
                         )}
                     </PageHeader>
 
-                    <RegistrationCodesStatsTiles
-                        stats={statsData}
+                    <StatusTiles
+                        noun="codes"
+                        tiles={[
+                            { key: undefined, label: 'Total codes', count: statsData?.total, color: 'blue', icon: IconTicket },
+                            { key: 'available', label: 'Available', count: statsData?.available, color: 'green', icon: IconCircleCheck },
+                            { key: 'used', label: 'Used', count: statsData?.used, color: 'gray', icon: IconCircleDashed },
+                        ]}
                         isLoading={isLoadingStats}
                         isError={isStatsError}
-                        activeStatus={params.status ?? 'all'}
+                        activeKey={params.status}
+                        cols={{ base: 2, xs: 3 }}
                     />
 
                     {/* Filters */}

@@ -51,6 +51,10 @@ import {
   IconX,
   IconTimeline,
   IconHistory,
+  IconBan,
+  IconCircleCheck,
+  IconClock,
+  IconUsers,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { formatClockOffset } from '../../../../../hooks/useUserTimeline';
@@ -71,13 +75,13 @@ import type {
   IUserBasic,
   IUsersListParams,
 } from '../../../../../types/responses/admin/users.types';
-import { UserStatusBadge, UserStatusFilterSelect } from '../../shared/user-status';
+import { USER_STATUS_LABELS, UserStatusBadge, UserStatusFilterSelect } from '../../shared/user-status';
 import classes from './UsersList.module.css';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
-import { UsersStatsTiles } from './UsersStatsTiles';
+import { StatusTiles } from '../../shared/status-tiles';
 import { UsersBulkActionsBar } from './UsersBulkActionsBar';
 import { BulkGroupMembershipModal } from './BulkGroupMembershipModal';
 import { BulkDeleteUsersModal } from './BulkDeleteUsersModal';
@@ -674,11 +678,19 @@ export function UsersList({
           </Group>
         </PageHeader>
 
-        <UsersStatsTiles
-          stats={statsData}
+        <StatusTiles
+          noun="users"
+          tiles={[
+            { key: undefined, label: 'Total users', count: statsData?.total, color: 'blue', icon: IconUsers },
+            { key: 'active', label: USER_STATUS_LABELS.active, count: statsData?.active, color: 'green', icon: IconCircleCheck },
+            { key: 'invited', label: USER_STATUS_LABELS.invited, count: statsData?.invited, color: 'orange', icon: IconClock },
+            { key: 'imported', label: USER_STATUS_LABELS.imported, count: statsData?.imported, color: 'grape', icon: IconFileImport },
+            { key: 'blocked', label: USER_STATUS_LABELS.blocked, count: statsData?.blocked, color: 'red', icon: IconBan },
+          ]}
           isLoading={isLoadingStats}
           isError={isStatsError}
-          activeStatus={params.status ?? 'all'}
+          activeKey={params.status}
+          cols={{ base: 2, md: 3, lg: 6 }}
         />
 
         {/* Filters. Search gets its own full-width row so the long placeholder
