@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { AuditLogsList } from '../audit-logs-list/AuditLogsList';
 import { AuditLogsStats } from '../audit-logs-stats/AuditLogsStats';
 import { AuditLogDetailModal } from '../audit-log-detail-modal/AuditLogDetailModal';
-import { Alert, Tabs, Paper, Stack } from '@mantine/core';
+import { Alert, Tabs, Stack } from '@mantine/core';
 import { IconAlertCircle, IconChartBar, IconList } from '@tabler/icons-react';
 import { useQueryState } from 'nuqs';
 import { PageHeader } from '../../../shared/common/PageHeader';
@@ -78,7 +78,7 @@ export function AuditLogsPage() {
   }
 
   return (
-       <Paper p="md" radius="md">
+    <div>
       <Stack gap="md">
       {/* Standardized Header */}
       <PageHeader
@@ -112,6 +112,6 @@ export function AuditLogsPage() {
         onClose={handleCloseDetailModal}
         auditLogId={detailModalState.auditLogId}
       />
-    </Paper>
+    </div>
   );
 }

@@ -295,7 +295,7 @@ export function RegistrationCodesPage() {
 
     return (
         <>
-            <Card>
+            <div>
                 <Stack gap="md">
                     <PageHeader
                         title="Registration Codes"
@@ -441,7 +441,7 @@ export function RegistrationCodesPage() {
                         )}
                     </div>
                 </Stack>
-            </Card>
+            </div>
 
             {/* Generate codes modal */}
             <ModalWrapper

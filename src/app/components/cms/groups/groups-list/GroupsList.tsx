@@ -376,7 +376,7 @@ export function GroupsList({
   }
 
   return (
-    <Card>
+    <div>
       <Stack gap="md">
         {/* Header */}
         <PageHeader
@@ -521,6 +521,6 @@ export function GroupsList({
         itemId={historyOf?.id ?? null}
         title={historyOf ? `History · group ${historyOf.name}` : 'History'}
       />
-    </Card>
+    </div>
   );
 }

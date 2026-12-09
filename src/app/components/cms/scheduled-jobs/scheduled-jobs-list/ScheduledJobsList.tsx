@@ -624,7 +624,7 @@ export function ScheduledJobsList({
     }
 
     return (
-      <Card>
+      <div>
         <Stack gap="md">
             {/* Standardized Header using PageHeader */}
             <PageHeader
@@ -870,6 +870,6 @@ export function ScheduledJobsList({
             />
           </div>
         </Stack>
-      </Card>
+      </div>
     );
 }

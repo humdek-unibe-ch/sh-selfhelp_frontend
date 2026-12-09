@@ -480,7 +480,7 @@ export function RolesList({
   }
 
   return (
-    <Card>
+    <div>
       <Stack gap="md">
         {/* Page Header */}
         <PageHeader
@@ -627,6 +627,6 @@ export function RolesList({
         itemId={historyOf?.id ?? null}
         title={historyOf ? `History · role ${historyOf.name}` : 'History'}
       />
-    </Card>
+    </div>
   );
 }

@@ -637,7 +637,7 @@ export function UsersList({
   }
 
   return (
-    <Card>
+    <div>
       <Stack gap="md">
         {/* Standardized Header */}
         <PageHeader
@@ -881,6 +881,6 @@ export function UsersList({
           title={`History · groups and roles of ${membershipHistoryOf.label}`}
         />
       )}
-    </Card>
+    </div>
   );
 }

@@ -377,7 +377,7 @@ export default function ScheduledJobsCalendar() {
   }
 
   return (
-    <Paper p="md" radius="md" shadow="sm">
+    <div>
       <Stack gap="xs">
           {/* Reusable PageHeader with Legend as children */}
           <PageHeader
@@ -607,6 +607,6 @@ export default function ScheduledJobsCalendar() {
           onConfirm={handleConfirmDelete}
         />
       </Stack>
-    </Paper>
+    </div>
   );
 }

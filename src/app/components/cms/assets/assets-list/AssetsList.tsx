@@ -435,7 +435,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
   });
 
   return (
-    <Card>
+    <div>
       <AssetTreeProvider value={tree}>
       <Stack gap="md">
         <PageHeader
@@ -710,6 +710,6 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         <Text size="sm">{CAN_BE_RESTORED_TEXT} The files and history stay on the server.</Text>
       </ModalWrapper>
 
-    </Card>
+    </div>
   );
 }

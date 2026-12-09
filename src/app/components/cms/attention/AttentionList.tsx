@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, Card, Group, Paper, Select, Stack, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, Tabs, Text, Anchor, ActionIcon, Box } from '@mantine/core';
+import { Badge, Group, Paper, Select, Stack, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, Tabs, Text, Anchor, ActionIcon, Box } from '@mantine/core';
 import Link from 'next/link';
 import { IconCheck } from '@tabler/icons-react';
 import { PageHeader } from '../../shared/common/PageHeader';
@@ -86,7 +86,7 @@ export function AttentionList() {
   );
 
   return (
-    <Card>
+    <div>
       <Stack gap="md">
         <PageHeader
           title="Needs attention"
@@ -265,6 +265,6 @@ export function AttentionList() {
         onClose={() => setJobModalId(undefined)}
         jobId={jobModalId}
       />
-    </Card>
+    </div>
   );
 }

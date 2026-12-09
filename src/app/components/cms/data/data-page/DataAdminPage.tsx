@@ -16,7 +16,6 @@ import {
   MultiSelect,
   Select,
   Stack,
-  Paper,
 } from '@mantine/core';
 import { IconAlertCircle, IconPackageExport } from '@tabler/icons-react';
 import { useDataTables, DATA_QUERY_KEYS } from '../../../../../hooks/useData';
@@ -282,7 +281,7 @@ export function DataAdminPage() {
   }, [refetchUsers, refetchLanguages, queryClient]);
 
   return (
-    <Paper p="md" radius="md">
+    <div>
       <Stack gap="md">
         {/* Standardized Header */}
         <PageHeader
@@ -391,6 +390,6 @@ export function DataAdminPage() {
         onClose={() => setBulkExportOpen(false)}
         tables={tablesResp?.dataTables || []}
       />
-    </Paper>
+    </div>
   );
 }
