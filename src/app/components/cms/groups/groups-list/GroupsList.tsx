@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useState, useMemo, useCallback } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -14,13 +13,6 @@ import {
   type OnChangeFn,
 } from '@tanstack/react-table';
 import {
-  Table,
-  TableTbody,
-  TableTd,
-  TableThead,
-  TableTh,
-  TableTr,
-
   Card,
   Group,
   TextInput,
@@ -31,8 +23,7 @@ import {
   Text,
   Stack,
   Button,
-  Menu,
-  Box} from '@mantine/core';
+  Menu} from '@mantine/core';
 
 import {
   IconSearch,
@@ -44,6 +35,7 @@ import {
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import { useGroups, useRestoreGroup } from '../../../../../hooks/useGroups';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
@@ -51,7 +43,7 @@ import type { IGroupDetails, IGroupsListParams } from '../../../../../types/resp
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { GroupMembersModal } from './GroupMembersModal';
 import classes from './GroupsList.module.css';
 import {
@@ -198,6 +190,8 @@ export function GroupsList({
     () => [
       {
         accessorKey: "id",
+        meta: { label: 'ID', width: 80 },
+        enableHiding: false,
         header: () => <span className={tableStyles.colHeader}>ID</span>,
         cell: ({ row }) => (
           <Text size="sm" c="dimmed">
@@ -207,6 +201,8 @@ export function GroupsList({
       },
       {
         accessorKey: "name",
+        meta: { label: 'Name', pinned: true },
+        enableHiding: false,
         header: ({ column }) => <SortHeader label="Name" column={column} />,
         cell: ({ row }) => (
           <div className={classes.nameText}>
@@ -229,6 +225,7 @@ export function GroupsList({
       },
       {
         accessorKey: "users_count",
+        meta: { label: 'Users', width: 100 },
         header: () => <span className={tableStyles.colHeader}>Users</span>,
         cell: ({ row }) => (
           <Badge size="sm" variant="light" color="blue" radius="sm">
@@ -238,6 +235,7 @@ export function GroupsList({
       },
       {
         accessorKey: "requires2fa",
+        meta: { label: '2FA required', width: 150 },
         header: () => <span className={tableStyles.colHeader}>2FA Required</span>,
         cell: ({ row }) => (
           <Badge
@@ -252,6 +250,7 @@ export function GroupsList({
       },
       {
         id: "actions",
+        meta: { width: 180 },
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
         cell: ({ row }) => {
           const group = row.original;
@@ -356,6 +355,7 @@ export function GroupsList({
   );
 
   // Initialize table
+  const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('groups');
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
     data: groupsData?.groups || [],
@@ -365,8 +365,11 @@ export function GroupsList({
     manualPagination: true,
     state: {
       sorting,
+      columnVisibility,
     },
     onSortingChange: handleSortingChange,
+    onColumnVisibilityChange,
+    initialState: { columnVisibility: defaultColumnVisibility },
     enableSortingRemoval: false,
   });
 
@@ -456,74 +459,20 @@ export function GroupsList({
         </Card>
 
         {/* Table */}
-        <div className={tableStyles.tableWrapper}>
-
-          <Box className={tableStyles.tableScrollContainer}>
-            <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-              <TableThead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableTr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableTh>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableThead>
-              <TableTbody>
-                {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
-                {groupsData === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
-                {table.getRowModel().rows.map((row) => (
-                  <TableTr
-                    key={row.id}
-                    style={isMarkedDeleted(row.original) ? DELETED_ROW_STYLE : undefined}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableTd key={cell.id} className={tableStyles.tableCell}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableTd>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableTbody>
-            </Table>
-          </Box>
-
-          {/* Empty State */}
-          {groupsData !== undefined && (!groupsData?.groups || groupsData.groups.length === 0) && (
+        <AdminDataTable
+          table={table}
+          itemLabel="groups"
+          isFirstLoad={groupsData === undefined && isFetching}
+          isEmpty={groupsData !== undefined && (!groupsData?.groups || groupsData.groups.length === 0)}
+          emptyState={
             <EmptyState
               title="No groups found"
-              description={
-                params.search
-                  ? "Try adjusting your search criteria"
-                  : "Get started by creating your first group"
-              }
+              description={params.search ? "Try adjusting your search criteria" : "Get started by creating your first group"}
             />
-          )}
-
-          {/* Footer — always visible when data is loaded. */}
-          {groupsData?.pagination && (
-            <AdminTableFooter
-              totalCount={groupsData.pagination.totalCount}
-              itemLabel="groups"
-              pagination={{
-                page: groupsData.pagination.page,
-                pageSize: groupsData.pagination.pageSize,
-                totalPages: groupsData.pagination.totalPages,
-                onPageChange: handlePageChange,
-              }}
-            />
-          )}
-        </div>
+          }
+          pagination={groupsData?.pagination ? { page: groupsData?.pagination.page, pageSize: groupsData?.pagination.pageSize, totalPages: groupsData?.pagination.totalPages, totalCount: groupsData?.pagination.totalCount, onPageChange: handlePageChange } : undefined}
+          rowStyle={(group) => (isMarkedDeleted(group) ? DELETED_ROW_STYLE : undefined)}
+        />
       </Stack>
 
       <GroupMembersModal

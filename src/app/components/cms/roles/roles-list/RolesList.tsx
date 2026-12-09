@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useState, useMemo, useCallback } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -14,13 +13,6 @@ import {
   type OnChangeFn,
 } from '@tanstack/react-table';
 import {
-  Table,
-  TableTbody,
-  TableTd,
-  TableThead,
-  TableTh,
-  TableTr,
-
   Card,
   Group,
   TextInput,
@@ -31,8 +23,7 @@ import {
   Text,
   Stack,
   Button,
-  Menu,
-  Box} from '@mantine/core';
+  Menu} from '@mantine/core';
 
 import {
   IconSearch,
@@ -47,6 +38,7 @@ import {
   IconUserCheck,
   IconPuzzle,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import { useRoles, useRestoreRole } from '../../../../../hooks/useRoles';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { usePluginResourceTypes } from '../../../../../hooks/usePluginResourceTypes';
@@ -55,7 +47,7 @@ import type { IPluginResourceType, IRoleDetails, IRolesListParams } from '../../
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { RoleMembersModal } from './RoleMembersModal';
 import classes from './RolesList.module.css';
 import {
@@ -223,6 +215,8 @@ export function RolesList({
     () => [
       {
         accessorKey: "id",
+        meta: { label: 'ID', width: 80 },
+        enableHiding: false,
         header: () => <span className={tableStyles.colHeader}>ID</span>,
         cell: ({ row }) => (
           <Text size="sm" c="dimmed">
@@ -232,6 +226,8 @@ export function RolesList({
       },
       {
         accessorKey: "name",
+        meta: { label: 'Name', pinned: true },
+        enableHiding: false,
         header: ({ column }) => <SortHeader label="Name" column={column} />,
         cell: ({ row }) => {
           const superuser = isSuperuserRole(row.original);
@@ -262,6 +258,7 @@ export function RolesList({
       },
       {
         accessorKey: "permissions_count",
+        meta: { label: 'Permissions', width: 140 },
         header: ({ column }) => <SortHeader label="Permissions" column={column} />,
         cell: ({ row }) => (
           <Badge size="sm" variant="light" color="blue" radius="sm">
@@ -272,6 +269,7 @@ export function RolesList({
       },
       {
         accessorKey: "users_count",
+        meta: { label: 'Users', width: 100 },
         header: ({ column }) => <SortHeader label="Users" column={column} />,
         cell: ({ row }) => (
           <Badge size="sm" variant="light" color="blue" radius="sm">
@@ -282,6 +280,7 @@ export function RolesList({
       },
       {
         id: "actions",
+        meta: { width: 245 },
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
         cell: ({ row }) => {
           const role = row.original;
@@ -460,6 +459,7 @@ export function RolesList({
   );
 
   // Initialize table
+  const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('roles');
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
     data: rolesData?.roles || [],
@@ -469,8 +469,11 @@ export function RolesList({
     manualPagination: true,
     state: {
       sorting,
+      columnVisibility,
     },
     onSortingChange: handleSortingChange,
+    onColumnVisibilityChange,
+    initialState: { columnVisibility: defaultColumnVisibility },
     enableSortingRemoval: false,
   });
 
@@ -562,74 +565,20 @@ export function RolesList({
         </Card>
 
         {/* Table */}
-        <div className={tableStyles.tableWrapper}>
-
-          <Box className={tableStyles.tableScrollContainer}>
-            <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-              <TableThead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableTr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </TableTh>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableThead>
-              <TableTbody>
-                {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
-                {rolesData === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
-                {table.getRowModel().rows.map((row) => (
-                  <TableTr
-                    key={row.id}
-                    style={isMarkedDeleted(row.original) ? DELETED_ROW_STYLE : undefined}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableTd key={cell.id} className={tableStyles.tableCell}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableTd>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableTbody>
-            </Table>
-          </Box>
-
-            {/* Empty State */}
-          {rolesData !== undefined && (!rolesData?.roles || rolesData.roles.length === 0) && (
+        <AdminDataTable
+          table={table}
+          itemLabel="roles"
+          isFirstLoad={rolesData === undefined && isFetching}
+          isEmpty={rolesData !== undefined && (!rolesData?.roles || rolesData.roles.length === 0)}
+          emptyState={
             <EmptyState
               title="No roles found"
-              description={
-                params.search
-                  ? "Try adjusting your search criteria"
-                  : "Get started by creating your first role"
-              }
+              description={params.search ? "Try adjusting your search criteria" : "Get started by creating your first role"}
             />
-          )}
-
-          {/* Footer — always visible when data is loaded. */}
-          {rolesData?.pagination && (
-            <AdminTableFooter
-              totalCount={rolesData.pagination.totalCount}
-              itemLabel="roles"
-              pagination={{
-                page: rolesData.pagination.page,
-                pageSize: rolesData.pagination.pageSize,
-                totalPages: rolesData.pagination.totalPages,
-                onPageChange: handlePageChange,
-              }}
-            />
-          )}
-        </div>
+          }
+          pagination={rolesData?.pagination ? { page: rolesData?.pagination.page, pageSize: rolesData?.pagination.pageSize, totalPages: rolesData?.pagination.totalPages, totalCount: rolesData?.pagination.totalCount, onPageChange: handlePageChange } : undefined}
+          rowStyle={(role) => (isMarkedDeleted(role) ? DELETED_ROW_STYLE : undefined)}
+        />
       </Stack>
 
       <RoleMembersModal
