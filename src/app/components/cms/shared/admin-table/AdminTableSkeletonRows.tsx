@@ -15,9 +15,10 @@ interface IAdminTableSkeletonRowsProps {
 /**
  * Placeholder rows for an admin table's first load (DESIGN.md Loading): grey bars in the table's own columns
  * instead of a spinner over an empty table. Render them only while there is no data yet; on a reload the current
- * rows stay visible. Hidden from screen readers, which hear the list once it is there.
+ * rows stay visible. Hidden from screen readers, which hear the list once it is there. The default of 20 is the
+ * lists' first page size, so the placeholder fills the screen like the rows that replace it.
  */
-export function AdminTableSkeletonRows({ columns, rows = 5 }: IAdminTableSkeletonRowsProps) {
+export function AdminTableSkeletonRows({ columns, rows = 20 }: IAdminTableSkeletonRowsProps) {
   return (
     <>
       {Array.from({ length: rows }, (_, row) => (

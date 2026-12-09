@@ -102,7 +102,7 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
                 </Table.Thead>
                 <Table.Tbody>
                   {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
-                  {data === undefined && isFetching && <AdminTableSkeletonRows columns={3} />}
+                  {data === undefined && isFetching && <AdminTableSkeletonRows columns={3} rows={5} />}
                   {members.map((member) => (
                     <Table.Tr key={member.id}>
                       <Table.Td className={tableStyles.tableCell}>

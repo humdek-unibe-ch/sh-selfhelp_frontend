@@ -19,11 +19,11 @@ function renderRows(props: { columns: number; rows?: number }) {
 }
 
 describe('AdminTableSkeletonRows', () => {
-  it('fills the table shape on the first load: five rows with one cell per column', () => {
+  it('fills the table shape on the first load: a first page of 20 rows with one cell per column', () => {
     renderRows({ columns: 4 });
 
     const rows = screen.getAllByTestId('admin-table-skeleton-row');
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(20);
     rows.forEach((row) => expect(row.querySelectorAll('td')).toHaveLength(4));
   });
 
