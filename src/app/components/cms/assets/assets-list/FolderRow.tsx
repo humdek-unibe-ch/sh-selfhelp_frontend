@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useRef } from 'react';
-import { Table, Text, ActionIcon, Group, Tooltip, Menu, Badge } from '@mantine/core';
+import { Table, Text, ActionIcon, Group, Tooltip, Menu, Badge, Center } from '@mantine/core';
 import {
   IconArrowDown,
   IconChevronRight,
@@ -25,7 +25,7 @@ import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
 import { adminTableClasses as tableStyles } from '../../shared/admin-table';
 import { DeletedBadge, DELETED_ROW_STYLE, RestoreActionIcon } from '../../shared/deleted-items';
 import { folderSummary } from '../assets.utils';
-import { TREE_INDENT } from './AssetRow';
+import { ICON_SLOT, TREE_INDENT } from './AssetRow';
 import { FolderNameField } from './FolderNameField';
 import { folderDragData, useAssetDraggable, useAssetDropTarget } from './assets-dnd';
 import { dropRowClass, folderCue, isBeingDragged, useAssetTree } from './assets-tree.context';
@@ -94,7 +94,7 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
           {/* The whole name block is the grab area, not only the grip. */}
           <Group
             ref={handleRef}
-            gap="xs"
+            gap="sm"
             wrap="nowrap"
             className={canDragFolder ? dndStyles.grab : undefined}
             style={{ minWidth: 0, flex: 1 }}
@@ -104,9 +104,11 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
               <IconGripVertical size={16} />
             </span>
           ) : null}
-          {open
-            ? <IconFolderOpen size={22} color="var(--mantine-color-yellow-6)" aria-hidden />
-            : <IconFolder size={22} color="var(--mantine-color-yellow-6)" aria-hidden />}
+          <Center w={ICON_SLOT} style={{ flexShrink: 0 }} aria-hidden>
+            {open
+              ? <IconFolderOpen size={22} color="var(--mantine-color-yellow-6)" />
+              : <IconFolder size={22} color="var(--mantine-color-yellow-6)" />}
+          </Center>
           <div style={{ minWidth: 0 }}>
             {renaming ? (
               <FolderNameField
