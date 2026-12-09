@@ -125,6 +125,23 @@ export const AuthApi = {
         return response.data;
     },
 
+    /**
+     * Raw GET `/api/auth/user-data` for session-alive checks (ACL event stream).
+     * Returns the Response so callers can read `status` without parsing the body.
+     * Uses `fetch` (not axios) so a 401 is not thrown as an AxiosError.
+     */
+    async probeUserDataSession(): Promise<Response> {
+        return fetch('/api/auth/user-data', {
+            method: 'GET',
+            credentials: 'include',
+            headers: {
+                Accept: 'application/json',
+                'X-Client-Type': 'web',
+            },
+            cache: 'no-store',
+        });
+    },
+
     async updateName(newName: string): Promise<IUserDataResponse> {
         const response = await permissionAwareApiClient.put<IUserDataResponse>(
             API_CONFIG.ENDPOINTS.USER_UPDATE_NAME,
