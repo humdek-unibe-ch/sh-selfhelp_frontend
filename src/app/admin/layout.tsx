@@ -69,7 +69,8 @@ export default async function AdminRouteLayout({ children }: { children: React.R
     await Promise.all([
         queryClient
             .prefetchQuery({
-                queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_PAGES,
+                // The navbar's list without deleted pages; the key must equal `useAdminPages`'s.
+                queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_PAGES_LIST({}),
                 queryFn: async () => {
                     const raw = await getAdminPagesSSR();
                     return unwrapSsrList(raw);

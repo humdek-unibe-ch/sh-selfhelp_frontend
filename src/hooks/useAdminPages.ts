@@ -70,7 +70,7 @@ export interface IConfigurationPageLink {
 
 export const ADMIN_PAGES_QUERY_KEYS = {
     all: REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_PAGES,
-    list: (params: IAdminPagesListParams) => [...ADMIN_PAGES_QUERY_KEYS.all, params] as const,
+    list: REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_PAGES_LIST,
 };
 
 function isInWebHeader(page: IPageHierarchy): boolean {
