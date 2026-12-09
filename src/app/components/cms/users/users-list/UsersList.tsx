@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useState, useMemo, useCallback } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -14,13 +13,6 @@ import {
   type OnChangeFn,
 } from '@tanstack/react-table';
 import {
-  Table,
-  TableTbody,
-  TableTd,
-  TableThead,
-  TableTh,
-  TableTr,
-
   Card,
   Checkbox,
   Group,
@@ -32,8 +24,7 @@ import {
   Text,
   Stack,
   Button,
-  Menu,
-  Box} from '@mantine/core';
+  Menu} from '@mantine/core';
 
 import {
   IconSearch,
@@ -56,6 +47,7 @@ import {
   IconClock,
   IconUsers,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import Link from 'next/link';
 import { formatClockOffset } from '../../../../../hooks/useUserTimeline';
 import { RevisionHistoryModal } from '../../../shared/history';
@@ -80,7 +72,7 @@ import classes from './UsersList.module.css';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
-import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { StatusTiles } from '../../shared/status-tiles';
 import { UsersBulkActionsBar } from './UsersBulkActionsBar';
 import { BulkGroupMembershipModal } from './BulkGroupMembershipModal';
@@ -319,6 +311,7 @@ export function UsersList({
     () => [
       {
         id: "select",
+        meta: { width: 48 },
         header: () => (
           <Checkbox
             aria-label="Select all users on this page"
@@ -338,6 +331,8 @@ export function UsersList({
       },
       {
         accessorKey: "id",
+        meta: { label: 'ID', width: 70 },
+        enableHiding: false,
         header: ({ column }) => <SortHeader label="ID" column={column} />,
         cell: ({ row }) => (
           <Text size="sm" c="dimmed">
@@ -348,6 +343,8 @@ export function UsersList({
       },
       {
         accessorKey: "email",
+        meta: { label: 'User', pinned: true },
+        enableHiding: false,
         header: ({ column }) => <SortHeader label="User" column={column} />,
         cell: ({ row }) => {
           const u = row.original;
@@ -384,6 +381,7 @@ export function UsersList({
       },
       {
         accessorKey: "user_name",
+        meta: { label: 'Username', width: 180 },
         header: () => <span className={tableStyles.colHeader}>Username</span>,
         cell: ({ row }) => (
           <Text size="sm">{row.original.user_name || "—"}</Text>
@@ -391,6 +389,7 @@ export function UsersList({
       },
       {
         accessorKey: "code",
+        meta: { label: 'User code', width: 140 },
         header: () => <span className={tableStyles.colHeader}>User Code</span>,
         cell: ({ row }) =>
           row.original.code ? (
@@ -401,6 +400,7 @@ export function UsersList({
       },
       {
         accessorKey: "user_type",
+        meta: { label: 'Type', width: 100 },
         header: ({ column }) => <SortHeader label="Type" column={column} />,
         cell: ({ row }) => (
           <Badge
@@ -417,12 +417,14 @@ export function UsersList({
       },
       {
         accessorKey: "status",
+        meta: { label: 'Status', width: 110 },
         header: ({ column }) => <SortHeader label="Status" column={column} />,
         cell: ({ row }) => <UserStatusBadge status={row.original.status} blocked={row.original.blocked} />,
         enableSorting: true,
       },
       {
         accessorKey: "groups",
+        meta: { label: 'Groups', width: 140 },
         header: () => <span className={tableStyles.colHeader}>Groups</span>,
         cell: ({ row }) => {
           const groups = row.original.groups?.split(/[,;]/).map((g) => g.trim()).filter(Boolean) ?? [];
@@ -440,6 +442,7 @@ export function UsersList({
       },
       {
         accessorKey: "roles",
+        meta: { label: 'Roles', width: 150 },
         header: () => <span className={tableStyles.colHeader}>Roles</span>,
         cell: ({ row }) => {
           const roles = row.original.roles?.split(/[,;]/).map((r) => r.trim()).filter(Boolean) ?? [];
@@ -457,6 +460,7 @@ export function UsersList({
       },
       {
         accessorKey: "last_login",
+        meta: { label: 'Last login', width: 140 },
         header: ({ column }) => <SortHeader label="Last Login" column={column} />,
         cell: ({ row }) => (
           <Text size="xs" c="dimmed">
@@ -467,6 +471,7 @@ export function UsersList({
       },
       {
         accessorKey: "user_activity",
+        meta: { label: 'Activity', width: 100 },
         header: () => <span className={tableStyles.colHeader}>Activity</span>,
         cell: ({ row }) => (
           <Text size="xs" c="dimmed">
@@ -476,6 +481,7 @@ export function UsersList({
       },
       {
         id: "actions",
+        meta: { width: 150 },
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
         cell: ({ row }) => (
           <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
@@ -620,6 +626,7 @@ export function UsersList({
   );
 
   // Initialize table
+  const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('users', ['user_name', 'code', 'user_type', 'user_activity']);
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
     data: usersData?.users || [],
@@ -629,8 +636,11 @@ export function UsersList({
     manualPagination: true,
     state: {
       sorting,
+      columnVisibility,
     },
     onSortingChange: handleSortingChange,
+    onColumnVisibilityChange,
+    initialState: { columnVisibility: defaultColumnVisibility },
     enableSortingRemoval: false,
   });
 
@@ -797,84 +807,36 @@ export function UsersList({
         </Card>
 
         {/* Table */}
-        <div className={tableStyles.tableWrapper}>
-
-          {selectedIds.size > 0 && (
-            <UsersBulkActionsBar
-              selectedCount={selectedIds.size}
-              onAddToGroup={() => setGroupMode('add')}
-              onRemoveFromGroup={() => setGroupMode('remove')}
-              onSendActivation={handleBulkSendActivation}
-              onDelete={() => setBulkDeleteOpen(true)}
-              isBusy={isBulkBusy}
-              permissions={permissions}
+        <AdminDataTable
+          table={table}
+          itemLabel="users"
+          isFirstLoad={usersData === undefined && isFetching}
+          isEmpty={usersData !== undefined && (!usersData?.users || usersData.users.length === 0)}
+          emptyState={
+            <EmptyState
+              title="No users found"
+              description={
+                params.search || params.status || params.id_groups || params.id_roles
+                  ? "Try adjusting your search or filters"
+                  : "Get started by creating your first user"
+              }
             />
-          )}
-
-          <Box className={tableStyles.tableScrollContainer}>
-            <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-              <TableThead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableTr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </TableTh>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableThead>
-              <TableTbody>
-                {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
-                {usersData === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
-                {table.getRowModel().rows.map((row) => (
-                  <TableTr key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableTd key={cell.id} className={tableStyles.tableCell}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableTd>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableTbody>
-            </Table>
-          </Box>
-
-          {/* Reusable Empty State */}
-          {usersData !== undefined &&
-            (!usersData?.users || usersData.users.length === 0) && (
-              <EmptyState
-                title="No users found"
-                description={
-                  params.search || params.status || params.id_groups || params.id_roles
-                    ? "Try adjusting your search or filters"
-                    : "Get started by creating your first user"
-                }
+          }
+          pagination={usersData?.pagination ? { page: usersData?.pagination.page, pageSize: usersData?.pagination.pageSize, totalPages: usersData?.pagination.totalPages, totalCount: usersData?.pagination.totalCount, onPageChange: handlePageChange } : undefined}
+          aboveTable={
+            selectedIds.size > 0 && (
+              <UsersBulkActionsBar
+                selectedCount={selectedIds.size}
+                onAddToGroup={() => setGroupMode('add')}
+                onRemoveFromGroup={() => setGroupMode('remove')}
+                onSendActivation={handleBulkSendActivation}
+                onDelete={() => setBulkDeleteOpen(true)}
+                isBusy={isBulkBusy}
+                permissions={permissions}
               />
-            )}
-
-          {/* Footer — always visible when data is loaded. */}
-          {usersData?.pagination && (
-            <AdminTableFooter
-              totalCount={usersData.pagination.totalCount}
-              itemLabel="users"
-              pagination={{
-                page: usersData.pagination.page,
-                pageSize: usersData.pagination.pageSize,
-                totalPages: usersData.pagination.totalPages,
-                onPageChange: handlePageChange,
-              }}
-            />
-          )}
-        </div>
+            )
+          }
+        />
       </Stack>
 
       <BulkGroupMembershipModal
