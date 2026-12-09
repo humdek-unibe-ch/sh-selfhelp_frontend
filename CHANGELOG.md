@@ -21,6 +21,10 @@ No engineering diary, no implementation detail — that belongs in
 - Mantine `*Alias` type aliases kept only for old imports.
 
 ### Changed
+- Changed (refactor, task `2026-12-08-architecture-cleanup`, part 2): the five
+  F576 `fetch` call sites go through `src/api/` (`plugins-manifest`,
+  `live-preview`, `AuthApi.probeUserDataSession`); `IAclPage` lives in
+  `src/types/`. No behaviour change.
 - Group page-access type `IGroupPageAcl` matches the server
   (`page_id`, `page_keyword`, `page_url`, `acl_select`).
 - The condition builder page picker maps pages by keyword only.

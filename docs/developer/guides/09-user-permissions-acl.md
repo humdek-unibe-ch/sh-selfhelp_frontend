@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-12-07.
+Last verified: 2026-12-08 (group ACL response shape now built by backend `AdminGroupPageAccessService`, task `2026-12-08-architecture-cleanup` review); 2026-12-07.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 ## Permission Architecture
@@ -45,7 +45,7 @@ graph TD
 
 ```typescript
 // Page access for groups: one right, select (can see the page and use its forms).
-// Shape matches the group API response (`AdminGroupService::formatAclForResponse`).
+// Shape matches the group API response (backend `AdminGroupPageAccessService::formatAclForResponse`).
 interface IGroupPageAcl {
     page_id: number;
     page_keyword: string;

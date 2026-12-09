@@ -10,7 +10,7 @@ Applies to: SelfHelp2 Next.js frontend.
 Last verified: 2026-12-08.
 Source of truth: `eslint.config.mjs` (`selfhelp/layers/*` blocks) and workspace `concepts/rules.md` rule 1.4c.
 
-The browser reaches the backend through a fixed layer stack. ESLint enforces it in the existing lint gate (`npm run lint -- --max-warnings=0`). A new break fails lint; do not extend the exception list.
+The browser reaches the backend through a fixed layer stack. ESLint enforces it in the existing lint gate (`npm run lint -- --max-warnings=0`). A new break fails lint; do not add an exception.
 
 ## Layers
 
@@ -18,7 +18,7 @@ The browser reaches the backend through a fixed layer stack. ESLint enforces it 
 | --- | --- | --- | --- |
 | Components and screens | `src/app/components/`, admin and public routes under `src/app/` | No — use a client in `src/api/` (or a hook over one) | Yes (same layer) |
 | Hooks | `src/hooks/` | No — same as components | Yes |
-| API clients | `src/api/` | Yes (Axios / `permissionAwareApiClient`) | No |
+| API clients | `src/api/` | Yes (Axios / `permissionAwareApiClient` / `fetch`) | No |
 | Utils | `src/utils/` | No | No |
 | Types | `src/types/` | No | No |
 
@@ -36,22 +36,21 @@ Config blocks in `eslint.config.mjs`, named `selfhelp/layers/...`, severity `err
 
 Messages name rule 1.4c and tell you to add a function in `src/api/` (or move a shared type out of `src/app/components/`).
 
-## F576 exceptions
+## Exception list
 
-Six files today break one rule each. Each is listed in the config with an `F576:` comment. The list only shrinks; fix the break in its own task, do not add files.
+Empty since task `2026-12-08-architecture-cleanup` part 2 (F576 fixed). Where the former breaks now live:
 
-| File | Rule exempted | Why |
-| --- | --- | --- |
-| `src/app/components/cms/plugins/hooks/usePluginJsonLogicOperations.ts` | fetch | Direct `fetch` of the plugin manifest |
-| `src/app/components/frontend/plugin-runtime/PluginsProvider.tsx` | fetch | Direct `fetch` of the plugin manifest |
-| `src/app/components/cms/live-preview/hooks/useMobilePreviewAvailability.ts` | fetch | Non-API `version.json` probe |
-| `src/app/components/cms/live-preview/LivePreview.tsx` | fetch | Non-API editor warm-up `fetch` |
-| `src/hooks/useAclEventStream.ts` | fetch | Direct `fetch` of `/api/auth/user-data` |
-| `src/utils/acl-conversion.utils.ts` | component import | Type import from `AdvancedAclModal` |
+| Former call site | API / types home |
+| --- | --- |
+| `usePluginJsonLogicOperations`, `PluginsProvider` | `src/api/plugins-manifest.api.ts` (`fetchPluginsManifest`) |
+| `useMobilePreviewAvailability` | `src/api/live-preview.api.ts` (`fetchMobilePreviewVersion`) |
+| `LivePreview` editor warm-up | `src/api/live-preview.api.ts` (`warmEditorRoute`) |
+| `useAclEventStream` session probe | `src/api/auth.api.ts` (`AuthApi.probeUserDataSession`) |
+| `acl-conversion.utils` type import | `src/types/acl-page.types.ts` (`IAclPage`) |
 
 ## How to fix a violation
 
-1. **`fetch` / default `axios` in a component or hook:** add a function in `src/api/` (domain client over `permissionAwareApiClient`), call it from the component or from a hook in `src/hooks/`.
+1. **`fetch` / default `axios` in a component or hook:** add a function in `src/api/` (domain client over `permissionAwareApiClient`, or a thin `fetch` wrapper when the call needs a raw `Response`), call it from the component or from a hook in `src/hooks/`.
 2. **Component import from `src/api/`, `src/utils/`, or `src/types/`:** move the shared type or helper out of `src/app/components/` into `src/types/` or `src/utils/`, then import from there.
 3. Do not add an ESLint disable or a new exception. Do not weaken the rule.
 
