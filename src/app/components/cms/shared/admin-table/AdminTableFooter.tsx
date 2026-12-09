@@ -4,8 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import { useId } from 'react';
-import { Group, Pagination, Select, Text } from '@mantine/core';
+import { Group, Pagination, Text } from '@mantine/core';
 import classes from './AdminTable.module.css';
 
 interface IAdminTableFooterProps {
@@ -19,25 +18,17 @@ interface IAdminTableFooterProps {
     pageSize: number;
     totalPages: number;
     onPageChange: (page: number) => void;
-    /** Shows a "Rows per page" select next to the pager; the change applies at once (it is not a filter). */
-    onPageSizeChange?: (pageSize: number) => void;
-    /** Choices for "Rows per page". Defaults to 10, 20, 50 and 100. */
-    pageSizeOptions?: number[];
   };
 }
 
-const DEFAULT_PAGE_SIZES = [10, 20, 50, 100];
-
-/** Shared admin-table footer: count/range summary on the left; rows per page and
- *  the pager on the right. Sits inside `.tableWrapper`, below the table. Rows per
- *  page belongs here, not in the filter card: it changes how much is shown, not
- *  what, so it applies at once instead of waiting for Apply Filters. */
+/** Shared admin-table footer: count/range summary on the left, pager on the
+ *  right. Sits inside `.tableWrapper`, below the table. Rows-per-page is a
+ *  backend query param, so it stays in the filter toolbar with Apply/Reset. */
 export function AdminTableFooter({
   totalCount,
   itemLabel,
   pagination,
 }: IAdminTableFooterProps) {
-  const pageSizeId = useId();
   const strong = (value: number) => (
     <Text span fw={700} c="var(--mantine-color-text)" inherit>
       {value}
@@ -74,34 +65,15 @@ export function AdminTableFooter({
       </Text>
 
       {pagination && (
-        <Group gap="md" wrap="wrap">
-          {pagination.onPageSizeChange && (
-            <Group gap="xs" wrap="nowrap">
-              <Text size="sm" c="dimmed" component="label" htmlFor={pageSizeId}>
-                Rows per page
-              </Text>
-              <Select
-                id={pageSizeId}
-                size="xs"
-                w={80}
-                data={(pagination.pageSizeOptions ?? DEFAULT_PAGE_SIZES).map((size) => String(size))}
-                value={String(pagination.pageSize)}
-                onChange={(value) => value && pagination.onPageSizeChange?.(Number(value))}
-                allowDeselect={false}
-                withCheckIcon={false}
-              />
-            </Group>
-          )}
-          <Pagination
-            value={pagination.page}
-            onChange={pagination.onPageChange}
-            total={Math.max(pagination.totalPages, 1)}
-            size="sm"
-            withEdges={false}
-            siblings={1}
-            boundaries={1}
-          />
-        </Group>
+        <Pagination
+          value={pagination.page}
+          onChange={pagination.onPageChange}
+          total={Math.max(pagination.totalPages, 1)}
+          size="sm"
+          withEdges={false}
+          siblings={1}
+          boundaries={1}
+        />
       )}
     </Group>
   );

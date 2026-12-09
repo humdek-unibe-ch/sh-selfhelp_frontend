@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useState } from 'react';
-import { ActionIcon, Box, Group, Stack, Table, Text, TextInput } from '@mantine/core';
+import { ActionIcon, Box, Group, Select, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconSearch, IconX } from '@tabler/icons-react';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { EmptyState } from '../../../shared/common/EmptyState';
@@ -75,6 +75,15 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
         <Group gap="md" align="flex-end" justify="space-between" wrap="wrap">
           <Group gap="md" align="flex-end" wrap="wrap">
             <UserStatusFilterSelect value={form.status} onChange={(status) => setForm((prev) => ({ ...prev, status }))} />
+            <Select
+              label="Rows per page"
+              value={form.pageSize?.toString()}
+              onChange={(value) => value && setForm((prev) => ({ ...prev, pageSize: parseInt(value, 10) }))}
+              data={['10', '20', '50', '100']}
+              withCheckIcon={false}
+              allowDeselect={false}
+              w={110}
+            />
           </Group>
           <FilterActions
             onApply={() => apply(form)}
@@ -141,11 +150,6 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
                   pageSize: data.pagination.pageSize,
                   totalPages: data.pagination.totalPages,
                   onPageChange: setPage,
-                  // Rows per page applies at once (it changes how much is shown, not what).
-                  onPageSizeChange: (pageSize) => {
-                    setForm((prev) => ({ ...prev, pageSize }));
-                    apply({ ...applied, pageSize });
-                  },
                 }}
               />
             )}

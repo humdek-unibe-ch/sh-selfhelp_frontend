@@ -282,10 +282,13 @@ export function ScheduledJobsList({
     }, []);
 
     // Handle page size change (apply immediately and reset to the first page)
-    // Rows per page sits in the table footer and applies at once (it changes how much is shown, not what).
-    const handlePageSizeChange = useCallback((pageSize: number) => {
-      setFilterParams((prev) => ({ ...prev, pageSize, page: 1 }));
-      setParams((prev) => ({ ...prev, pageSize, page: 1 }));
+    const handlePageSizeChange = useCallback((pageSize: string | null) => {
+        if (!pageSize) {
+            return;
+        }
+        const size = parseInt(pageSize, 10);
+        setParams(prev => ({ ...prev, pageSize: size, page: 1 }));
+        setFilterParams(prev => ({ ...prev, pageSize: size, page: 1 }));
     }, []);
 
     // Handle job selection
@@ -784,6 +787,20 @@ export function ScheduledJobsList({
                   clearable
                   className={classes.dateFilterInput}
                 />
+                <Select
+                  label="Rows per page"
+                  value={filterParams.pageSize?.toString() || "20"}
+                  onChange={handlePageSizeChange}
+                  data={[
+                    { value: "10", label: "10" },
+                    { value: "20", label: "20" },
+                    { value: "50", label: "50" },
+                    { value: "100", label: "100" },
+                  ]}
+                  withCheckIcon={false}
+                  allowDeselect={false}
+                  className={classes.pageSizeSelect}
+                />
               </Group>
               <FilterActions
                 onApply={handleApplyFilters}
@@ -875,7 +892,6 @@ export function ScheduledJobsList({
                 pageSize: pagination.pageSize,
                 totalPages: pagination.totalPages,
                 onPageChange: handlePageChange,
-                onPageSizeChange: handlePageSizeChange,
               }}
             />
           </div>

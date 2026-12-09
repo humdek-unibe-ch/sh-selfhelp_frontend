@@ -160,10 +160,10 @@ export function RegistrationCodesPage() {
         setParams(prev => ({ ...prev, page }));
     }, []);
 
-    // Rows per page sits in the table footer and applies at once (it changes how much is shown, not what).
-    const handlePageSizeChange = useCallback((pageSize: number) => {
-      setFilterParams((prev) => ({ ...prev, pageSize, page: 1 }));
-      setParams((prev) => ({ ...prev, pageSize, page: 1 }));
+    const handlePageSizeChange = useCallback((pageSize: string | null) => {
+        if (pageSize) {
+            setFilterParams(prev => ({ ...prev, pageSize: parseInt(pageSize, 10), page: 1 }));
+        }
     }, []);
 
     const handleApplyFilters = useCallback(() => {
@@ -380,6 +380,20 @@ export function RegistrationCodesPage() {
                                 />
                             </Group>
                             <Group justify="flex-end" gap="md" align="flex-end">
+                                <Select
+                                    label="Rows per page"
+                                    value={filterParams.pageSize?.toString() ?? '20'}
+                                    onChange={handlePageSizeChange}
+                                    data={[
+                                        { value: '10', label: '10' },
+                                        { value: '20', label: '20' },
+                                        { value: '50', label: '50' },
+                                        { value: '100', label: '100' },
+                                    ]}
+                                    withCheckIcon={false}
+                                    allowDeselect={false}
+                                    w={110}
+                                />
 
                                 <FilterActions
                                     onApply={handleApplyFilters}
@@ -444,7 +458,6 @@ export function RegistrationCodesPage() {
                                     pageSize: data.pagination.pageSize,
                                     totalPages: data.pagination.totalPages,
                                     onPageChange: handlePageChange,
-                                    onPageSizeChange: handlePageSizeChange,
                                 }}
                             />
                         )}
