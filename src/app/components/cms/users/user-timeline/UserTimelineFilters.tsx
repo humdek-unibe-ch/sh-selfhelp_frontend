@@ -25,8 +25,8 @@ interface IUserTimelineFiltersProps {
     onApply: (filters: ITimelineFilterState) => void;
     onReset: () => void;
     actionOptions: ITimelineActionOption[];
-    isFetching: boolean;
-    onRefresh: () => void;
+    /** Reloads the timeline; return its promise so Refresh can show a spinner. */
+    onRefresh: () => unknown;
 }
 
 const TYPE_OPTIONS = TIMELINE_VIEWS.filter((view) => view.value !== 'all').map((view) => ({
@@ -40,7 +40,6 @@ export function UserTimelineFilters({
     onApply,
     onReset,
     actionOptions,
-    isFetching,
     onRefresh,
 }: IUserTimelineFiltersProps) {
     const [draft, setDraft] = useState<ITimelineFilterState>(filters);
@@ -109,7 +108,6 @@ export function UserTimelineFilters({
                     }}
                     onReset={onReset}
                     onRefresh={onRefresh}
-                    isFetching={isFetching}
                     isApplyDisabled={sameFilterValues(draft, filters)}
                 />
             </Stack>

@@ -21,12 +21,11 @@ import { FilterActions } from '../../../shared/common/FilterControls';
 interface AuditLogsFiltersProps {
     filters: IAuditLogsListParams;
     onFiltersChange: (filters: Partial<IAuditLogsListParams>) => void;
-    onRefresh?: () => void;
-    isFetching: boolean;
+    onRefresh?: () => unknown;
 }
 
 
-export function AuditLogsFilters({ filters, onFiltersChange, onRefresh, isFetching }: AuditLogsFiltersProps) {
+export function AuditLogsFilters({ filters, onFiltersChange, onRefresh }: AuditLogsFiltersProps) {
     const [localFilters, setLocalFilters] = useState<IAuditLogsListParams>(filters);
 
     // Fetch dynamic lookups
@@ -225,7 +224,6 @@ export function AuditLogsFilters({ filters, onFiltersChange, onRefresh, isFetchi
               onApply={applyFilters}
               onReset={clearFilters}
               onRefresh={onRefresh || (() => {})}
-              isFetching={isFetching}
               isApplyDisabled={!hasChanges}
             />
           </Group>

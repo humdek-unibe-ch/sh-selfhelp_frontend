@@ -230,11 +230,7 @@ export function UserTimelinePage({ userId }: IUserTimelinePageProps) {
                             }}
                             onReset={resetFilters}
                             actionOptions={actionOptions}
-                            isFetching={timelineQuery.isFetching || outlookQuery.isFetching}
-                            onRefresh={() => {
-                                void timelineQuery.refetch();
-                                void outlookQuery.refetch();
-                            }}
+                            onRefresh={() => Promise.all([timelineQuery.refetch(), outlookQuery.refetch()])}
                         />
 
                         {timelineQuery.isLoading && (

@@ -4,6 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 "use client";
 
+import { useState } from 'react';
 import { Button, Group } from '@mantine/core';
 import { IconRefresh, IconRestore } from '@tabler/icons-react';
 
@@ -38,24 +39,33 @@ export function sameFilterValues(draft: object, applied: object): boolean {
 interface FilterActionsProps {
   onApply: () => void;
   onReset: () => void;
-  onRefresh: () => void;
-  isFetching: boolean;
+  /** Reloads the list. Return the reload's promise so Refresh can show its spinner until it settles. */
+  onRefresh: () => unknown;
   isApplyDisabled?: boolean;
   showReset?: boolean;
 }
 
 /**
- * The buttons of the shared filter card. Only Refresh shows the loading state while the list fetches; Apply and
- * Reset keep their labels, so the card never turns into three spinners.
+ * The buttons of the shared filter card. Refresh shows a spinner only while a reload the person asked for runs
+ * (DESIGN.md Loading): background refetches show nothing, and Apply and Reset keep their labels.
  */
 export function FilterActions({
   onApply,
   onReset,
   onRefresh,
-  isFetching,
   isApplyDisabled = false,
   showReset = true,
 }: FilterActionsProps) {
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     // Wraps on a narrow screen so no button is cut off by the filter card.
     <Group gap="sm" justify="flex-end" wrap="wrap">
@@ -81,9 +91,9 @@ export function FilterActions({
       <Button
         variant="light"
         leftSection={<IconRefresh size={16} />}
-        onClick={onRefresh}
-        loading={isFetching}
-        disabled={isFetching}
+        onClick={() => void refresh()}
+        loading={refreshing}
+        disabled={refreshing}
       >
         Refresh
       </Button>

@@ -458,7 +458,6 @@ export function ActionsPage() {
                                     onApply={handleApplyFilters}
                                     onReset={handleResetFilters}
                                     onRefresh={() => refetch()}
-                                    isFetching={isFetching}
                                     isApplyDisabled={sameFilterValues(filterParams, params) && showDeleted === (params.deleted === 'include')}
                                 />
                             </Group>

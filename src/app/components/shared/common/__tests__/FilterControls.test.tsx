@@ -3,13 +3,14 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
 import { FilterActions, sameFilterValues } from '../FilterControls';
 
 function renderActions(props: Partial<Parameters<typeof FilterActions>[0]> = {}) {
     return renderWithProviders(
-        <FilterActions onApply={vi.fn()} onReset={vi.fn()} onRefresh={vi.fn()} isFetching={false} {...props} />,
+        <FilterActions onApply={vi.fn()} onReset={vi.fn()} onRefresh={vi.fn()} {...props} />,
     );
 }
 
@@ -20,11 +21,20 @@ describe('FilterActions', () => {
         expect(row?.style.getPropertyValue('--group-wrap')).toBe('wrap');
     });
 
-    it('shows the loading state only on Refresh while the list fetches; Apply and Reset keep their labels', () => {
-        renderActions({ isFetching: true });
-        expect(screen.getByRole('button', { name: 'Refresh' })).toHaveAttribute('data-loading');
+    it('spins Refresh only while a reload the person pressed runs; Apply and Reset keep their labels', async () => {
+        let finish: () => void = () => {};
+        const onRefresh = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+        renderActions({ onRefresh });
+        const refresh = screen.getByRole('button', { name: 'Refresh' });
+        expect(refresh).not.toHaveAttribute('data-loading');
+
+        await userEvent.click(refresh);
+        expect(refresh).toHaveAttribute('data-loading');
         expect(screen.getByRole('button', { name: 'Apply Filters' })).not.toHaveAttribute('data-loading');
         expect(screen.getByRole('button', { name: 'Reset' })).not.toHaveAttribute('data-loading');
+
+        await act(async () => { finish(); });
+        expect(refresh).not.toHaveAttribute('data-loading');
     });
 });
 

@@ -167,7 +167,6 @@ export function AuditLogsStats() {
                 onApply={applyFilters}
                 onReset={clearFilters}
                 onRefresh={refetch}
-                isFetching={isFetching}
                 isApplyDisabled={sameFilterValues(localDateRange, dateRange)}
               />
               </Group>

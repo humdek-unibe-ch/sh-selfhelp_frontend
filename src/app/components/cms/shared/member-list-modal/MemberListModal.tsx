@@ -92,7 +92,6 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
               apply(DEFAULT_FORM);
             }}
             onRefresh={refetch}
-            isFetching={isFetching}
             isApplyDisabled={sameFilterValues(form, applied)}
           />
         </Group>

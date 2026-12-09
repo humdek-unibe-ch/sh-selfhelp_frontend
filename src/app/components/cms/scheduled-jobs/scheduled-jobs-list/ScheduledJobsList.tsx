@@ -797,7 +797,6 @@ export function ScheduledJobsList({
                 onApply={handleApplyFilters}
                 onReset={handleResetFilters}
                 onRefresh={() => refetch()}
-                isFetching={isFetching}
                 isApplyDisabled={sameFilterValues(filterParams, params)}
               />
             </Stack>

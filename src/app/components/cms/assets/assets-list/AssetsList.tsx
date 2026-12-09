@@ -511,8 +511,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
               <FilterActions
                 onApply={applyFilters}
                 onReset={resetFilters}
-                onRefresh={() => void refetch()}
-                isFetching={isFetching}
+                onRefresh={() => refetch()}
                 isApplyDisabled={sameFilterValues(draft, filters)}
               />
             </Group>

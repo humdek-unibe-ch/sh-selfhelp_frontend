@@ -107,7 +107,6 @@ export function AuditLogsList({ onViewDetails }: AuditLogsListProps) {
             filters={filters}
             onFiltersChange={handleFiltersChange}
             onRefresh={handleRefresh}
-            isFetching={isFetching}
           />
         )}
       </Card>

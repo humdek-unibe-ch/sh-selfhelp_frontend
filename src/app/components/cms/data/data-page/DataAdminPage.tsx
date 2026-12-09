@@ -138,7 +138,7 @@ export function DataAdminPage() {
     { page: 1, pageSize: 100, sort: 'email', sortDirection: 'asc' },
     { enabled: shouldLoadUsers }
   );
-  const { data: tablesResp, isFetching: isTablesFetching } = useDataTables(showDeletedTables);
+  const { data: tablesResp } = useDataTables(showDeletedTables);
   const { languages, refetch: refetchLanguages } = usePublicLanguages();
 
   const userOptions = useMemo(() => {
@@ -367,7 +367,6 @@ export function DataAdminPage() {
               onApply={handleApplyFilters}
               onReset={handleResetFilters}
               onRefresh={handleRefresh}
-              isFetching={isTablesFetching}
               isApplyDisabled={sameFilterValues(
                 { userId: selectedUserId, tableIds: selectedTableIds, showDeletedRows, languageId: selectedLanguageId },
                 { userId: activeSelectedUserId, tableIds: activeTableIds, showDeletedRows: activeShowDeletedRows, languageId: activeSelectedLanguageId },

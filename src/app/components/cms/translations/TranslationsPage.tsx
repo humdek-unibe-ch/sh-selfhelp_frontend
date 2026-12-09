@@ -535,7 +535,6 @@ export function TranslationsPage() {
                             void summaryQuery.refetch();
                             void unpublishedQuery.refetch();
                         }}
-                        isFetching={entries.isFetching || summaryQuery.isFetching}
                         isApplyDisabled={
                             JSON.stringify({ ...filters, languageId: filterLanguageId }) ===
                             JSON.stringify(activeFilters)

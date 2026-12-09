@@ -556,7 +556,6 @@ export function RolesList({
                 onApply={handleApplyFilters}
                 onReset={handleResetFilters}
                 onRefresh={refetch}
-                isFetching={isFetching}
                 isApplyDisabled={sameFilterValues(filterParams, params)}
               />
             </Group>

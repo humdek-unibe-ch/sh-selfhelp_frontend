@@ -132,8 +132,7 @@ export function AttentionList() {
             <FilterActions
               onApply={applyFilters}
               onReset={resetFilters}
-              onRefresh={() => void listQuery.refetch()}
-              isFetching={listQuery.isFetching}
+              onRefresh={() => listQuery.refetch()}
               isApplyDisabled={
                 applied.kind === filterDraft.kind &&
                 Boolean(applied.include_test) === filterDraft.include_test

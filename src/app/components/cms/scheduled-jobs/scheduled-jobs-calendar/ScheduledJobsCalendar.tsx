@@ -431,7 +431,6 @@ export default function ScheduledJobsCalendar() {
               onApply={handleApplyFilters}
               onReset={handleResetFilters}
               onRefresh={handleRefresh}
-              isFetching={isFetching}
               isApplyDisabled={sameFilterValues(
                 { userId: currentUserId, actionId: currentActionId },
                 { userId: params.userId, actionId: params.actionId },
