@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 import { useState } from 'react';
 import { Group, Paper, Select, Stack } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
-import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
+import { FilterActions } from '../../../shared/common/FilterControls';
 import { TIMELINE_VIEWS, type TTimelineView } from './timeline-kind-config';
 import type { ITimelineActionOption } from './timeline-utils';
 import classes from './UserTimeline.module.css';
@@ -34,6 +34,10 @@ const TYPE_OPTIONS = TIMELINE_VIEWS.filter((view) => view.value !== 'all').map((
     label: view.label,
 }));
 
+function sameFilters(a: ITimelineFilterState, b: ITimelineFilterState): boolean {
+    return a.view === b.view && a.actionId === b.actionId && a.from === b.from && a.to === b.to;
+}
+
 /** The shared filter card: changes wait until Apply Filters, as on the other admin lists. */
 export function UserTimelineFilters({
     filters,
@@ -45,7 +49,7 @@ export function UserTimelineFilters({
     const [draft, setDraft] = useState<ITimelineFilterState>(filters);
     // Follow the applied filters when they change from outside (URL, reset, "Show everything").
     const [applied, setApplied] = useState(filters);
-    if (!sameFilterValues(applied, filters)) {
+    if (!sameFilters(applied, filters)) {
         setApplied(filters);
         setDraft(filters);
     }
@@ -108,7 +112,7 @@ export function UserTimelineFilters({
                     }}
                     onReset={onReset}
                     onRefresh={onRefresh}
-                    isApplyDisabled={sameFilterValues(draft, filters)}
+                    isApplyDisabled={sameFilters(draft, filters)}
                 />
             </Stack>
         </Paper>
