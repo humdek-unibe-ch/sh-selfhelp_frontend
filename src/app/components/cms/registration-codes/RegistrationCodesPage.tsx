@@ -29,7 +29,6 @@ import {
     Text,
     Badge,
     ActionIcon,
-    LoadingOverlay,
     TextInput,
     NumberInput,
     Select,
@@ -53,7 +52,7 @@ import { PageHeader } from '../../shared/common/PageHeader';
 import { EmptyState } from '../../shared/common/EmptyState';
 import { FilterActions, sameFilterValues } from '../../shared/common/FilterControls';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../shared/admin-table';
 import { RegistrationCodesStatsTiles } from './RegistrationCodesStatsTiles';
 import type { IRegistrationCode, IRegistrationCodesListParams } from '../../../../types/responses/admin/registration-codes.types';
 
@@ -385,7 +384,6 @@ export function RegistrationCodesPage() {
 
                     {/* Table */}
                     <div className={tableStyles.tableWrapper}>
-                        <LoadingOverlay visible={isFetching} />
 
                         <Box className={tableStyles.tableScrollContainer}>
                             <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
@@ -401,6 +399,8 @@ export function RegistrationCodesPage() {
                                     ))}
                                 </TableThead>
                                 <TableTbody>
+                                  {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
+                                  {data === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
                                     {table.getRowModel().rows.map(row => (
                                         <TableTr key={row.id}>
                                             {row.getVisibleCells().map(cell => (
@@ -414,7 +414,7 @@ export function RegistrationCodesPage() {
                             </Table>
                         </Box>
 
-                        {!isFetching && (!data?.codes || data.codes.length === 0) && (
+                        {data !== undefined && (!data?.codes || data.codes.length === 0) && (
                             <EmptyState
                                 title="No registration codes"
                                 description={

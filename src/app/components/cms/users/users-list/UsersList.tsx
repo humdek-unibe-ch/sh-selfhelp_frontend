@@ -29,7 +29,6 @@ import {
   Badge,
   ActionIcon,
   Tooltip,
-  LoadingOverlay,
   Text,
   Stack,
   Button,
@@ -77,7 +76,7 @@ import classes from './UsersList.module.css';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 import { UsersStatsTiles } from './UsersStatsTiles';
 import { UsersBulkActionsBar } from './UsersBulkActionsBar';
 import { BulkGroupMembershipModal } from './BulkGroupMembershipModal';
@@ -769,7 +768,6 @@ export function UsersList({
 
         {/* Table */}
         <div className={tableStyles.tableWrapper}>
-          <LoadingOverlay visible={isFetching} />
 
           {selectedIds.size > 0 && (
             <UsersBulkActionsBar
@@ -802,6 +800,8 @@ export function UsersList({
                 ))}
               </TableThead>
               <TableTbody>
+                {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
+                {usersData === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
                 {table.getRowModel().rows.map((row) => (
                   <TableTr key={row.id}>
                     {row.getVisibleCells().map((cell) => (
@@ -819,7 +819,7 @@ export function UsersList({
           </Box>
 
           {/* Reusable Empty State */}
-          {!isFetching &&
+          {usersData !== undefined &&
             (!usersData?.users || usersData.users.length === 0) && (
               <EmptyState
                 title="No users found"

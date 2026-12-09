@@ -440,13 +440,15 @@ export default function ScheduledJobsCalendar() {
         </Paper>
 
         <Box className={classes.calendarWrapper}>
+          {/* First load only; a reload keeps the calendar visible (DESIGN.md Loading). A calendar skeleton is
+              left for the calendar's own fixes (audit JC1-JC3). */}
           <LoadingOverlay
-            visible={isFetching}
+            visible={scheduledJobsData === undefined && isFetching}
             overlayProps={{ blur: 0, backgroundOpacity: 0.35 }}
             loaderProps={{ size: "md" }}
           />
 
-          {!isFetching && events.length === 0 && (
+          {scheduledJobsData !== undefined && events.length === 0 && (
             <EmptyState
               title="No scheduled jobs found"
               description={

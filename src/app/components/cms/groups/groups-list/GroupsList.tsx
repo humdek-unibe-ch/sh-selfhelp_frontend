@@ -27,7 +27,6 @@ import {
   Badge,
   ActionIcon,
   Tooltip,
-  LoadingOverlay,
   Text,
   Stack,
   Button,
@@ -51,7 +50,7 @@ import type { IGroupDetails, IGroupsListParams } from '../../../../../types/resp
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 import { GroupMembersModal } from './GroupMembersModal';
 import classes from './GroupsList.module.css';
 import {
@@ -439,7 +438,6 @@ export function GroupsList({
 
         {/* Table */}
         <div className={tableStyles.tableWrapper}>
-          <LoadingOverlay visible={isFetching} />
 
           <Box className={tableStyles.tableScrollContainer}>
             <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
@@ -460,6 +458,8 @@ export function GroupsList({
                 ))}
               </TableThead>
               <TableTbody>
+                {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
+                {groupsData === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
                 {table.getRowModel().rows.map((row) => (
                   <TableTr
                     key={row.id}
@@ -480,7 +480,7 @@ export function GroupsList({
           </Box>
 
           {/* Empty State */}
-          {!isFetching && (!groupsData?.groups || groupsData.groups.length === 0) && (
+          {groupsData !== undefined && (!groupsData?.groups || groupsData.groups.length === 0) && (
             <EmptyState
               title="No groups found"
               description={

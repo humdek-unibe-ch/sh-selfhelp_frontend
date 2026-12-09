@@ -5,14 +5,14 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, Card, Group, Paper, Select, Stack, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, Tabs, Text, Anchor, ActionIcon, LoadingOverlay, Box } from '@mantine/core';
+import { Badge, Card, Group, Paper, Select, Stack, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, Tabs, Text, Anchor, ActionIcon, Box } from '@mantine/core';
 import Link from 'next/link';
 import { IconCheck } from '@tabler/icons-react';
 import { PageHeader } from '../../shared/common/PageHeader';
 import { EmptyState } from '../../shared/common/EmptyState';
 import { FilterActions } from '../../shared/common/FilterControls';
 import { FilterToggleSelect } from '../../shared/common/FilterToggleSelect';
-import { adminTableClasses as tableStyles, AdminTableFooter } from '../shared/admin-table';
+import { adminTableClasses as tableStyles, AdminTableFooter, AdminTableSkeletonRows } from '../shared/admin-table';
 import { useAttentionList, useAttentionOpenCount } from '../../../../hooks/useAttention';
 import { useAuthUser } from '../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../types/auth/jwt-payload.types';
@@ -142,7 +142,6 @@ export function AttentionList() {
         </Paper>
 
         <Box className={tableStyles.tableWrapper}>
-          <LoadingOverlay visible={listQuery.isFetching} />
           <Table highlightOnHover className={tableStyles.tableScrollContainer}>
             <TableThead>
               <TableTr>
@@ -155,6 +154,10 @@ export function AttentionList() {
               </TableTr>
             </TableThead>
             <TableTbody>
+              {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
+              {listQuery.data === undefined && listQuery.isFetching && (
+                <AdminTableSkeletonRows columns={4 + (tab === 'resolved' ? 1 : 0) + (tab === 'open' && canManage ? 1 : 0)} />
+              )}
               {items.map((item) => (
                 <TableTr key={item.id}>
                   <TableTd>
@@ -234,7 +237,7 @@ export function AttentionList() {
             </TableTbody>
           </Table>
 
-          {!listQuery.isFetching && items.length === 0 ? (
+          {listQuery.data !== undefined && items.length === 0 ? (
             <EmptyState title={emptyCopy.title} description={emptyCopy.description} />
           ) : null}
 

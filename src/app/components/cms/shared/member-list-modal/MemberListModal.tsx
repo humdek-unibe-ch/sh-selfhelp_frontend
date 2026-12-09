@@ -5,12 +5,12 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useState } from 'react';
-import { ActionIcon, Box, Group, LoadingOverlay, Stack, Table, Text, TextInput } from '@mantine/core';
+import { ActionIcon, Box, Group, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconSearch, IconX } from '@tabler/icons-react';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
-import { AdminTableFooter, adminTableClasses as tableStyles } from '../admin-table';
+import { AdminTableFooter, adminTableClasses as tableStyles, AdminTableSkeletonRows } from '../admin-table';
 import { UserStatusBadge, UserStatusFilterSelect } from '../user-status';
 import { useUsers } from '../../../../../hooks/useUsers';
 import type { IUsersListParams } from '../../../../../types/responses/admin/users.types';
@@ -91,7 +91,6 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
           <EmptyState title="Could not load members" description="Something went wrong fetching the members. Please try again." />
         ) : (
           <div className={tableStyles.tableWrapper}>
-            <LoadingOverlay visible={isFetching} />
             <Box className={tableStyles.tableScrollContainer}>
               <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
                 <Table.Thead>
@@ -102,6 +101,8 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
+                  {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
+                  {data === undefined && isFetching && <AdminTableSkeletonRows columns={3} />}
                   {members.map((member) => (
                     <Table.Tr key={member.id}>
                       <Table.Td className={tableStyles.tableCell}>
@@ -124,7 +125,7 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
               </Table>
             </Box>
 
-            {!isFetching && data && members.length === 0 && (
+            {data !== undefined && members.length === 0 && (
               <EmptyState
                 title="No members"
                 description={isFiltered ? 'Try adjusting your search or filters' : `This ${containerNoun} has no users yet.`}

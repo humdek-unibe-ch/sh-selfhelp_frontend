@@ -12,7 +12,6 @@ import {
     Button,
     Card,
     Group,
-    LoadingOverlay,
     Paper,
     Select,
     Stack,
@@ -50,7 +49,7 @@ import { useLookupsByType } from '../../../../../hooks/useLookups';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { AdminTableFooter, adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles } from '../../shared/admin-table';
 import {
     DeletedBadge,
     DELETED_ROW_STYLE,
@@ -466,11 +465,6 @@ export function ActionsPage() {
                 </Card>
 
                 <Box className={tableStyles.tableWrapper}>
-                    <LoadingOverlay
-                        visible={isFetching}
-                        overlayProps={{ blur: 0, backgroundOpacity: 0.35 }}
-                        loaderProps={{ size: 'md' }}
-                    />
                     <Box className={tableStyles.tableScrollContainer}>
                         <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
                             <Table.Thead>
@@ -499,19 +493,20 @@ export function ActionsPage() {
                                 </Table.Tr>
                             </Table.Thead>
                             <Table.Tbody>
-                                {data?.actions && data.actions.length > 0 ? (
+                                {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
+                                {data === undefined && isFetching ? (
+                                    <AdminTableSkeletonRows columns={7} />
+                                ) : data?.actions && data.actions.length > 0 ? (
                                     rows
                                 ) : (
                                     <Table.Tr>
                                         <Table.Td colSpan={7} style={{ textAlign: 'center', padding: '60px 20px' }}>
                                             <EmptyState
-                                                title={isFetching ? 'Loading actions...' : 'No actions found'}
+                                                title="No actions found"
                                                 description={
-                                                    isFetching
-                                                        ? undefined
-                                                        : hasAppliedFilters
-                                                          ? 'Try adjusting your search or filter criteria'
-                                                          : 'Create an action to get started'
+                                                    hasAppliedFilters
+                                                        ? 'Try adjusting your search or filter criteria'
+                                                        : 'Create an action to get started'
                                                 }
                                             />
                                         </Table.Td>

@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useState } from 'react';
-import { Card, Group, Button, Text, LoadingOverlay } from '@mantine/core';
+import { Card, Group, Button, Text } from '@mantine/core';
 import { IconFilter } from '@tabler/icons-react';
 import { useAuditLogs } from '../../../../../hooks/useAuditLogs';
 import { AuditLogsTable } from '../audit-logs-table/AuditLogsTable';
@@ -99,7 +99,6 @@ export function AuditLogsList({ onViewDetails }: AuditLogsListProps) {
 
       {/* Table */}
       <Card withBorder pos="relative">
-        <LoadingOverlay visible={isFetching} />
         <AuditLogsTable
           data={auditLogs}
           pagination={pagination}

@@ -27,7 +27,6 @@ import {
   Badge,
   ActionIcon,
   Tooltip,
-  LoadingOverlay,
   Text,
   Stack,
   Button,
@@ -55,7 +54,7 @@ import type { IPluginResourceType, IRoleDetails, IRolesListParams } from '../../
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 import { RoleMembersModal } from './RoleMembersModal';
 import classes from './RolesList.module.css';
 import {
@@ -545,7 +544,6 @@ export function RolesList({
 
         {/* Table */}
         <div className={tableStyles.tableWrapper}>
-          <LoadingOverlay visible={isFetching} />
 
           <Box className={tableStyles.tableScrollContainer}>
             <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
@@ -566,6 +564,8 @@ export function RolesList({
                 ))}
               </TableThead>
               <TableTbody>
+                {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
+                {rolesData === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
                 {table.getRowModel().rows.map((row) => (
                   <TableTr
                     key={row.id}
@@ -586,7 +586,7 @@ export function RolesList({
           </Box>
 
             {/* Empty State */}
-          {!isFetching && (!rolesData?.roles || rolesData.roles.length === 0) && (
+          {rolesData !== undefined && (!rolesData?.roles || rolesData.roles.length === 0) && (
             <EmptyState
               title="No roles found"
               description={

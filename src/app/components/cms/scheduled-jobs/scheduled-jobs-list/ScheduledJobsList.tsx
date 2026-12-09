@@ -26,7 +26,6 @@ import {
   Select,
   Badge,
   ActionIcon,
-  LoadingOverlay,
   Text,
   Stack,
   Button,
@@ -60,7 +59,7 @@ import { useScheduledJobRights } from '../utils/useScheduledJobRights';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 interface IScheduledJobsListProps {
     onViewJob?: (jobId: number) => void;
     onExecuteJob?: (jobId: number) => void;
@@ -787,11 +786,6 @@ export function ScheduledJobsList({
 
           {/* Table Section */}
           <div className={tableStyles.tableWrapper}>
-            <LoadingOverlay
-              visible={isFetching}
-              overlayProps={{ blur: 2, backgroundOpacity: 0.6 }}
-              loaderProps={{ size: "lg" }}
-            />
 
             <Box className={tableStyles.tableScrollContainer}>
               <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
@@ -812,6 +806,8 @@ export function ScheduledJobsList({
                   ))}
                 </TableThead>
                 <TableTbody>
+                  {/* First load: placeholder rows in the table's shape; a reload keeps the current rows. */}
+                  {scheduledJobsData === undefined && isFetching && <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />}
                   {table.getRowModel().rows.map((row) => (
                     <React.Fragment key={row.id}>
                       <TableTr>
@@ -845,7 +841,7 @@ export function ScheduledJobsList({
 
             {/* Empty state — rendered below the table (headers stay visible,
                 matching the other admin lists). */}
-            {!isFetching && scheduledJobs.length === 0 && (
+            {scheduledJobsData !== undefined && scheduledJobs.length === 0 && (
               <EmptyState
                 title="No scheduled jobs found"
                 description={

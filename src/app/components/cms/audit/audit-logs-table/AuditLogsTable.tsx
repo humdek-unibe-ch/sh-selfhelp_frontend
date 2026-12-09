@@ -31,7 +31,7 @@ import {
   IconAlertCircle,
 } from '@tabler/icons-react';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { AdminTableFooter, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
 import type { IAuditLogDetails } from '../../../../../types/responses/admin/audit.types';
 
 interface AuditLogsTableProps {
@@ -254,6 +254,10 @@ export function AuditLogsTable({
               ))}
             </TableThead>
             <TableTbody>
+              {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
+              {loading && data.length === 0 && (
+                <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />
+              )}
               {table.getRowModel().rows.map((row) => (
                 <TableTr key={row.id}>
                   {row.getVisibleCells().map((cell) => (

@@ -18,7 +18,6 @@ import {
   Checkbox,
   Button,
   Box,
-  LoadingOverlay,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
@@ -50,7 +49,7 @@ import { BulkGroupMembershipModal } from '../../users/users-list/BulkGroupMember
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import type { IAsset, IAssetFolder } from '../../../../../api/admin/asset.api';
-import { AdminTableFooter, adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles } from '../../shared/admin-table';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { useAuthUser } from '../../../../../hooks/useUserData';
@@ -174,7 +173,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
     deleted: deletedFilter,
   }), [page, pageSize, filters, searching, deletedFilter]);
 
-  const { data: assetsData, isLoading, isFetching, error, refetch } = useAssets(queryParams);
+  const { data: assetsData, isLoading, error, refetch } = useAssets(queryParams);
   const { data: allAssetsData } = useAssets({ page: 1, pageSize: 1 });
   const { data: groupsData } = useAllGroups();
   const assets = useMemo(() => assetsData?.assets ?? [], [assetsData]);
@@ -564,7 +563,6 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         <DragStatusBar />
 
         <div className={tableStyles.tableWrapper} data-dragging={dragging || undefined}>
-          <LoadingOverlay visible={isFetching} />
           <Box className={tableStyles.tableScrollContainer}>
               <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
                 <Table.Thead>
@@ -585,6 +583,8 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
+                  {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
+                  {isLoading && <AdminTableSkeletonRows columns={5} />}
                   {searching ? (
                     assets.map((asset) => <AssetRow key={asset.id} asset={asset} depth={null} folderLink={folderLinkFor(asset)} />)
                   ) : (
