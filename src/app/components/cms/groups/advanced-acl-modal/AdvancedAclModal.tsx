@@ -36,20 +36,10 @@ import {
 } from '../../../../../hooks/useGroups';
 import { convertAclsToApiFormat, convertApiAclsToUiFormat } from '../../../../../utils/acl-conversion.utils';
 import { getApiErrorText } from '../../../../../utils/mutation-error-handler';
+import type { IAclPage } from '../../../../../types/acl-page.types';
 import { ModalWrapper } from '../../../shared';
 
-export interface IAclPage {
-    id: number;
-    keyword: string;
-    /** Public path from the server (`page.url` / ACL `page_url`); shown next to the keyword. */
-    url: string;
-    title: string | null;
-    isSystem: boolean;
-    isConfiguration: boolean;
-    permissions: {
-        select: boolean;
-    };
-}
+export type { IAclPage };
 
 interface IAclManagementProps {
     selectedPages: IAclPage[];
