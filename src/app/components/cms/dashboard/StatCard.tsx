@@ -15,13 +15,13 @@ interface IStatCardProps {
     hint?: string;
 }
 
-/** Compact metric tile used across the admin dashboard. */
+/** Compact metric tile of the admin dashboard; a plain label like the operations panel beside it, no eyebrow label. */
 export function StatCard({ label, value, icon, color = 'blue', hint }: IStatCardProps) {
     return (
         <Card withBorder radius="md" p="md">
             <Group justify="space-between" align="flex-start" wrap="nowrap">
                 <div>
-                    <Text size="xs" c="dimmed" fw={700} tt="uppercase" lts="0.04em">
+                    <Text size="xs" c="dimmed" fw={600}>
                         {label}
                     </Text>
                     <Text fz={28} fw={700} lh={1.2} mt={4}>
