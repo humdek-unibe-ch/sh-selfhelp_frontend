@@ -17,6 +17,7 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { fetchMobilePreviewVersion } from '../../../../../api/live-preview.api';
 import {
     DEFAULT_MOBILE_PREVIEW_ORIGIN,
     previewOriginCandidates,
@@ -55,7 +56,7 @@ async function probeCandidate(
     optimistic: boolean,
 ): Promise<{ available: boolean; info: IMobilePreviewVersionInfo | null }> {
     try {
-        const res = await fetch(`${origin}/version.json`, { cache: 'no-store' });
+        const res = await fetchMobilePreviewVersion(origin);
         if (res.ok) {
             try {
                 return { available: true, info: (await res.json()) as IMobilePreviewVersionInfo };
