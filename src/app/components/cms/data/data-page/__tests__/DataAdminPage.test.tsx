@@ -117,3 +117,17 @@ describe('DataAdminPage — deferred user-list fetch', () => {
         expect(state.useUsersCalls.at(-1)?.enabled).toBe(true);
     });
 });
+
+/**
+ * Regression guard: the deleted-tables filter and the deleted-rows filter used to look like the same
+ * filter twice (an unlabelled "Hide deleted" select next to a "Show deleted rows" checkbox). Each now has
+ * its own visible label and the same control.
+ */
+describe('DataAdminPage — deleted filters', () => {
+    it('labels the deleted-rows filter as a select, not a second "Show deleted" checkbox', () => {
+        state.canAccess = true;
+        renderWithProviders(<DataAdminPage />);
+        expect(screen.getByRole('combobox', { name: 'Deleted rows' })).toHaveValue('Hide deleted');
+        expect(screen.queryByRole('checkbox', { name: /Show deleted rows/i })).not.toBeInTheDocument();
+    });
+});

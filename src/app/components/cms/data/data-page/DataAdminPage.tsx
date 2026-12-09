@@ -11,7 +11,6 @@ import {
   Alert,
   Button,
   Card,
-  Checkbox,
   Group,
   MultiSelect,
   Select,
@@ -28,6 +27,7 @@ import { DataTablesViewer } from '../tables/DataTablesViewer';
 import { BulkExportModal } from '../modals/BulkExportModal';
 import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 import { PageHeader } from '../../../shared/common/PageHeader';
+import { FilterToggleSelect } from '../../../shared/common/FilterToggleSelect';
 import { ShowDeletedSwitch } from '../../shared/deleted-items';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
@@ -351,13 +351,16 @@ export function DataAdminPage() {
                   checked={showDeletedTables}
                   onChange={handleShowDeletedTablesChange}
                   itemsLabel="data tables"
+                  label="Deleted tables"
                 />
               )}
-              <Checkbox
-                label="Show deleted rows"
+              <FilterToggleSelect
+                label="Deleted rows"
+                ariaLabel="Deleted rows"
+                offLabel="Hide deleted"
+                onLabel="Include deleted"
                 checked={showDeletedRows}
-                onChange={(e) => setShowDeletedRows(e.currentTarget.checked)}
-                mt={24}
+                onChange={setShowDeletedRows}
               />
             </Group>
 

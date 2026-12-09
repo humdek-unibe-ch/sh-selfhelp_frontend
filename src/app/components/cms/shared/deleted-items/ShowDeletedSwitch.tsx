@@ -13,6 +13,8 @@ interface IShowDeletedSwitchProps {
     /** Names what the filter brings back into the list: "pages", "groups". */
     itemsLabel?: string;
     disabled?: boolean;
+    /** A visible label above the select (`field` layout), for filter cards with more than one deleted filter. */
+    label?: string;
     /**
      * `field` (default): a select ("Hide deleted" / "Include deleted") that looks like the other filters of the
      * filter card. `inline`: a switch with its label beside it, for places without a filter row (the sidebar).
@@ -31,6 +33,7 @@ export function ShowDeletedSwitch({
     onChange,
     itemsLabel,
     disabled = false,
+    label,
     layout = 'field',
 }: IShowDeletedSwitchProps) {
     if (layout === 'inline') {
@@ -49,6 +52,7 @@ export function ShowDeletedSwitch({
     return (
         <FilterToggleSelect
             ariaLabel={itemsLabel ? `Deleted ${itemsLabel}` : 'Deleted items'}
+            label={label}
             offLabel="Hide deleted"
             onLabel="Include deleted"
             checked={checked}
