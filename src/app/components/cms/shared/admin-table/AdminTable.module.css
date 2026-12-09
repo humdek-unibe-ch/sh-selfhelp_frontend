@@ -20,6 +20,46 @@ SPDX-License-Identifier: MPL-2.0
   overflow-x: auto;
 }
 
+/* AdminDataTable: the rows scroll inside a box no taller than the screen, so the column names (Table
+   `stickyHeader`) stay on top and the sideways scrollbar is in view. 7rem keeps the page bars in view with it. */
+.fitScreen {
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+}
+
+/* The identifying column (meta.pinned) stays at the left edge when the table scrolls sideways; a thin line
+   shows where the other columns slide under it. */
+.pinnedCell {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 1px 0 0 var(--mantine-color-default-border);
+}
+
+/* With Table `stickyHeader`, Mantine draws the line under the column names as an inset shadow on each th; the
+   pinned header cells keep it next to their own edge line. */
+th.pinnedCell {
+  box-shadow: inset 0 -1px 0 var(--table-border-color), 1px 0 0 var(--mantine-color-default-border);
+}
+
+/* AdminDataTable marks the actions column header, so it sits at the right edge already while the placeholder rows
+   show (the rule below needs real rows to find it). */
+.tableScrollContainer th.actionsHeader,
+.tableScrollContainer table:has(td .actionsCell) thead tr th:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  box-shadow: inset 0 -1px 0 var(--table-border-color), -1px 0 0 var(--mantine-color-default-border);
+}
+
+td.pinnedCell {
+  background-color: var(--mantine-color-body);
+}
+
+.tableScrollContainer tr:hover td.pinnedCell {
+  background-color: var(--table-hover-color, var(--mantine-color-body));
+}
+
 /* Columns keep their widths when rows change (a folder opens, a row grows): give the fixed columns a width
    (`w` on their header) and let the main column take the rest. Pair with a `miw` so a phone scrolls
    sideways instead of squeezing. */
@@ -61,6 +101,17 @@ SPDX-License-Identifier: MPL-2.0
 }
 
 [data-mantine-color-scheme='dark'] .tableFooter {
+  background-color: var(--mantine-color-dark-6);
+}
+
+/* The same bar above the table (AdminTableFooter position="top"). */
+.tableTopBar {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background-color: var(--mantine-color-gray-0);
+}
+
+[data-mantine-color-scheme='dark'] .tableTopBar {
   background-color: var(--mantine-color-dark-6);
 }
 

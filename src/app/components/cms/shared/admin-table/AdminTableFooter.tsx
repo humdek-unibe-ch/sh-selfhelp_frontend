@@ -4,6 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
+import type { ReactNode } from 'react';
 import { Group, Pagination, Text } from '@mantine/core';
 import classes from './AdminTable.module.css';
 
@@ -19,15 +20,22 @@ interface IAdminTableFooterProps {
     totalPages: number;
     onPageChange: (page: number) => void;
   };
+  /** 'top' repeats the bar above the table, so a long list can change page without scrolling to its end. */
+  position?: 'top' | 'bottom';
+  /** Extra controls before the pager, e.g. the Columns menu in the top bar. */
+  actions?: ReactNode;
 }
 
 /** Shared admin-table footer: count/range summary on the left, pager on the
- *  right. Sits inside `.tableWrapper`, below the table. Rows-per-page is a
+ *  right. Sits inside `.tableWrapper`, below the table (and with
+ *  `position="top"` above it too). Rows-per-page is a
  *  backend query param, so it stays in the filter toolbar with Apply/Reset. */
 export function AdminTableFooter({
   totalCount,
   itemLabel,
   pagination,
+  position = 'bottom',
+  actions,
 }: IAdminTableFooterProps) {
   const strong = (value: number) => (
     <Text span fw={700} c="var(--mantine-color-text)" inherit>
@@ -59,11 +67,13 @@ export function AdminTableFooter({
   }
 
   return (
-    <Group justify="space-between" wrap="wrap" gap="sm" className={classes.tableFooter}>
+    <Group justify="space-between" wrap="wrap" gap="sm" className={position === 'top' ? classes.tableTopBar : classes.tableFooter}>
       <Text size="sm" c="dimmed">
         {summary}
       </Text>
 
+      <Group gap="sm" wrap="wrap">
+      {actions}
       {pagination && (
         <Pagination
           value={pagination.page}
@@ -75,6 +85,7 @@ export function AdminTableFooter({
           boundaries={1}
         />
       )}
+      </Group>
     </Group>
   );
 }
