@@ -45,7 +45,8 @@ Case: sentence case for messages, descriptions and new labels. Existing names ke
 ## Layout
 Spacing scale `xs` inside a control group, `sm` between related fields, `md` between blocks, `lg` to `xl` between page sections. Stack vertical blocks with `Stack gap="md"`. Filters, tabs and selection live in the URL (`nuqs`).
 
-- **First screen:** at most two blocks (header, filters) sit above the first content row, and real content is visible without scrolling on a laptop screen.
+- **First screen:** at most two blocks (header, filters) sit above the first content row, and real content is visible without scrolling on a laptop screen. Count tiles are the one allowed extra block, and the header count folds them away.
+- **Within reach:** a control people use while reading a list (rows per page, filters) sits where they already are, never only at the bottom of the list.
 - **Every width, from phone up:** rows of fields and filter rows wrap; side-by-side fields stack; a wide table scrolls sideways inside its own card, never the whole page; nothing important is only reachable by hover.
 - A modal never scrolls: widen it and use columns (on a phone it may go full screen).
 
@@ -61,13 +62,15 @@ Use the shared parts; do not copy them (paths under `src/app/components/`):
 - `PageHeader` with `back={{ label, href }}` (or `BackButton` from `shared/common/BackButton.tsx` where there is no `PageHeader`): the one back control, a subtle button with an arrow left of the page title, named after the list it returns to ("All users", "All apps", "All plugins").
 - Dropdowns and date pickers: the admin shell applies `cms/admin-shell/admin-theme.ts`, so every Select, MultiSelect, Autocomplete, TagsInput and date picker opens docked flush under its input at its width, like the admin search. Participant pages are not affected.
 - Tabs: Mantine `Tabs` with a 16 px icon on the left, a count `Badge` on the right where the tab is a list, the selected tab in the URL (`?tab=`), panels with `pt="md"` (Audit Logs, Plugin detail, Participant timeline).
-- The filter card (`Paper withBorder`, labelled selects and dates in one row, then `FilterActions`): changes wait as a draft until Apply Filters, which stays disabled until something changed; Reset; Refresh. Reference: Scheduled Jobs.
+- The filter card (`Paper withBorder`, labelled selects and dates in one row, then `FilterActions`): always shown, never behind a "Filters" button; Rows per page (10/20/50/100, default 20) is one of its fields. Changes wait as a draft until Apply Filters (dates and rows per page too), which stays disabled until something changed; Reset; Refresh. Every field has a visible label; two similar filters say what each applies to ("Deleted tables", "Deleted rows"). Reference: Scheduled Jobs.
 - `EmptyState` (with an optional `action`) in `shared/common/`: says why the list is empty and, when it helps, offers the next step.
-- Admin table (`adminTableClasses`, `SortHeader`, `AdminTableFooter`): `cms/shared/admin-table/`. Row actions in the fixed order: view, download, edit, delete; rare or destructive ones in a `Menu`, delete last and red.
+- Admin table: `AdminDataTable` in `cms/shared/admin-table/` for every paged list (built on `adminTableClasses`, `SortHeader`, `AdminTableFooter`). It gives the page bar above and below the table, a Columns panel (core columns such as ID and name are always shown; each screen picks a useful default set, not only the core; "Reset to default"; the choice is kept per browser), column names that stay on top inside a box no taller than the screen, the identifying column and Actions pinned when the table scrolls sideways, and fixed column widths (`meta.width`, one flexible column) so nothing moves when rows arrive. Row actions in the fixed order: view, download, edit, delete; rare or destructive ones in a `Menu`, delete last and red.
+- Count tiles: `StatusTiles` in `cms/shared/status-tiles/`. Read-only counts of everything the person can see (not the filtered list), an "Other" tile so they always add up, the applied status outlined; filtering stays with the filter card. The header count folds them away and back (`PageHeader` `badgeToggle`), kept per browser.
 - `AdminShell` with an `aside` and `InspectorLayout` for edit-in-place screens (page editor is the reference); `DecisionDialog` when the server asks before it writes; `LockedField`, `FieldLabelWithTooltip`, `collapsible-section`, `locale-tabs`.
 - Buttons: one filled button for the main action of a screen or modal; others `default` or `subtle`; red only for destructive actions; icon-only buttons are `ActionIcon` with an `aria-label`.
 - Forms: label above the field, required fields marked by Mantine's `withAsterisk`, help in `description`, the error under the field; no placeholder as the only label.
-- Loading: a `Skeleton` in the shape of the content it replaces, not a page-centre spinner, and only on the first load. On a reload (Refresh, Apply Filters, a change saved elsewhere) the current content stays visible with no overlay, and only the Refresh button shows a spinner, when the person pressed it. A button that saves shows its own loader. Never show a count, percentage or verdict before its data has loaded (no "0" in a header badge, no "All clear"): show a placeholder instead (`PageHeader` `badgeLoading`).
+- Loading: a `Skeleton` in the shape of the content it replaces, not a page-centre spinner, and only on the first load. On a reload (Refresh, Apply Filters, a change saved elsewhere) the current content stays visible with no overlay, and only the Refresh button shows a spinner, when the person pressed it. A button that saves shows its own loader. Never show a count, percentage or verdict before its data has loaded (no "0" in a header badge, no "All clear"): show a placeholder instead (`PageHeader` `badgeLoading`). Placeholders keep the loaded layout: the same tiles, column widths and page bars, so nothing jumps when the data arrives.
+- Motion only shows a change of place or state (a fold opening, tiles revealed), short (about 200-350 ms), and none with reduced motion.
 - Errors from requests go through `showErrorNotification`; one green notification per successful action.
 - Icons: `@tabler/icons-react` only.
 
@@ -78,7 +81,9 @@ Use the shared parts; do not copy them (paths under `src/app/components/`):
 ## Mistakes to avoid
 Common mistakes in admin screens; check for them before finishing.
 - A stack of boxes (title, tools, summary, filters) that pushes content below the first screen.
-- A row of stat cards, cards inside cards, eyebrow labels, gradient text, decorative motion.
+- Stat cards other than the shared `StatusTiles`, cards inside cards, eyebrow labels, gradient text, decorative motion.
+- Content that jumps while loading: placeholders with a different number of items or other column widths than the loaded screen.
+- Filters hidden behind a toggle button, or a list control (rows per page) reachable only by scrolling to the bottom.
 - Filters built differently from the shared filter card (segmented buttons, chips, filters that apply on every change).
 - An expanded row's details starting at the cell edge or under the icon instead of where the row's text starts (past its icon and indent).
 - A second style of something shared: another back link, a raw `Modal`, a one-off table or empty message.
