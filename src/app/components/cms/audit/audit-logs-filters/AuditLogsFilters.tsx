@@ -92,7 +92,7 @@ export function AuditLogsFilters({ filters, onFiltersChange, onRefresh }: AuditL
                         w={120}
                     />
                     <DatePickerInput
-                        label="From"
+                        label="Date From"
                         placeholder="Any date"
                         value={draft.date_from ? new Date(draft.date_from) : null}
                         onChange={(date) => set('date_from', toDay(date))}
@@ -100,7 +100,7 @@ export function AuditLogsFilters({ filters, onFiltersChange, onRefresh }: AuditL
                         w={190}
                     />
                     <DatePickerInput
-                        label="To"
+                        label="Date To"
                         placeholder="Any date"
                         value={draft.date_to ? new Date(draft.date_to) : null}
                         onChange={(date) => set('date_to', toDay(date))}

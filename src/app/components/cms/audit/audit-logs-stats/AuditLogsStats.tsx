@@ -111,7 +111,7 @@ export function AuditLogsStats() {
         <Group gap="md" align="flex-end" justify="space-between">
           <Group gap="md" style={{ flex: 1 }}>
             <DatePickerInput
-              label="From"
+              label="Date From"
               placeholder="Any date"
               value={localDateRange.date_from ? new Date(localDateRange.date_from) : null}
               onChange={(date) => handleDateChange('date_from', date)}
@@ -119,7 +119,7 @@ export function AuditLogsStats() {
               w={190}
             />
             <DatePickerInput
-              label="To"
+              label="Date To"
               placeholder="Any date"
               value={localDateRange.date_to ? new Date(localDateRange.date_to) : null}
               onChange={(date) => handleDateChange('date_to', date)}
