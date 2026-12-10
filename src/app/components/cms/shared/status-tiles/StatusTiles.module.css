@@ -17,3 +17,26 @@ SPDX-License-Identifier: MPL-2.0
 .tileText {
   min-width: 0;
 }
+
+/* Opening the folded tiles: each tile rises in shortly after the one before it. */
+[data-reveal] > .tile {
+  animation: tile-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--tile-index, 0) * 40ms);
+}
+
+@keyframes tile-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] > .tile {
+    animation: none;
+  }
+}

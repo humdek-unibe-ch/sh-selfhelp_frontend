@@ -23,7 +23,6 @@ function renderTiles(props: Partial<Parameters<typeof StatusTiles>[0]> = {}) {
             tiles={tiles(84, 43, 12)}
             isLoading={false}
             activeKey={undefined}
-            cols={{ base: 2 }}
             {...props}
         />,
     );
@@ -71,5 +70,22 @@ describe('StatusTiles', () => {
         expect(screen.getByText(/Could not load the users counts/)).toBeInTheDocument();
         expect(screen.getAllByText('—')).toHaveLength(3);
         expect(screen.queryByText('0')).not.toBeInTheDocument();
+    });
+
+    it('keeps the "Other" tile in place while loading when the statuses never cover the total, so the row does not jump', () => {
+        renderTiles({ isLoading: true, alwaysShowOther: true, tiles: tiles(undefined, undefined, undefined) });
+        expect(screen.getByText('Other')).toBeInTheDocument();
+        expect(screen.getAllByText(/Total users|Active|Blocked|Other/)).toHaveLength(4);
+    });
+
+    it('shows an "Other" tile of 0 when asked to keep it and the statuses add up', () => {
+        renderTiles({ alwaysShowOther: true, tiles: tiles(55, 43, 12) });
+        expect(screen.getByText('Other').previousElementSibling).toHaveTextContent('0');
+    });
+
+    it('folds away when closed, under the id the header count controls', () => {
+        renderTiles({ id: 'users-counts', opened: false });
+        expect(document.getElementById('users-counts')).toBeInTheDocument();
+        expect(screen.queryByText('Total users')).not.toBeVisible();
     });
 });

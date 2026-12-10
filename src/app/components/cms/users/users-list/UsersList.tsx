@@ -48,6 +48,7 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
+import { useStatusTilesOpen } from '../../../../store/statusTiles.store';
 import Link from 'next/link';
 import { formatClockOffset } from '../../../../../hooks/useUserTimeline';
 import { RevisionHistoryModal } from '../../../shared/history';
@@ -626,6 +627,7 @@ export function UsersList({
   );
 
   // Initialize table
+  const statusTiles = useStatusTilesOpen('users');
   const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('users', ['user_name', 'code', 'user_type', 'user_activity']);
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
@@ -664,6 +666,7 @@ export function UsersList({
           badge={usersData?.pagination.totalCount}
           badgeLoading={usersData === undefined && isFetching}
           badgeAriaLabel="users"
+          badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'users-counts' }}
         >
           <Group gap="xs">
             <Button
@@ -704,7 +707,9 @@ export function UsersList({
           isLoading={isLoadingStats}
           isError={isStatsError}
           activeKey={params.status}
-          cols={{ base: 2, md: 3, lg: 6 }}
+          id="users-counts"
+          opened={statusTiles.opened}
+          alwaysShowOther
         />
 
         {/* Filters. Search gets its own full-width row so the long placeholder

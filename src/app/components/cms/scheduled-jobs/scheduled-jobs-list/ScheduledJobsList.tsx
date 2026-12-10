@@ -47,6 +47,7 @@ import {
   IconListDetails,
 } from '@tabler/icons-react';
 import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
+import { useStatusTilesOpen } from '../../../../store/statusTiles.store';
 import { useScheduledJobs, useScheduledJobsStats } from '../../../../../hooks/useScheduledJobs';
 import { useActions } from '../../../../../hooks/useActions';
 import { ScheduledJobOriginCell } from './ScheduledJobOriginCell';
@@ -622,6 +623,7 @@ export function ScheduledJobsList({
     );
 
     // Initialize table
+    const statusTiles = useStatusTilesOpen('scheduled-jobs');
     const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('scheduled-jobs', ['date_created', 'calculated_time', 'date_executed', 'origin', 'config_email_subject', 'user_timezone']);
     // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
     const table = useReactTable({
@@ -659,6 +661,7 @@ export function ScheduledJobsList({
             subtitle="Manage and monitor scheduled jobs"
             badge={pagination.totalCount}
             badgeAriaLabel="jobs"
+            badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'scheduled-jobs-counts' }}
             >
             {canDelete && selectedJobs.size > 0 && (
                 <Button
@@ -683,7 +686,8 @@ export function ScheduledJobsList({
             isLoading={isStatsLoading}
             isError={isStatsError}
             activeKey={params.status}
-            cols={{ base: 2, md: 3, lg: 6 }}
+            id="scheduled-jobs-counts"
+            opened={statusTiles.opened}
           />
 
           {/* Advanced Filters */}

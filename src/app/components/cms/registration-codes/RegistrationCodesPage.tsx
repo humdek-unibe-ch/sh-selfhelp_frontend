@@ -36,6 +36,7 @@ import {
     IconTicket,
 } from '@tabler/icons-react';
 import { useAdminColumnVisibility } from '../../../store/adminTableColumns.store';
+import { useStatusTilesOpen } from '../../../store/statusTiles.store';
 import { notifications } from '@mantine/notifications';
 import { downloadBlobFile, generateExportFilename } from '../../../../utils/export-import.utils';
 import { useRegistrationCodes, useRegistrationCodesStats, useExportRegistrationCodes, useGenerateRegistrationCodes } from '../../../../hooks/useRegistrationCodes';
@@ -266,6 +267,9 @@ export function RegistrationCodesPage() {
     ], []);
 
      
+    const statusTiles = useStatusTilesOpen('registration-codes');
+
+     
     const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('registration-codes', ['consumed_at']);
     // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
     const table = useReactTable({
@@ -307,6 +311,7 @@ export function RegistrationCodesPage() {
                         badge={data?.pagination.totalCount}
                         badgeLoading={data === undefined && isFetching}
                         badgeAriaLabel="codes"
+                        badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'registration-codes-counts' }}
                     >
                         {canReadRegistrationCodes && (
                             <Button
@@ -338,7 +343,8 @@ export function RegistrationCodesPage() {
                         isLoading={isLoadingStats}
                         isError={isStatsError}
                         activeKey={params.status}
-                        cols={{ base: 2, xs: 3 }}
+                        id="registration-codes-counts"
+                        opened={statusTiles.opened}
                     />
 
                     {/* Filters */}
