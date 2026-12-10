@@ -15,13 +15,11 @@ import {
   Badge,
   LoadingOverlay,
   Alert,
-  Button,
   Box,
   SimpleGrid,
-  Divider,
   Table,
 } from '@mantine/core';
-import { IconAlertCircle, IconDatabase, IconShield, IconShieldCheck, IconTrendingUp, IconFilter } from '@tabler/icons-react';
+import { IconAlertCircle, IconDatabase, IconShield, IconShieldCheck, IconTrendingUp } from '@tabler/icons-react';
 import { useAuditStats, useAuditLogs } from '../../../../../hooks/useAuditLogs';
 import { DatePickerInput } from '@mantine/dates';
 import type { IAuditStatsParams } from '../../../../../types/responses/admin/audit.types';
@@ -37,7 +35,6 @@ export function AuditLogsStats() {
     date_from: undefined,
     date_to: undefined,
   });
-  const [showFilters, setShowFilters] = useState(false);
 
   const { data: stats, isFetching, error, refetch } = useAuditStats(dateRange);
 
@@ -87,9 +84,6 @@ export function AuditLogsStats() {
     setDateRange(emptyFilters);
   };
 
-  const hasActiveFilters = Object.entries(localDateRange).some(([_key, value]) => {
-    return value !== undefined && value !== null && value !== '';
-  });
 
   if (error) {
     return (
@@ -112,67 +106,34 @@ export function AuditLogsStats() {
 
   return (
     <div className="space-y-6">
-      {/* Header with controls */}
-      <Card withBorder>
-        <Group justify="space-between" mb="md">
-          <div>
-            <Text fw={500}>Audit Statistics</Text>
-            <Text size="sm" c="dimmed">
-              Overview of data access patterns and security events
-            </Text>
-          </div>
-          <Group>
-            <Button
-              variant="light"
-              leftSection={<IconFilter size={16} />}
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              Filters
-            </Button>
+      {/* Filter card: always shown, like on the other list screens. */}
+      <Card withBorder p="md">
+        <Group gap="md" align="flex-end" justify="space-between">
+          <Group gap="md" style={{ flex: 1 }}>
+            <DatePickerInput
+              label="From"
+              placeholder="Any date"
+              value={localDateRange.date_from ? new Date(localDateRange.date_from) : null}
+              onChange={(date) => handleDateChange('date_from', date)}
+              clearable
+              w={190}
+            />
+            <DatePickerInput
+              label="To"
+              placeholder="Any date"
+              value={localDateRange.date_to ? new Date(localDateRange.date_to) : null}
+              onChange={(date) => handleDateChange('date_to', date)}
+              clearable
+              w={190}
+            />
           </Group>
+          <FilterActions
+            onApply={applyFilters}
+            onReset={clearFilters}
+            onRefresh={refetch}
+            isApplyDisabled={sameFilterValues(localDateRange, dateRange)}
+          />
         </Group>
-
-        {/* Filters */}
-        {showFilters && (
-          <>
-            <Divider />
-            <Stack>
-              <Group grow>
-                <DatePickerInput
-                  label="From Date"
-                  placeholder="Start date"
-                  value={localDateRange.date_from ? new Date(localDateRange.date_from) : null}
-                  onChange={(date) => handleDateChange('date_from', date)}
-                  clearable
-                />
-                <DatePickerInput
-                  label="To Date"
-                  placeholder="End date"
-                  value={localDateRange.date_to ? new Date(localDateRange.date_to) : null}
-                  onChange={(date) => handleDateChange('date_to', date)}
-                  clearable
-                />
-              </Group>
-
-              {/* Action buttons */}
-              <Group justify="space-between">
-                <div>
-                  {hasActiveFilters && (
-                    <Badge variant="light" color="blue">
-                      Filters active
-                    </Badge>
-                  )}
-                </div>
-                <FilterActions
-                onApply={applyFilters}
-                onReset={clearFilters}
-                onRefresh={refetch}
-                isApplyDisabled={sameFilterValues(localDateRange, dateRange)}
-              />
-              </Group>
-            </Stack>
-          </>
-        )}
       </Card>
 
       {/* Statistics Cards */}
