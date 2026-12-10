@@ -5,229 +5,129 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useState, useMemo } from 'react';
-import {
-    Group,
-    Select,
-    Stack,
-    Divider,
-    Badge,
-} from '@mantine/core';
+import { Card, Group, Select } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { useLookupsByType } from '../../../../../hooks/useLookups';
 import type { IAuditLogsListParams } from '../../../../../types/responses/admin/audit.types';
 import type { ILookup } from '../../../../../types/responses/admin/lookups.types';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
 
 interface AuditLogsFiltersProps {
     filters: IAuditLogsListParams;
-    onFiltersChange: (filters: Partial<IAuditLogsListParams>) => void;
-    onRefresh?: () => unknown;
+    onFiltersChange: (filters: IAuditLogsListParams) => void;
+    onRefresh: () => void;
 }
 
+// HTTP methods are not in the lookups.
+const HTTP_METHOD_OPTIONS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+const PAGE_SIZE_OPTIONS = ['10', '20', '50', '100'];
 
+const toOptions = (lookups: ILookup[]) => lookups.map((lookup) => ({ value: lookup.lookupCode, label: lookup.lookupValue }));
+
+// The date pickers hand back a Date or a string; the API takes YYYY-MM-DD.
+function toDay(date: Date | string | null): string | undefined {
+    if (!date) return undefined;
+    const value = typeof date === 'string' ? new Date(date) : date;
+    return Number.isNaN(value.getTime()) ? undefined : value.toISOString().split('T')[0];
+}
+
+/**
+ * The filter card of the audit log list, always shown like on the other list screens. Every field, rows per
+ * page and the dates included, is a draft until Apply Filters.
+ */
 export function AuditLogsFilters({ filters, onFiltersChange, onRefresh }: AuditLogsFiltersProps) {
-    const [localFilters, setLocalFilters] = useState<IAuditLogsListParams>(filters);
+    const [draft, setDraft] = useState<IAuditLogsListParams>(filters);
 
-    // Fetch dynamic lookups
     const resourceTypes = useLookupsByType('resourceTypes');
     const actions = useLookupsByType('auditActions');
     const permissionResults = useLookupsByType('permissionResults');
+    const resourceTypeOptions = useMemo(() => toOptions(resourceTypes), [resourceTypes]);
+    const actionOptions = useMemo(() => toOptions(actions), [actions]);
+    const permissionResultOptions = useMemo(() => toOptions(permissionResults), [permissionResults]);
 
-    // Create select options from lookups
-    const resourceTypeOptions = useMemo(() =>
-        resourceTypes.map((lookup: ILookup) => ({
-            value: lookup.lookupCode,
-            label: lookup.lookupValue,
-        })), [resourceTypes]
-    );
+    const set = <K extends keyof IAuditLogsListParams>(key: K, value: IAuditLogsListParams[K]) =>
+        setDraft((current) => ({ ...current, [key]: value }));
 
-    const actionOptions = useMemo(() =>
-        actions.map((lookup: ILookup) => ({
-            value: lookup.lookupCode,
-            label: lookup.lookupValue,
-        })), [actions]
-    );
-
-    const permissionResultOptions = useMemo(() =>
-        permissionResults.map((lookup: ILookup) => ({
-            value: lookup.lookupCode,
-            label: lookup.lookupValue,
-        })), [permissionResults]
-    );
-
-    // HTTP methods (these are not in lookups, keep hardcoded)
-    const httpMethodOptions = [
-        { value: 'GET', label: 'GET' },
-        { value: 'POST', label: 'POST' },
-        { value: 'PUT', label: 'PUT' },
-        { value: 'DELETE', label: 'DELETE' },
-    ];
-
-    // Update local state when filters prop changes. Render-phase update tracking
-    // the previous prop (matching the previous effect's [filters] dependency).
-    const [prevFilters, setPrevFilters] = useState(filters);
-    if (prevFilters !== filters) {
-        setPrevFilters(filters);
-        setLocalFilters(filters);
-    }
-
-    const handleFilterChange = <K extends keyof IAuditLogsListParams>(key: K, value: IAuditLogsListParams[K]) => {
-        const newFilters = { ...localFilters, [key]: value };
-        setLocalFilters(newFilters);
-        // Note: We don't call onFiltersChange here - only when Apply Filters is clicked
-    };
-
-    const handleImmediateFilterChange = <K extends keyof IAuditLogsListParams>(key: K, value: IAuditLogsListParams[K]) => {
-        const newFilters = { ...localFilters, [key]: value };
-        setLocalFilters(newFilters);
-        // Apply immediately for date filters
-        const cleanedFilters = Object.fromEntries(
-            Object.entries(newFilters).filter(([, val]) =>
-                val !== undefined && val !== null && val !== ''
-            )
-        );
-        onFiltersChange(cleanedFilters);
-    };
-
-    const applyFilters = () => {
-        // Remove empty/undefined values
-        const cleanedFilters = Object.fromEntries(
-            Object.entries(localFilters).filter(([, value]) =>
-                value !== undefined && value !== null && value !== ''
-            )
-        );
-        onFiltersChange(cleanedFilters);
-    };
-
-    const clearFilters = () => {
-        const emptyFilters = {
-            page: 1,
-            pageSize: filters.pageSize || 20, // Keep current page size
-        };
-        setLocalFilters(emptyFilters);
-        onFiltersChange(emptyFilters);
-    };
-
-    const hasActiveFilters = Object.entries(localFilters).some(([key, value]) => {
-        if (key === 'page' || key === 'pageSize') return false;
-        return value !== undefined && value !== null && value !== '';
-    });
-
-    const hasChanges = localFilters !== filters;
+    const { page: _page, ...draftValues } = draft;
+    const { page: _appliedPage, ...appliedValues } = filters;
 
     return (
-      <div className="space-y-4">
-        <Divider />
-
-        <Stack>
-          {/* Row 1: Resource type, Action */}
-          <Group grow>
-            <Select
-              label="Resource Type"
-              placeholder="Select resource type"
-              data={resourceTypeOptions}
-              value={localFilters.resource_type || null}
-              onChange={(value) =>
-                handleFilterChange("resource_type", value || undefined)
-              }
-              clearable
-            />
-            <Select
-              label="Action"
-              placeholder="Select action"
-              data={actionOptions}
-              value={localFilters.action || null}
-              onChange={(value) =>
-                handleFilterChange("action", value || undefined)
-              }
-              clearable
-            />
-            <Select
-              label="Permission Result"
-              placeholder="Select result"
-              data={permissionResultOptions}
-              value={localFilters.permission_result || null}
-              onChange={(value) =>
-                handleFilterChange("permission_result", value || undefined)
-              }
-              clearable
-            />
-          </Group>
-
-          {/* Row 2: HTTP method, Date range */}
-          <Group grow>
-            <Select
-              label="HTTP Method"
-              placeholder="Select method"
-              data={httpMethodOptions}
-              value={localFilters.http_method || null}
-              onChange={(value) =>
-                handleFilterChange("http_method", value || undefined)
-              }
-              clearable
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <DatePickerInput
-                label="From Date"
-                placeholder="YYYY-MM-DD"
-                value={
-                  localFilters.date_from
-                    ? new Date(localFilters.date_from)
-                    : null
-                }
-                onChange={(date) => {
-                  let dateStr: string | undefined;
-                  if (date) {
-                    const dateObj =
-                      typeof date === "string" ? new Date(date) : date;
-                    if (!isNaN(dateObj.getTime())) {
-                      dateStr = dateObj.toISOString().split("T")[0];
-                    }
-                  }
-                  handleImmediateFilterChange("date_from", dateStr);
-                }}
-                clearable
-              />
-              <DatePickerInput
-                label="To Date"
-                placeholder="YYYY-MM-DD"
-                value={
-                  localFilters.date_to ? new Date(localFilters.date_to) : null
-                }
-                onChange={(date) => {
-                  let dateStr: string | undefined;
-                  if (date) {
-                    const dateObj =
-                      typeof date === "string" ? new Date(date) : date;
-                    if (!isNaN(dateObj.getTime())) {
-                      dateStr = dateObj.toISOString().split("T")[0];
-                    }
-                  }
-                  handleImmediateFilterChange("date_to", dateStr);
-                }}
-                clearable
-              />
-            </div>
-          </Group>
-
-          {/* Action buttons */}
-          <Group justify="space-between">
-            <div>
-              {hasActiveFilters && (
-                <Badge variant="light" color="blue">
-                  Filters active
-                </Badge>
-              )}
-            </div>
-            {/* Reusable FilterActions */}
-            <FilterActions
-              onApply={applyFilters}
-              onReset={clearFilters}
-              onRefresh={onRefresh || (() => {})}
-              isApplyDisabled={!hasChanges}
-            />
-          </Group>
-        </Stack>
-      </div>
+        <Card withBorder p="md">
+            <Group gap="md" align="flex-end" justify="space-between">
+                <Group gap="md" style={{ flex: 1 }}>
+                    <Select
+                        label="Resource type"
+                        placeholder="All"
+                        data={resourceTypeOptions}
+                        value={draft.resource_type ?? null}
+                        onChange={(value) => set('resource_type', value ?? undefined)}
+                        clearable
+                        w={180}
+                    />
+                    <Select
+                        label="Action"
+                        placeholder="All"
+                        data={actionOptions}
+                        value={draft.action ?? null}
+                        onChange={(value) => set('action', value ?? undefined)}
+                        clearable
+                        w={140}
+                    />
+                    <Select
+                        label="Result"
+                        placeholder="All"
+                        data={permissionResultOptions}
+                        value={draft.permission_result ?? null}
+                        onChange={(value) => set('permission_result', value ?? undefined)}
+                        clearable
+                        w={140}
+                    />
+                    <Select
+                        label="Method"
+                        placeholder="All"
+                        data={HTTP_METHOD_OPTIONS}
+                        value={draft.http_method ?? null}
+                        onChange={(value) => set('http_method', value ?? undefined)}
+                        clearable
+                        w={120}
+                    />
+                    <DatePickerInput
+                        label="From"
+                        placeholder="Any date"
+                        value={draft.date_from ? new Date(draft.date_from) : null}
+                        onChange={(date) => set('date_from', toDay(date))}
+                        clearable
+                        w={190}
+                    />
+                    <DatePickerInput
+                        label="To"
+                        placeholder="Any date"
+                        value={draft.date_to ? new Date(draft.date_to) : null}
+                        onChange={(date) => set('date_to', toDay(date))}
+                        clearable
+                        w={190}
+                    />
+                    <Select
+                        label="Rows per page"
+                        data={PAGE_SIZE_OPTIONS}
+                        value={String(draft.pageSize ?? 20)}
+                        onChange={(value) => set('pageSize', Number(value ?? 20))}
+                        withCheckIcon={false}
+                        allowDeselect={false}
+                        w={110}
+                    />
+                </Group>
+                <FilterActions
+                    onApply={() => onFiltersChange(draft)}
+                    onReset={() => {
+                        const empty = { page: 1, pageSize: 20 };
+                        setDraft(empty);
+                        onFiltersChange(empty);
+                    }}
+                    onRefresh={onRefresh}
+                    isApplyDisabled={sameFilterValues(draftValues, appliedValues)}
+                />
+            </Group>
+        </Card>
     );
 }

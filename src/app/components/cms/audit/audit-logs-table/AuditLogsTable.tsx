@@ -6,22 +6,14 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useMemo } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table';
 import {
-  Table,
-  TableTbody,
-  TableTd,
-  TableThead,
-  TableTh,
-  TableTr,
   Text,
   Badge,
   Group,
-  Box,
   ActionIcon,
   Tooltip,
   Alert,
@@ -31,11 +23,14 @@ import {
   IconAlertCircle,
 } from '@tabler/icons-react';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { AdminDataTable, adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import type { IAuditLogDetails } from '../../../../../types/responses/admin/audit.types';
 
 interface AuditLogsTableProps {
   data: IAuditLogDetails[];
+  /** The first page has arrived (it may be empty). */
+  hasData: boolean;
   pagination?: {
     total: number;
     page: number;
@@ -50,6 +45,7 @@ interface AuditLogsTableProps {
 
 export function AuditLogsTable({
   data,
+  hasData,
   pagination,
   onPageChange,
   onViewDetails,
@@ -98,105 +94,111 @@ export function AuditLogsTable({
       {
         accessorKey: 'createdAt',
         header: 'Timestamp',
+        meta: { label: 'Timestamp', pinned: true, width: 200 },
+        enableHiding: false,
         cell: ({ getValue }) => (
           <Text size="sm">{formatTimestamp(getValue() as string)}</Text>
         ),
-        size: 160,
       },
       {
+        id: 'user',
         accessorFn: (row) => row.user.username,
         header: 'User',
+        meta: { label: 'User', width: 190 },
+        enableHiding: false,
         cell: ({ row }) => (
           <div>
             <Text size="sm" fw={500}>{row.original.user.username}</Text>
             <Text size="xs" c="dimmed">{row.original.user.email}</Text>
           </div>
         ),
-        size: 140,
       },
       {
+        id: 'action',
         accessorFn: (row) => row.action.lookupValue,
         header: 'Action',
+        meta: { label: 'Action', width: 100 },
         cell: ({ row }) => (
           <Badge color={getActionColor(row.original.action.lookupCode)} variant="light">
             {row.original.action.lookupValue}
           </Badge>
         ),
-        size: 80,
       },
       {
+        id: 'resourceType',
         accessorFn: (row) => row.resourceType.lookupValue,
-        header: 'Resource Type',
+        header: 'Resource type',
+        meta: { label: 'Resource type', width: 140 },
         cell: ({ row }) => (
           <Badge variant="outline">
             {row.original.resourceType.lookupValue}
           </Badge>
         ),
-        size: 120,
       },
       {
         accessorKey: 'resourceId',
         header: 'Resource ID',
+        meta: { label: 'Resource ID', width: 120 },
         cell: ({ getValue }) => (
           <Text size="sm">{getValue() as number}</Text>
         ),
-        size: 100,
       },
       {
+        id: 'permissionResult',
         accessorFn: (row) => row.permissionResult.lookupValue,
         header: 'Result',
+        meta: { label: 'Result', width: 100 },
         cell: ({ row }) => (
           <Badge color={getPermissionResultColor(row.original.permissionResult.lookupCode)} variant="light">
             {row.original.permissionResult.lookupValue}
           </Badge>
         ),
-        size: 90,
       },
       {
         accessorKey: 'crudPermission',
         header: 'Permissions',
+        meta: { label: 'Permissions', width: 120 },
         cell: ({ getValue }) => (
           <Text size="sm" tt="uppercase">
             {formatCrudPermissions(getValue() as number | null)}
           </Text>
         ),
-        size: 100,
       },
       {
         accessorKey: 'httpMethod',
         header: 'Method',
+        meta: { label: 'Method', width: 110 },
         cell: ({ getValue }) => (
           <Badge variant="dot">{getValue() as string}</Badge>
         ),
-        size: 80,
       },
       {
         accessorKey: 'ipAddress',
-        header: 'IP Address',
+        header: 'IP address',
+        meta: { label: 'IP address', width: 140 },
         cell: ({ getValue }) => (
           <Text size="sm">{getValue() as string}</Text>
         ),
-        size: 120,
       },
       {
         accessorKey: 'requestUri',
         header: 'Request URI',
+        meta: { label: 'Request URI' },
         cell: ({ getValue }) => {
           const uri = getValue() as string;
-          const truncated = uri.length > 40 ? `${uri.substring(0, 40)}...` : uri;
           return (
-            <Tooltip label={uri}>
-              <Text size="sm" style={{ cursor: 'pointer' }}>
-                {truncated}
+            <Tooltip label={uri} openDelay={300}>
+              <Text size="sm" truncate>
+                {uri}
               </Text>
             </Tooltip>
           );
         },
-        size: 200,
       },
       {
         id: 'actions',
         header: 'Actions',
+        meta: { width: 70 },
         cell: ({ row }) => (
           <Group gap={2} wrap="nowrap" justify="flex-end" className={tableStyles.actionsCell}>
             <Tooltip label="View details" withArrow>
@@ -212,18 +214,24 @@ export function AuditLogsTable({
             </Tooltip>
           </Group>
         ),
-        size: 60,
       },
     ],
     [onViewDetails]
   );
 
+  const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility(
+    'audit-logs',
+    ['resourceId', 'crudPermission', 'httpMethod', 'ipAddress'],
+  );
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
     enableSorting: false, // Sorting is server-side driven by the parent; the table renders rows as received.
+    state: { columnVisibility },
+    onColumnVisibilityChange,
+    initialState: { columnVisibility: defaultColumnVisibility },
   });
 
   if (error) {
@@ -235,61 +243,19 @@ export function AuditLogsTable({
   }
 
   return (
-    <div className="space-y-4">
-      <div className={tableStyles.tableWrapper}>
-        <Box className={tableStyles.tableScrollContainer}>
-          <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-            <TableThead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableTr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader} style={{ width: header.getSize() }}>
-                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                    </TableTh>
-                  ))}
-                </TableTr>
-              ))}
-            </TableThead>
-            <TableTbody>
-              {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
-              {loading && data.length === 0 && (
-                <AdminTableSkeletonRows columns={table.getVisibleLeafColumns().length} />
-              )}
-              {table.getRowModel().rows.map((row) => (
-                <TableTr key={row.id}>
-                  {row.getVisibleCells().map((cell) => (
-                    <TableTd key={cell.id} className={tableStyles.tableCell}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableTd>
-                  ))}
-                </TableTr>
-              ))}
-            </TableTbody>
-          </Table>
-        </Box>
-
-        {/* Empty state — inside the shell, below the header row. */}
-        {!loading && data.length === 0 && (
-          <EmptyState
-            title="No audit logs found"
-            description="Try adjusting your filters."
-          />
-        )}
-
-        {/* Footer — always visible when data is loaded. */}
-        {pagination && (
-          <AdminTableFooter
-            totalCount={pagination.total}
-            itemLabel="audit logs"
-            pagination={{
-              page: pagination.page,
-              pageSize: pagination.pageSize,
-              totalPages: pagination.totalPages,
-              onPageChange,
-            }}
-          />
-        )}
-      </div>
-    </div>
+    <AdminDataTable
+      table={table}
+      itemLabel="audit logs"
+      isFirstLoad={!hasData && loading}
+      isEmpty={hasData && data.length === 0}
+      emptyState={<EmptyState title="No audit logs found" description="Try adjusting your filters." />}
+      pagination={pagination ? {
+        page: pagination.page,
+        pageSize: pagination.pageSize,
+        totalPages: pagination.totalPages,
+        totalCount: pagination.total,
+        onPageChange,
+      } : undefined}
+    />
   );
 }
