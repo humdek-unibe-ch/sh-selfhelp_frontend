@@ -1,0 +1,28 @@
+/*
+SPDX-FileCopyrightText: 2026 Humdek, University of Bern
+SPDX-License-Identifier: MPL-2.0
+*/
+
+/* The header count as the fold button of the count tiles. */
+.badgeToggle {
+  cursor: pointer;
+}
+
+.badgeToggle:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.chevron {
+  transition: transform 150ms ease;
+}
+
+.chevron[data-opened] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
