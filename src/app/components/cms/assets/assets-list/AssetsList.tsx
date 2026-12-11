@@ -569,9 +569,23 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         <DragStatusBar />
 
         <div className={tableStyles.tableWrapper} data-dragging={dragging || undefined}>
-          <Box className={tableStyles.tableScrollContainer}>
+          {assetsData?.pagination && (
+            <AdminTableFooter
+              position="top"
+              totalCount={assetsData.pagination.total}
+              itemLabel="assets"
+              pagination={{
+                page,
+                pageSize,
+                totalPages: assetsData.pagination.totalPages,
+                onPageChange: setPage,
+              }}
+            />
+          )}
+          {/* Like the shared admin table: the rows scroll inside a box no taller than the screen, under column names that stay on top. */}
+          <Box className={`${tableStyles.tableScrollContainer} ${tableStyles.fitScreen}`}>
               {/* Fixed layout: opening a folder must not shift the columns (the Asset column takes the rest). */}
-              <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md" className={tableStyles.fixedLayout} miw={760}>
+              <Table highlightOnHover stickyHeader verticalSpacing="sm" horizontalSpacing="md" className={tableStyles.fixedLayout} miw={760}>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th w={40} className={tableStyles.tableHeader}>

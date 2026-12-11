@@ -81,6 +81,12 @@ describe('AssetsList access', () => {
         });
     });
 
+    it('shows the page bar above and below the table, like the other lists', () => {
+        renderWithProviders(<AssetsList />);
+        const countBars = screen.getAllByText((_, element) => element?.tagName === 'P' && /^Showing 1.5 of 5 assets$/.test(element.textContent ?? ''));
+        expect(countBars).toHaveLength(2);
+    });
+
     it('shows who can see each asset', () => {
         renderWithProviders(<AssetsList />);
 
