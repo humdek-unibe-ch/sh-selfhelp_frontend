@@ -413,6 +413,10 @@ export const API_CONFIG = {
             route: '/admin/texts/global/history',
             permissions: [PERMISSIONS.ADMIN_TEXT_READ],
         },
+        ADMIN_TEXTS_SYSTEM_HISTORY: {
+            route: '/admin/texts/system/history',
+            permissions: [PERMISSIONS.ADMIN_TEXT_READ],
+        },
 
         // Translation workbench (C3–C7, C11–C12): any one read right of a translatable kind reads, any one update right
         // writes; the server lists and writes only the kinds the caller may read or update.

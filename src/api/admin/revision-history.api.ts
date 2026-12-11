@@ -9,8 +9,8 @@ import type { TRevisionHistoryKind } from '../../types/common/revision-history.t
 import { isSingleRecordHistoryKind } from '../../utils/revision-history.utils';
 
 /**
- * One history route per kind of the journal. Most take the record's id; a menu takes its key; the menu settings and
- * the global values are one record each and take nothing.
+ * One history route per kind of the journal. Most take the record's id; a menu takes its key; the menu settings,
+ * the global values and the system texts are one record each and take nothing.
  */
 const HISTORY_ENDPOINTS = {
     group: API_CONFIG.ENDPOINTS.ADMIN_GROUPS_HISTORY,
@@ -23,13 +23,14 @@ const HISTORY_ENDPOINTS = {
     navigation_menu: API_CONFIG.ENDPOINTS.ADMIN_NAVIGATION_MENU_HISTORY,
     navigation_settings: API_CONFIG.ENDPOINTS.ADMIN_NAVIGATION_SETTINGS_HISTORY,
     global_values: API_CONFIG.ENDPOINTS.ADMIN_TEXTS_GLOBAL_HISTORY,
+    system_texts: API_CONFIG.ENDPOINTS.ADMIN_TEXTS_SYSTEM_HISTORY,
 } satisfies Record<TRevisionHistoryKind, unknown>;
 
 /**
  * The revision history of one item of the journal (contract C2): newest first, with who changed
  * it, when, through which door and how many parts changed. The same list for a group, a role, an
  * asset, the access of a page, the memberships of a user, an action, a menu item, a menu, the menu
- * settings and the global values; the content of a version is not part of a header.
+ * settings, the global values and the system texts; the content of a version is not part of a header.
  *
  * `id` is the record's id, a menu's key, or null for a kind that is one record.
  * The server reads `page_size` on every one of these routes (some reference pages say `pageSize`).

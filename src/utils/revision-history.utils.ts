@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 import type { TRevisionHistoryKind } from '../types/common/revision-history.types';
 
 /** The kinds that are one record and have no id in their history route. */
-const SINGLE_RECORD_KINDS: ReadonlySet<TRevisionHistoryKind> = new Set(['navigation_settings', 'global_values']);
+const SINGLE_RECORD_KINDS: ReadonlySet<TRevisionHistoryKind> = new Set(['navigation_settings', 'global_values', 'system_texts']);
 
 /** Whether the kind is one record (its history route takes no id). */
 export function isSingleRecordHistoryKind(kind: TRevisionHistoryKind): boolean {

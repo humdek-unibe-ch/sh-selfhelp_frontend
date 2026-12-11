@@ -11,6 +11,7 @@ import { useAdminSystemTexts } from '../../../../hooks/useAdminSystemTexts';
 import type { ISystemTextAdminEntry } from '../../../../shared';
 import { describeApiError } from '../../../../utils/api-error-texts';
 import { PageHeader } from '../../shared/common/PageHeader';
+import { HistoryActionIcon, RevisionHistoryModal } from '../../shared/history';
 import { LocaleTabBadges } from '../shared/locale-tabs/LocaleTabBadges';
 import { SystemTextEntryEditor } from './SystemTextEntryEditor';
 import { useSystemTextEditing } from './useSystemTextEditing';
@@ -50,7 +51,8 @@ export function groupSystemTextsByArea(entries: readonly ISystemTextAdminEntry[]
 /**
  * The System texts screen: every text of the built-in catalogue (core and enabled plugins), grouped by area and plugin,
  * in the editing language (every language, the default included): its source, its override, "Reset to built-in".
- * Saves send only the changed entries. Read with `admin.text.read`; without `admin.text.update` it is read only.
+ * Saves send only the changed entries. The history icon lists every saved change (`system_texts`). Read with
+ * `admin.text.read`; without `admin.text.update` it is read only.
  */
 export function SystemTextsPage() {
     const texts = useAdminSystemTexts();
@@ -60,6 +62,7 @@ export function SystemTextsPage() {
     const [search, setSearch] = useState('');
     const [changedOnly, setChangedOnly] = useState(false);
     const [opened, setOpened] = useState<string[]>([]);
+    const [historyOpen, setHistoryOpen] = useState(false);
 
     const visible = useMemo(() => {
         const needle = search.trim().toLowerCase();
@@ -81,6 +84,7 @@ export function SystemTextsPage() {
                 subtitle="The built-in texts of the website, the app, e-mails and server messages. Empty shows the built-in text."
             >
                 <Group gap="sm">
+                    <HistoryActionIcon onOpen={() => setHistoryOpen(true)} />
                     {language && languages.length > 1 ? (
                         <LocaleTabBadges
                             languages={languages.map((item) => ({ id: item.id, language: item.language, locale: item.locale }))}
@@ -165,6 +169,13 @@ export function SystemTextsPage() {
                     </Accordion.Item>
                 ))}
             </Accordion>
+            <RevisionHistoryModal
+                opened={historyOpen}
+                onClose={() => setHistoryOpen(false)}
+                kind="system_texts"
+                itemId={null}
+                title="History · system texts"
+            />
         </Stack>
     );
 }
