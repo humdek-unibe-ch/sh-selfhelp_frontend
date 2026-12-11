@@ -6,38 +6,29 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   getSortedRowModel,
   getFilteredRowModel,
   useReactTable,
   type ColumnDef,
   type SortingState,
-  type VisibilityState,
 } from '@tanstack/react-table';
 import {
   ActionIcon,
   Badge,
-  Box,
   Card,
-  Checkbox,
   Group,
   LoadingOverlay,
   Switch,
   TextInput,
-  Table,
-  TableTbody,
-  TableTd,
-  TableTh,
-  TableThead,
-  TableTr,
   Text,
   Title,
   Tooltip,
 } from '@mantine/core';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { AdminDataTable, SortHeader, adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import { IconEdit, IconTrash, IconDatabaseOff, IconSearch, IconRefresh, IconDownload, IconFileZip, IconHistory, IconEraser, IconFilterOff, IconFilter } from '@tabler/icons-react';
 import { AdminDataHistoryModal } from '../modals/AdminDataHistoryModal';
 import {
@@ -70,6 +61,9 @@ import { alignOptionLabelMapsToFieldKeys } from './data-table-option-labels.util
 import { FormFileCell, getFormFilePaths, getRecordIdsWithFiles } from './FormFileCell';
 import { API_CONFIG } from '../../../../../config/api.config';
 import { formatContentRef } from '../../../../../utils/content-ref.utils';
+
+/** Characters after which a cell may need more than three lines at its column width. */
+const LONG_CELL_TEXT = 80;
 
 interface ISingleDataTableProps {
   formId: number;
@@ -121,13 +115,10 @@ export default function SingleDataTable({
   const [includeExcluded, setIncludeExcluded] = useState(false);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
-  // Meta columns (C19 content_ref) stay hidden until the admin asks for them.
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({ content_ref: false });
 
   useEffect(() => {
     setSorting([]);
     setGlobalFilter('');
-    setColumnVisibility({ content_ref: false });
   }, [tableName, selectedUserId, showDeletedRows, selectedLanguageId, includeTest, includeExcluded]);
   const deleteRecord = useDeleteRecord();
   const deleteTable = useDeleteTable();
@@ -207,6 +198,7 @@ export default function SingleDataTable({
           id: 'content_ref',
           accessorFn: (row) => formatContentRef(row.content_ref),
           header: ({ column }) => <SortHeader label="Content version" column={column} />,
+          meta: { label: 'Content version' },
           cell: ({ row }) => (
             <Text size="sm" data-testid="content-ref-cell">
               {formatContentRef(row.original.content_ref)}
@@ -221,6 +213,8 @@ export default function SingleDataTable({
         id: key,
         accessorFn: (row) => getDataCellDisplayValue(key, row, optionLabelMaps),
         header: ({ column }) => <SortHeader label={labelByKey[key] ?? key} column={column} />,
+        meta: { label: labelByKey[key] ?? key, pinned: key === allKeys[0] },
+        enableHiding: key !== allKeys[0],
         cell: ({ row }) => {
           const filePaths = fileColumnKeys.has(key) ? getFormFilePaths(row.original[key]) : [];
           if (filePaths.length > 0) {
@@ -235,6 +229,14 @@ export default function SingleDataTable({
               </Tooltip>
             );
           }
+          // A long answer stops at three lines so one row does not take the screen; the whole text shows on hover.
+          if (display.length > LONG_CELL_TEXT) {
+            return (
+              <Tooltip label={display} multiline w={360} withArrow>
+                <Text size="sm" lineClamp={3}>{display}</Text>
+              </Tooltip>
+            );
+          }
           return <Text size="sm">{display}</Text>;
         },
         enableSorting: true,
@@ -245,17 +247,44 @@ export default function SingleDataTable({
       {
         id: 'actions',
         header: 'Actions',
+        meta: { width: 200 },
+        enableHiding: false,
         cell: ({ row }) => {
+          const test = isTestRecord(row.original);
+          const excludedNote = typeof row.original._excluded_reason === 'string' ? row.original._excluded_reason : '';
+          const badges = (
+            <>
+              {test && (
+                <Badge size="xs" color="gray" variant="light">
+                  Test
+                </Badge>
+              )}
+              {isRecordExcluded(row.original) && (
+                <Tooltip label={excludedNote || 'Excluded from analysis'}>
+                  <Badge size="xs" color="orange" variant="light">
+                    Excluded
+                  </Badge>
+                </Tooltip>
+              )}
+            </>
+          );
           const triggerTypeRaw = row.original.trigerType ?? row.original.triggerType ?? row.original.trigger_type ?? row.original.status;
           const isDeletedFlag = typeof row.original.deleted === 'boolean' ? row.original.deleted : undefined;
           const isDeleted = (typeof triggerTypeRaw === 'string' && triggerTypeRaw.toLowerCase() === 'deleted') || isDeletedFlag === true;
           const recordId = Number(row.original.record_id ?? 0);
-          if (!recordId || isDeleted) return null;
+          if (!recordId || isDeleted) {
+            return (
+              <Group gap={4} wrap="nowrap" justify="flex-end" className={tableStyles.actionsCell}>
+                {badges}
+              </Group>
+            );
+          }
           const version = Number(row.original.version ?? row.original._version ?? 0) || undefined;
           const excluded = isRecordExcluded(row.original);
           const excludedReason = typeof row.original._excluded_reason === 'string' ? row.original._excluded_reason : null;
           return (
             <Group gap={2} wrap="nowrap" justify="flex-end" className={tableStyles.actionsCell}>
+              {badges}
               <Tooltip label="History" withArrow>
                 <ActionIcon
                   variant="subtle"
@@ -305,6 +334,8 @@ export default function SingleDataTable({
     ];
   }, [displayName, labelByKey, optionLabelMaps, columnsResp?.columns, fileColumnKeys, canManageExclusion]);
 
+  // Each data table keeps its own column choice; the content version starts hidden.
+  const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility(`data:${tableName}`, ['content_ref']);
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
     data: rows,
@@ -314,14 +345,16 @@ export default function SingleDataTable({
     getFilteredRowModel: getFilteredRowModel(),
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
-    onColumnVisibilityChange: setColumnVisibility,
+    onColumnVisibilityChange,
+    initialState: { columnVisibility: defaultColumnVisibility },
     state: {
       sorting,
       globalFilter,
       columnVisibility,
     },
   });
-  const hasContentRefColumn = columns.some((column) => column.id === 'content_ref');
+  // All rows are loaded at once and searched here, so the table is one page.
+  const shownRowCount = table.getRowModel().rows.length;
   // Rows the admin currently sees (after search) that hold uploads.
   const shownRecordIdsWithFiles = getRecordIdsWithFiles(table.getFilteredRowModel().rows.map((row) => row.original), fileColumnKeys);
 
@@ -340,7 +373,7 @@ export default function SingleDataTable({
               <Badge color="orange" variant="light" size="sm">Locked</Badge>
             </Tooltip>
           )}
-          <Text c="dimmed">({tableName}) • {rows.length} records</Text>
+          <Text c="dimmed">({tableName})</Text>
         </Group>
         <Group gap="xs">
           <Tooltip label="Export table">
@@ -417,79 +450,26 @@ export default function SingleDataTable({
           checked={includeExcluded}
           onChange={(event) => setIncludeExcluded(event.currentTarget.checked)}
         />
-        {hasContentRefColumn && (
-          <Checkbox
-            label="Show content version"
-            checked={columnVisibility.content_ref !== false}
-            onChange={(event) => {
-              // Read the value now: React clears currentTarget before the updater below runs.
-              const showContentRef = event.currentTarget.checked;
-              setColumnVisibility((previous) => ({ ...previous, content_ref: showContentRef }));
-            }}
-          />
-        )}
       </Group>
 
-      <div className={tableStyles.tableWrapper}>
-        <Box className={tableStyles.tableScrollContainer}>
-          <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-            <TableThead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableTr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                    </TableTh>
-                  ))}
-                </TableTr>
-              ))}
-            </TableThead>
-            <TableTbody>
-              {table.getRowModel().rows.map((row) => {
-                const excluded = isRecordExcluded(row.original);
-                const test = isTestRecord(row.original);
-                const excludedReason =
-                  typeof row.original._excluded_reason === 'string' ? row.original._excluded_reason : '';
-                return (
-                  <TableTr key={row.id} style={excluded ? DELETED_ROW_STYLE : undefined}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableTd key={cell.id} className={tableStyles.tableCell}>
-                        {cell.column.id === 'actions' ? (
-                          <Group gap={4} wrap="nowrap" justify="flex-end">
-                            {test && (
-                              <Badge size="xs" color="gray" variant="light">
-                                Test
-                              </Badge>
-                            )}
-                            {excluded && (
-                              <Tooltip label={excludedReason || 'Excluded from analysis'}>
-                                <Badge size="xs" color="orange" variant="light">
-                                  Excluded
-                                </Badge>
-                              </Tooltip>
-                            )}
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </Group>
-                        ) : (
-                          flexRender(cell.column.columnDef.cell, cell.getContext())
-                        )}
-                      </TableTd>
-                    ))}
-                  </TableTr>
-                );
-              })}
-            </TableTbody>
-          </Table>
-        </Box>
-
-        {/* Empty state — inside the shell, below the header row (matches the other admin lists). */}
-        {!isLoading && rows.length === 0 && (
+      <AdminDataTable
+        table={table}
+        itemLabel="records"
+        isFirstLoad={false}
+        isEmpty={!isLoading && shownRowCount === 0}
+        emptyState={
           <EmptyState
             title={globalFilter ? 'No matching records' : 'No records found'}
             description={globalFilter ? 'Try adjusting your search.' : 'This table has no records yet.'}
           />
-        )}
-      </div>
+        }
+        pagination={
+          isLoading
+            ? undefined
+            : { page: 1, pageSize: Math.max(1, shownRowCount), totalPages: 1, totalCount: shownRowCount, onPageChange: () => {} }
+        }
+        rowStyle={(row) => (isRecordExcluded(row) ? DELETED_ROW_STYLE : undefined)}
+      />
 
       <DataTableEditorModal open={isEditorOpen} onClose={() => setIsEditorOpen(false)} formId={formId} tableName={tableName} displayName={displayName} locked={locked} />
 
