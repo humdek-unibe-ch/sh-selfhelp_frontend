@@ -30,7 +30,7 @@ import {
     useRemoveSectionFromSectionMutation,
     useRemoveBulkSectionsFromPageMutation
 } from './mutations';
-import { importSectionsToPage, importSectionsToSection, type ISectionExportData } from '../api/admin/section.api';
+import { importSectionsToPage, importSectionsToSection, type ISectionBundle } from '../api/admin/section.api';
 import { notifications } from '@mantine/notifications';
 import { type IStyle } from '../types/responses/admin/styles.types';
 
@@ -91,8 +91,8 @@ export interface ISectionOperationsResult {
     removeSectionFromSection: (parentSectionId: number, childSectionId: number) => Promise<void>;
 
     // Import operations
-    importSectionsToPage: (sections: ISectionExportData[], options?: ISectionOperationOptions) => Promise<void>;
-    importSectionsToSection: (parentSectionId: number, sections: ISectionExportData[], options?: ISectionOperationOptions) => Promise<void>;
+    importSectionsToPage: (bundle: ISectionBundle, options?: ISectionOperationOptions) => Promise<void>;
+    importSectionsToSection: (parentSectionId: number, bundle: ISectionBundle, options?: ISectionOperationOptions) => Promise<void>;
 
     //Bulk Remove
     removeBulkSectionsFromPage: (sectionIds: number[]) => Promise<void>;
@@ -320,17 +320,18 @@ export function useSectionOperations(hookOptions: IUseSectionOperationsOptions =
 
     // Import sections to page
     const importSectionsToPageHandler = useCallback(async (
-        sections: ISectionExportData[],
+        bundle: ISectionBundle,
         options: ISectionOperationOptions = {}
     ) => {
         if (!pageId) {
             throw new Error('Page ID is required for section operations');
         }
 
-        const importData = prepareSectionImportData(sections, options);
+        const sections = bundle.sections;
+        const importData = prepareSectionImportData(bundle, options);
 
         try {
-            const result = await importSectionsToPage(pageId, sections, importData.position);
+            const result = await importSectionsToPage(pageId, bundle, importData.position);
             // Invalidate queries to refresh the section list
             await invalidateQueriesAfterImport();
 
@@ -371,17 +372,18 @@ export function useSectionOperations(hookOptions: IUseSectionOperationsOptions =
     // Import sections to section
     const importSectionsToSectionHandler = useCallback(async (
         parentSectionId: number,
-        sections: ISectionExportData[],
+        bundle: ISectionBundle,
         options: ISectionOperationOptions = {}
     ) => {
         if (!pageId) {
             throw new Error('Page ID is required for section operations');
         }
 
-        const importData = prepareSectionImportData(sections, options);
+        const sections = bundle.sections;
+        const importData = prepareSectionImportData(bundle, options);
 
         try {
-            const result = await importSectionsToSection(pageId, parentSectionId, sections, importData.position);
+            const result = await importSectionsToSection(pageId, parentSectionId, bundle, importData.position);
 
             // Invalidate queries to refresh the section list
             await invalidateQueriesAfterImport();

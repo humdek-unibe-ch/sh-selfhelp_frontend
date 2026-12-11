@@ -17,7 +17,7 @@ SPDX-License-Identifier: MPL-2.0
  * - Default append: calculated from existing sections
  */
 
-import { type ISectionExportData } from "../api/admin/section.api";
+import { type ISectionBundle } from "../api/admin/section.api";
 
 export interface ISectionOperationPosition {
   position: number;
@@ -79,7 +79,7 @@ export function calculateSectionOperationPosition(
  * Enhanced import request interface that includes position
  */
 export interface IImportSectionsWithPositionRequest {
-  sections: ISectionExportData[];
+  bundle: ISectionBundle;
   position?: number;
 }
 
@@ -87,13 +87,13 @@ export interface IImportSectionsWithPositionRequest {
  * Prepares section data for import operations with position support
  */
 export function prepareSectionImportData(
-  sections: ISectionExportData[],
+  bundle: ISectionBundle,
   options: ISectionOperationOptions = {},
 ): IImportSectionsWithPositionRequest {
   const { position } = calculateSectionOperationPosition(options);
 
   return {
-    sections,
+    bundle,
     position,
   };
 }

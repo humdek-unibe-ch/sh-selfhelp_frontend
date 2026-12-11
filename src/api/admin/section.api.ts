@@ -47,11 +47,11 @@ export const AdminSectionApi = {
      * @param {number} pageId - The page ID
      * @param {number} sectionId - The section ID to update
      * @param {unknown} sectionData - The section data to update
-     * @returns {Promise<unknown>} The updated section data
+     * @returns {Promise<ISectionDetailsData>} The updated section data (with `reused_values` when a save added option values that records already hold)
      * @throws {Error} When API request fails
      */
-    async updateSection(pageId: number, sectionId: number, sectionData: unknown): Promise<unknown> {
-        const response = await permissionAwareApiClient.put<IBaseApiResponse<unknown>>(
+    async updateSection(pageId: number, sectionId: number, sectionData: unknown): Promise<ISectionDetailsData> {
+        const response = await permissionAwareApiClient.put<IBaseApiResponse<ISectionDetailsData>>(
             API_CONFIG.ENDPOINTS.ADMIN_SECTIONS_UPDATE,
             sectionData,
             pageId,
@@ -225,36 +225,43 @@ export const AdminSectionApi = {
 };
 
 // Types for export/import operations
-export interface ISectionExportFieldEntry {
-    content: string;
-}
+/** The format and the version of a section bundle (the only version the CMS reads). */
+export const SECTION_BUNDLE_FORMAT = 'selfhelp/section-bundle';
+export const SECTION_BUNDLE_VERSION = '3.0';
 
+/**
+ * One section of a section bundle: its properties (one value for everybody, the five settings condition, data_config,
+ * css, css_mobile and debug among them; a structured property such as the options of a select is a list or an
+ * object) and its texts (text key -> locale -> text; the text of an option is `<field>.<option value>`).
+ */
 export interface ISectionExportData {
     section_name?: string;
     style_name: string;
-    fields?: Record<string, Record<string, ISectionExportFieldEntry>>;
-    global_fields?: Partial<{
-        condition: string | null;
-        data_config: string | null;
-        css: string | null;
-        css_mobile: string | null;
-        debug: boolean;
-    }>;
+    properties?: Record<string, unknown>;
+    texts?: Record<string, Record<string, string>>;
     children?: ISectionExportData[];
 }
 
+/** A section bundle: the envelope every export writes and every import checks before it reads anything. */
+export interface ISectionBundle {
+    format: typeof SECTION_BUNDLE_FORMAT;
+    version: typeof SECTION_BUNDLE_VERSION;
+    exported_at?: string | null;
+    core_version?: string | null;
+    sections: ISectionExportData[];
+}
+
 export interface IPageSectionsExportResponse {
-    sectionsData: ISectionExportData[];
+    sectionsData: ISectionBundle;
 }
 
 export interface ISectionExportResponse {
-    sectionsData: ISectionExportData[];
+    sectionsData: ISectionBundle;
 }
 
-export interface IImportSectionsRequest {
-    sections: ISectionExportData[];
+export type IImportSectionsRequest = ISectionBundle & {
     position?: number;
-}
+};
 
 export interface IImportValidationError {
     path: string;
@@ -296,11 +303,11 @@ export async function exportSection(pageId: number, sectionId: number): Promise<
  */
 export async function importSectionsToPage(
     pageId: number, 
-    sections: ISectionExportData[],
+    bundle: ISectionBundle,
     position?: number
 ): Promise<IBaseApiResponse<IImportSectionsResponse>> {
     const requestBody: IImportSectionsRequest = {
-        sections,
+        ...bundle,
         ...(position !== undefined && { position })
     };
     
@@ -319,11 +326,11 @@ export async function importSectionsToPage(
 export async function importSectionsToSection(
     pageId: number, 
     parentSectionId: number, 
-    sections: ISectionExportData[],
+    bundle: ISectionBundle,
     position?: number
 ): Promise<IBaseApiResponse<IImportSectionsResponse>> {
     const requestBody: IImportSectionsRequest = {
-        sections,
+        ...bundle,
         ...(position !== undefined && { position })
     };
 

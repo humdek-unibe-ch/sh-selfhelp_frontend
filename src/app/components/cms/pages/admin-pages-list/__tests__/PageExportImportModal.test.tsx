@@ -62,7 +62,7 @@ import { PageExportImportModal } from '../PageExportImportModal';
 
 const navigationBundle: INavigationBundle = {
     format: 'selfhelp/navigation-bundle',
-    version: '2.0',
+    version: '3.0',
     import_hints: {
         default_keyword_prefix: 'demo-',
         default_route_prefix: '',
