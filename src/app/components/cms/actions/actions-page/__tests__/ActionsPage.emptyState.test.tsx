@@ -21,6 +21,8 @@ vi.mock('../../../../../../hooks/useActions', () => ({
     usePauseAction: () => ({ mutate: vi.fn(), isPending: false }),
     useRestoreAction: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useResumeAction: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useExportActions: () => ({ mutate: vi.fn(), isPending: false }),
+    useImportActions: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('../../../../../../hooks/useUserData', () => ({
     useAuthUser: () => ({ permissionChecker: { hasPermission: () => false } }),

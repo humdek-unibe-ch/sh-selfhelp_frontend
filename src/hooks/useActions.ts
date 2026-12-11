@@ -19,9 +19,10 @@ import { AdminActionApi } from '../api/admin/action.api';
 import { REACT_QUERY_CONFIG, refetchOnMountWhenInvalidated } from '../config/react-query.config';
 import type { IActionsListParams, IActionsListResponse, IActionDetails } from '../types/responses/admin/actions.types';
 import type { ICreateActionRequest, IUpdateActionRequest } from '../types/requests/admin/actions.types';
-import type { IDryRunActionRequest, TActionOverdueDecision, TActionQueuedJobsDecision } from '../shared';
+import type { IActionBundle, IDryRunActionRequest, TActionOverdueDecision, TActionQueuedJobsDecision } from '../shared';
 import { PERMISSIONS } from '../types/auth/jwt-payload.types';
 import { describeApiError, getApiErrorStatus, isApiErrorCode } from '../utils/api-error-texts';
+import { downloadJsonFile, generateExportFilename } from '../utils/export-import.utils';
 import { readActionDecision } from '../utils/action-decisions';
 import { useRestoreMutation } from './mutations/useRestoreMutation';
 import { useAuthUser } from './useUserData';
@@ -122,6 +123,33 @@ export function useCreateAction() {
             showSuccess('Action created', 'The action was created successfully.');
         },
         onError: (err: unknown) => showFailure('Create failed', err, 'Failed to create action'),
+    });
+}
+
+/** Downloads one action bundle with the given actions. */
+export function useExportActions() {
+    return useMutation({
+        mutationFn: (ids: number[]) => AdminActionApi.exportActions(ids),
+        onSuccess: (bundle) => {
+            downloadJsonFile(bundle, generateExportFilename('actions'));
+            showSuccess('Actions exported', `${bundle.actions.length} action${bundle.actions.length === 1 ? '' : 's'} in the bundle.`);
+        },
+        onError: (err: unknown) => showFailure('Export failed', err, 'The actions could not be exported.'),
+    });
+}
+
+/**
+ * Imports an action bundle (new actions, all or nothing). A refusal is not toasted: the import dialog lists every
+ * problem of it (`bundleProblemsOf`).
+ */
+export function useImportActions() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (bundle: IActionBundle) => AdminActionApi.importActions(bundle),
+        onSuccess: (result) => {
+            invalidateAfterActionWrite(qc, { jobs: false });
+            showSuccess('Actions imported', `${result.imported} action${result.imported === 1 ? '' : 's'} created.`);
+        },
     });
 }
 

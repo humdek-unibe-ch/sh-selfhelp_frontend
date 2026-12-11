@@ -11,6 +11,7 @@ import {
     Box,
     Button,
     Card,
+    Checkbox,
     Group,
     LoadingOverlay,
     Paper,
@@ -20,9 +21,12 @@ import {
     Text,
     TextInput,
     Tooltip,
+    VisuallyHidden,
 } from '@mantine/core';
 import {
     IconEdit,
+    IconFileExport,
+    IconFileImport,
     IconFlask,
     IconHistory,
     IconListDetails,
@@ -34,9 +38,11 @@ import {
 } from '@tabler/icons-react';
 import {
     useActions,
+    useExportActions,
     usePauseAction,
     useRestoreAction,
 } from '../../../../../hooks/useActions';
+import { ActionBundleImportModal } from '../action-bundles/ActionBundleImportModal';
 import type { IActionsListParams, IActionDetails } from '../../../../../types/responses/admin/actions.types';
 import { DeleteActionModal } from '../delete-action-modal/DeleteActionModal';
 import { ActionFormModal } from '../action-form-modal/ActionFormModal';
@@ -101,6 +107,13 @@ export function ActionsPage() {
     const [dryRunTarget, setDryRunTarget] = useState<IActionDetails | null>(null);
     const [versionsTarget, setVersionsTarget] = useState<IActionDetails | null>(null);
     const [triggerLogTarget, setTriggerLogTarget] = useState<IActionDetails | null>(null);
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [importOpen, setImportOpen] = useState(false);
+    const exportMutation = useExportActions();
+
+    const toggleSelected = useCallback((actionId: number) => {
+        setSelectedIds((current) => (current.includes(actionId) ? current.filter((id) => id !== actionId) : [...current, actionId]));
+    }, []);
 
     const applyShowDeleted = useCallback((checked: boolean) => {
         setShowDeleted(checked);
@@ -197,6 +210,16 @@ export function ActionsPage() {
             const showTable = actionUsesDataTable(action);
             return (
                 <Table.Tr key={action.id} style={deleted ? DELETED_ROW_STYLE : undefined}>
+                    <Table.Td className={tableStyles.tableCell} style={{ width: 36 }}>
+                        {!deleted ? (
+                            <Checkbox
+                                size="xs"
+                                aria-label={`Select ${action.name}`}
+                                checked={selectedIds.includes(action.id)}
+                                onChange={() => toggleSelected(action.id)}
+                            />
+                        ) : null}
+                    </Table.Td>
                     <Table.Td className={tableStyles.tableCell}>
                         <Group gap={6} wrap="nowrap">
                             <Text size="sm">{action.name}</Text>
@@ -370,6 +393,8 @@ export function ActionsPage() {
         rowMayRestore,
         rowMayUpdate,
         handleRestore,
+        selectedIds,
+        toggleSelected,
     ]);
 
     return (
@@ -381,11 +406,27 @@ export function ActionsPage() {
                     badge={data?.pagination?.totalCount ?? 0}
                     badgeAriaLabel="actions"
                 >
-                    {canCreate && (
-                        <Button leftSection={<IconPlus size={16} />} onClick={() => setCreateOpen(true)}>
-                            New action
+                    <Group gap="sm">
+                        <Button
+                            variant="default"
+                            leftSection={<IconFileExport size={16} />}
+                            onClick={() => exportMutation.mutate(selectedIds)}
+                            disabled={selectedIds.length === 0}
+                            loading={exportMutation.isPending}
+                        >
+                            {selectedIds.length > 0 ? `Export ${selectedIds.length} selected` : 'Export selected'}
                         </Button>
-                    )}
+                        {canCreate && (
+                            <Button variant="default" leftSection={<IconFileImport size={16} />} onClick={() => setImportOpen(true)}>
+                                Import
+                            </Button>
+                        )}
+                        {canCreate && (
+                            <Button leftSection={<IconPlus size={16} />} onClick={() => setCreateOpen(true)}>
+                                New action
+                            </Button>
+                        )}
+                    </Group>
                 </PageHeader>
 
                 <Card withBorder p="md">
@@ -473,6 +514,9 @@ export function ActionsPage() {
                         <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
                             <Table.Thead>
                                 <Table.Tr>
+                                    <Table.Th className={tableStyles.tableHeader} style={{ width: 36 }}>
+                                        <VisuallyHidden>Select for export</VisuallyHidden>
+                                    </Table.Th>
                                     <Table.Th className={tableStyles.tableHeader}>
                                         <span className={tableStyles.colHeader}>Name</span>
                                     </Table.Th>
@@ -501,7 +545,7 @@ export function ActionsPage() {
                                     rows
                                 ) : (
                                     <Table.Tr>
-                                        <Table.Td colSpan={7} style={{ textAlign: 'center', padding: '60px 20px' }}>
+                                        <Table.Td colSpan={8} style={{ textAlign: 'center', padding: '60px 20px' }}>
                                             <EmptyState
                                                 title={isFetching ? 'Loading actions...' : 'No actions found'}
                                                 description={
@@ -533,6 +577,7 @@ export function ActionsPage() {
                 </Box>
 
                 <ActionFormModal opened={createOpen} onClose={() => setCreateOpen(false)} mode="create" />
+                {canCreate && <ActionBundleImportModal opened={importOpen} onClose={() => setImportOpen(false)} />}
                 {editAction && (
                     <ActionFormModal
                         opened={!!editAction}

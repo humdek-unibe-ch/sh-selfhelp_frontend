@@ -15,6 +15,8 @@ import {
 } from '../../types/responses/admin';
 import { type ICreateActionRequest, type IUpdateActionRequest } from '../../types/requests/admin/actions.types';
 import type {
+  IActionBundle,
+  IActionBundleImportResult,
   IActionDryRunResponse,
   IDryRunActionRequest,
   IResumeActionRequest,
@@ -40,6 +42,27 @@ export const AdminActionApi = {
   async getActionById(actionId: number): Promise<IActionDetails> {
     const response = await permissionAwareApiClient.get<IBaseApiResponse<IActionDetails>>(API_CONFIG.ENDPOINTS.ADMIN_ACTIONS_GET_ONE, actionId);
     return response.data.data; // backend returns same nested structure as list
+  },
+
+  /** One action bundle (`selfhelp/action-bundle` 3.0) with the given actions, their texts and references by name. */
+  async exportActions(ids: number[]): Promise<IActionBundle> {
+    const response = await permissionAwareApiClient.get<IBaseApiResponse<IActionBundle>>(
+      API_CONFIG.ENDPOINTS.ADMIN_ACTIONS_EXPORT,
+      { params: { ids: ids.join(',') } },
+    );
+    return response.data.data;
+  },
+
+  /**
+   * Creates new actions from a bundle, all or nothing. A refusal (`400 bundle_reference` / `bundle_invalid`) lists every
+   * problem in `data.errors` with its `path`; a text in an unknown locale is left out and listed in `warnings`.
+   */
+  async importActions(bundle: IActionBundle): Promise<IActionBundleImportResult> {
+    const response = await permissionAwareApiClient.post<IBaseApiResponse<IActionBundleImportResult>>(
+      API_CONFIG.ENDPOINTS.ADMIN_ACTIONS_IMPORT,
+      { bundle },
+    );
+    return response.data.data;
   },
 
   async createAction(payload: ICreateActionRequest): Promise<IActionDetails> {

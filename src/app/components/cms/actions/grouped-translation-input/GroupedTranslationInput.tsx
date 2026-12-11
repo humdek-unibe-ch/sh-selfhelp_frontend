@@ -5,10 +5,10 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useState } from 'react';
-import { Group, Stack, Text, Badge } from '@mantine/core';
+import { Group, Stack, Text } from '@mantine/core';
 import { usePublicLanguages } from '../../../../../hooks/useLanguages';
-import { RichTextField } from '../../shared/field-components/RichTextField';
-import { TextInputWithMentions } from '../../shared/field-components/TextInputWithMentions';
+import { LocaleTabBadges } from '../../shared/locale-tabs/LocaleTabBadges';
+import { TextEntryInput, textField } from '../../shared/text-entry/TextEntryInput';
 
 interface IGroupedTranslationInputProps {
   subjectValue?: { [languageId: number]: string };
@@ -29,6 +29,17 @@ interface IGroupedTranslationInputProps {
   dataVariables?: Record<string, string>;
 }
 
+/** The texts of one language removed, so the default language's text applies again. */
+function withoutLanguage(texts: { [languageId: number]: string }, languageId: number): { [languageId: number]: string } {
+  const next = { ...texts };
+  delete next[languageId];
+  return next;
+}
+
+/**
+ * The subject and body of a notification: one language switch drives both `TextEntryInput`s; a language without a
+ * text shows the default language's text greyed.
+ */
 export function GroupedTranslationInput({
   subjectValue = {},
   bodyValue = {},
@@ -41,47 +52,21 @@ export function GroupedTranslationInput({
   required = false,
   dataVariables,
 }: IGroupedTranslationInputProps) {
-  const [activeLanguage, setActiveLanguage] = useState<string>('');
-  const { languages: languagesData } = usePublicLanguages();
+  const [activeLanguageId, setActiveLanguageId] = useState<string>('');
+  const { languages, defaultLanguage: publicDefault } = usePublicLanguages();
+  const defaultLanguage = publicDefault ?? languages[0];
+  const activeLanguage = languages.find((language) => String(language.id) === activeLanguageId) ?? defaultLanguage;
 
-  // Get translation status for all languages
-  const languagesWithStatus = languagesData?.map(language => {
-    const hasSubjectTranslation = !!(subjectValue[language.id] && subjectValue[language.id].trim());
-    const hasBodyTranslation = !!(bodyValue[language.id] && bodyValue[language.id].trim());
-    const hasAnyTranslation = hasSubjectTranslation || hasBodyTranslation;
+  const hasText = (texts: { [languageId: number]: string }, languageId: number) => (texts[languageId] ?? '').trim() !== '';
+  const subjectMissing = languages.some((language) => !hasText(subjectValue, language.id));
+  const bodyMissing = languages.some((language) => !hasText(bodyValue, language.id));
 
-    return {
-      id: language.id,
-      locale: language.locale,
-      language: language.language,
-      hasSubjectTranslation,
-      hasBodyTranslation,
-      hasAnyTranslation
-    };
-  }) || [];
-
-  // Auto-select first language once languages load. Render-phase update: the
-  // `!activeLanguage` guard makes it run once, replacing the previous effect.
-  if (languagesWithStatus.length > 0 && !activeLanguage) {
-    setActiveLanguage(languagesWithStatus[0].id.toString());
+  if (!activeLanguage) {
+    return null;
   }
-
-  const handleSubjectChange = (value: string) => {
-    const languageId = parseInt(activeLanguage);
-    const newTranslations = { ...subjectValue, [languageId]: value };
-    onSubjectChange(newTranslations);
-  };
-
-  const handleBodyChange = (value: string) => {
-    const languageId = parseInt(activeLanguage);
-    const newTranslations = { ...bodyValue, [languageId]: value };
-    onBodyChange(newTranslations);
-  };
-
-  const activeLanguageData = languagesWithStatus.find(lang => lang.id.toString() === activeLanguage);
-
-  const subjectMissing = languagesWithStatus.some(s => !s.hasSubjectTranslation);
-  const bodyMissing = languagesWithStatus.some(s => !s.hasBodyTranslation);
+  const isDefault = defaultLanguage?.id === activeLanguage.id;
+  const inherited = (texts: { [languageId: number]: string }) =>
+    defaultLanguage && !isDefault ? { language: defaultLanguage, value: texts[defaultLanguage.id] ?? '' } : null;
 
   return (
     <Stack gap="xs">
@@ -90,82 +75,50 @@ export function GroupedTranslationInput({
           Content Translations
           {required && <span style={{ color: 'red' }}> *</span>}
         </Text>
-
-        <Group gap={4}>
-          {languagesWithStatus.map(language => (
-            <Badge
-              key={language.id}
-              size="xs"
-              variant={activeLanguage === language.id.toString() ? "filled" : language.hasAnyTranslation ? "light" : "outline"}
-              color={activeLanguage === language.id.toString() ? "blue" : language.hasAnyTranslation ? "green" : "gray"}
-              style={{
-                cursor: 'pointer',
-                minWidth: 24,
-                textAlign: 'center',
-                fontWeight: activeLanguage === language.id.toString() ? 600 : 400
-              }}
-              onClick={() => setActiveLanguage(language.id.toString())}
-            >
-              {language.locale}
-            </Badge>
-          ))}
-        </Group>
+        <LocaleTabBadges
+          languages={languages.map((language) => ({
+            id: language.id,
+            language: language.language,
+            locale: language.locale,
+            hasTranslation: hasText(subjectValue, language.id) || hasText(bodyValue, language.id),
+          }))}
+          activeLanguageId={String(activeLanguage.id)}
+          onActiveLanguageChange={setActiveLanguageId}
+        />
       </Group>
 
-      {activeLanguageData && (
-        <Stack gap="md">
-          {/* Subject Field */}
-          <Stack gap="xs">
-            <Text size="sm" fw={500}>
-              Subject
-              {!activeLanguageData.hasSubjectTranslation && (
-                <span style={{ color: 'red', marginLeft: 8 }}>•</span>
-              )}
-            </Text>
-            <TextInputWithMentions
-              fieldId={parseInt(activeLanguage) * 1000 + 1}
-              value={subjectValue[activeLanguageData.id] || ''}
-              onChange={handleSubjectChange}
-              placeholder={subjectPlaceholders?.[activeLanguageData.id] || subjectPlaceholder || `Enter subject for ${activeLanguageData.language}`}
-              required={required}
-              dataVariables={dataVariables}
-            />
-          </Stack>
-
-          {/* Body Field */}
-          <Stack gap="xs">
-            <Text size="sm" fw={500}>
-              Body
-              {!activeLanguageData.hasBodyTranslation && (
-                <span style={{ color: 'red', marginLeft: 8 }}>•</span>
-              )}
-            </Text>
-            <RichTextField
-              fieldId={parseInt(activeLanguage) * 1000 + 2} // Unique field ID
-              value={bodyValue[activeLanguageData.id] || ''}
-              onChange={handleBodyChange}
-              placeholder={bodyPlaceholders?.[activeLanguageData.id] || bodyPlaceholder || `Enter body content for ${activeLanguageData.language}`}
-              label=""
-              required={required}
-              dataVariables={dataVariables}
-            />
-          </Stack>
-        </Stack>
-      )}
+      <TextEntryInput
+        field={textField(
+          'subject',
+          'Subject',
+          subjectPlaceholders?.[activeLanguage.id] || subjectPlaceholder || `Enter subject for ${activeLanguage.language}`,
+        )}
+        language={activeLanguage}
+        value={subjectValue[activeLanguage.id] ?? ''}
+        onChange={(value) => onSubjectChange({ ...subjectValue, [activeLanguage.id]: value })}
+        inherited={inherited(subjectValue)}
+        onReset={isDefault ? undefined : () => onSubjectChange(withoutLanguage(subjectValue, activeLanguage.id))}
+        dataVariables={dataVariables}
+      />
+      <TextEntryInput
+        field={textField(
+          'body',
+          'Body',
+          bodyPlaceholders?.[activeLanguage.id] || bodyPlaceholder || `Enter body content for ${activeLanguage.language}`,
+          'textarea',
+        )}
+        language={activeLanguage}
+        value={bodyValue[activeLanguage.id] ?? ''}
+        onChange={(value) => onBodyChange({ ...bodyValue, [activeLanguage.id]: value })}
+        inherited={inherited(bodyValue)}
+        onReset={isDefault ? undefined : () => onBodyChange(withoutLanguage(bodyValue, activeLanguage.id))}
+        dataVariables={dataVariables}
+      />
 
       {(subjectMissing || bodyMissing) && (
-        <Group gap="md">
-          {subjectMissing && (
-            <Text size="xs" c="orange">
-              ⚠️ Some languages are missing subject translations
-            </Text>
-          )}
-          {bodyMissing && (
-            <Text size="xs" c="orange">
-              ⚠️ Some languages are missing body translations
-            </Text>
-          )}
-        </Group>
+        <Text size="xs" c="dimmed">
+          A language without a text sends the {defaultLanguage?.language ?? 'default'} text.
+        </Text>
       )}
     </Stack>
   );

@@ -31,26 +31,7 @@ import { useActionSaveFlow } from './useActionSaveFlow';
 import { ARMS_HIDDEN_EXPLANATION, ARMS_HIDDEN_TEXT, isApiErrorCode } from '../../../../../utils/api-error-texts';
 import { useAllGroups } from '../../../../../hooks/useGroups';
 import { sanitizeActionConfigOnLoad } from '../action-config-builder/sanitize-config';
-import { NOTIFICATION_JOB_TYPES, notificationTranslationBase, plainTextOf } from '../action-config-builder/config-keys';
-
-const DEFAULT_ACTION_CONFIG: IActionConfig = {
-  blocks: [{
-    block_name: 'Block',
-    jobs: [{
-      job_name: 'Job',
-      job_type: 'notification',
-      schedule_time: {
-        job_schedule_types: 'immediately'
-      },
-      notification: {
-        notification_types: 'email',
-        recipient: '{{recipient.email}}',
-        subject: 'block_0.job_0.notification.subject',
-        body: 'block_0.job_0.notification.body'
-      }
-    }]
-  }]
-};
+import { NOTIFICATION_JOB_TYPES, newActionConfig, notificationTranslationBase, plainTextOf } from '../action-config-builder/config-keys';
 
 const _MonacoFieldEditor = dynamic(() => import('../../shared/monaco-field-editor/MonacoFieldEditor').then(m => m.MonacoFieldEditor), { ssr: false });
 
@@ -74,9 +55,9 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
   const [trigger, setTrigger] = useState<string>('finished');
   const [dataTableId, setDataTableId] = useState<string>('');
   const [triggerConfig, setTriggerConfig] = useState<IActionTriggerConfig>({});
-  const [configObj, setConfigObj] = useState<IActionConfig>(DEFAULT_ACTION_CONFIG);
+  const [configObj, setConfigObj] = useState<IActionConfig>(newActionConfig);
   const [actionTranslations, setActionTranslations] = useState<{ [key: string]: { [languageId: number]: string } }>({});
-  const lastBuilderJsonRef = useRef<string>(JSON.stringify(DEFAULT_ACTION_CONFIG));
+  const lastBuilderJsonRef = useRef<string>('');
 
   // Every group, for the group pickers of the triggers and the stop rules. The create
   // modal stays mounted on the Actions page, so the list is read while an editor is
@@ -125,9 +106,9 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
         lastBuilderJsonRef.current = JSON.stringify({ blocks: [] });
       }
     } else if (mode === 'create' && opened) {
-      lastBuilderJsonRef.current = JSON.stringify(DEFAULT_ACTION_CONFIG);
+      lastBuilderJsonRef.current = JSON.stringify(configObj);
     }
-  }, [mode, details, opened]);
+  }, [mode, details, opened, configObj]);
 
   const syncSignature = `${mode}|${opened ? 'open' : 'closed'}|${actionId ?? ''}|${details ? 'ready' : 'loading'}`;
   const [lastSyncSignature, setLastSyncSignature] = useState<string | null>(null);
@@ -146,7 +127,7 @@ export function ActionFormModal({ opened, onClose, mode, actionId }: IActionForm
       setTrigger('finished');
       setDataTableId('');
       setTriggerConfig({});
-      setConfigObj(DEFAULT_ACTION_CONFIG);
+      setConfigObj(newActionConfig());
     }
   }
 

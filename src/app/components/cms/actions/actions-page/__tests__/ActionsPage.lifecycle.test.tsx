@@ -74,6 +74,8 @@ vi.mock('../../../../../../hooks/useActions', () => ({
     useResumeAction: () => state.resumeHook,
     useDryRunAction: () => ({ mutateAsync: vi.fn(), isPending: false, reset: vi.fn() }),
     useActionCompare: () => ({ data: undefined, isLoading: false, isError: false }),
+    useExportActions: () => ({ mutate: vi.fn(), isPending: false }),
+    useImportActions: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('../../../../../../hooks/useUserData', () => ({

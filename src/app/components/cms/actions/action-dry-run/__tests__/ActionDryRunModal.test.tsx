@@ -92,7 +92,7 @@ describe('ActionDryRunModal', () => {
 
     it('shows server text on 404', async () => {
         mutateAsync.mockRejectedValue({
-            response: { status: 404, data: { error: 'You may not use this participant.' } },
+            response: { status: 404, data: { error: 'not_found', message: 'You may not use this participant.' } },
         });
         renderWithProviders(<ActionDryRunModal opened onClose={() => undefined} actionId={5} actionName="Err" />);
         await userEvent.type(screen.getByLabelText('Record ref'), 'record:1@v1');

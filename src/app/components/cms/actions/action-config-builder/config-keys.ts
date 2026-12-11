@@ -4,6 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 import type {
     IActionBlockConfig,
+    IActionConfig,
     IActionJobConfig,
     IActionReminderConfig,
 } from '../../../../../types/requests/admin/actions.types';
@@ -50,6 +51,43 @@ export function notificationTranslationBase(
         return `${blockPart}.${jobPart}.${reminderPart}.notification`;
     }
     return `${blockPart}.${jobPart}.notification`;
+}
+
+/**
+ * A key for a new block, job or reminder, in the shape the server keeps (C17: 12 to 32 characters `[a-z0-9]`).
+ * Without it the element's text keys would name its position, which the server refuses (`action_text_index_key`).
+ */
+export function newElementKey(): string {
+    const bytes = new Uint8Array(8);
+    globalThis.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** The config a new action starts with: one block with one e-mail job, each with its own key. */
+export function newActionConfig(): IActionConfig {
+    const block = { key: newElementKey() };
+    const job = { key: newElementKey() };
+    const base = notificationTranslationBase(block, job, 0, 0);
+    return {
+        blocks: [{
+            ...block,
+            block_name: 'Block',
+            jobs: [{
+                ...job,
+                job_name: 'Job',
+                job_type: 'notification',
+                schedule_time: {
+                    job_schedule_types: 'immediately',
+                },
+                notification: {
+                    notification_types: 'email',
+                    recipient: '{{recipient.email}}',
+                    subject: `${base}.subject`,
+                    body: `${base}.body`,
+                },
+            }],
+        }],
+    };
 }
 
 /** The job types whose job holds a notification: a subject and a body. */
