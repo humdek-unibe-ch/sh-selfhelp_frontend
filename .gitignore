@@ -156,3 +156,6 @@ AGENTS.local.md
 /tsconfig.e2e-build.tsbuildinfo
 # Pictures a spec saves when SELFHELP_E2E_SHOTS is set to a folder inside the repository
 /shots/
+# Impeccable working files (live sessions, reviews, builds, local config); design.json is committed
+/.impeccable/*
+!/.impeccable/design.json
