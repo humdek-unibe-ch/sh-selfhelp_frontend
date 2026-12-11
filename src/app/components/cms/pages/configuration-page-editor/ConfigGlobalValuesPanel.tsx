@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ActionIcon, Alert, Badge, Button, Card, Code, Group, Paper, Stack, Text, TextInput, Title, Tooltip } from '@mantine/core';
 import { IconDeviceFloppy, IconPlus, IconRestore, IconTrash, IconVariable } from '@tabler/icons-react';
 import { useAdminGlobalTexts, useSaveGlobalTexts } from '../../../../../hooks/useAdminGlobalTexts';
@@ -12,13 +13,16 @@ import { usePublicLanguages } from '../../../../../hooks/useLanguages';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import type { IGlobalTextEntry, IGlobalTextsSaveEntry } from '../../../../../shared';
-import { describeApiError } from '../../../../../utils/api-error-texts';
+import { describeApiError, isApiErrorCode } from '../../../../../utils/api-error-texts';
+import { REACT_QUERY_CONFIG } from '../../../../../config/react-query.config';
 import { LocaleTabBadges } from '../../shared/locale-tabs/LocaleTabBadges';
 import { TextEntryInput, textField } from '../../shared/text-entry/TextEntryInput';
 import { HistoryActionIcon, RevisionHistoryModal } from '../../../shared/history';
 
 /** The name rule of the server (`IGlobalTextsSaveEntry.key`). */
 const GLOBAL_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
+
+const TEXT_CHANGED_MESSAGE = 'Someone else changed these values since you opened them. Reload, then make your change again.';
 
 /** Edits not saved yet: variable -> language id -> the new text ('' : the language has none). */
 type TDrafts = Record<string, Record<number, string>>;
@@ -29,14 +33,15 @@ function savedText(entry: IGlobalTextEntry | undefined, languageId: number): str
 
 /**
  * The entries to send: every draft that differs from the saved text (an emptied text is `content: null`), and for a
- * deleted variable `content: null` in every language it has a text.
+ * deleted variable `content: null` in every language it has a text. Each carries the `content_hash` of the text shown
+ * as `seen_hash` (`''` for a language without text); the server refuses with `409 text_changed` when it changed since.
  */
 export function changedGlobalEntries(entries: readonly IGlobalTextEntry[], drafts: TDrafts, deleted: ReadonlySet<string>): IGlobalTextsSaveEntry[] {
     const byKey = new Map(entries.map((entry) => [entry.key, entry]));
     const changes: IGlobalTextsSaveEntry[] = [];
     for (const key of deleted) {
         for (const text of byKey.get(key)?.texts ?? []) {
-            changes.push({ key, language_id: text.language_id, content: null });
+            changes.push({ key, language_id: text.language_id, content: null, seen_hash: text.content_hash });
         }
     }
     for (const [key, byLanguage] of Object.entries(drafts)) {
@@ -44,7 +49,8 @@ export function changedGlobalEntries(entries: readonly IGlobalTextEntry[], draft
         for (const [languageId, draft] of Object.entries(byLanguage)) {
             const saved = savedText(byKey.get(key), Number(languageId));
             if (draft !== saved) {
-                changes.push({ key, language_id: Number(languageId), content: draft === '' ? null : draft });
+                const seenHash = byKey.get(key)?.texts.find((text) => text.language_id === Number(languageId))?.content_hash ?? '';
+                changes.push({ key, language_id: Number(languageId), content: draft === '' ? null : draft, seen_hash: seenHash });
             }
         }
     }
@@ -64,6 +70,7 @@ export function ConfigGlobalValuesPanel() {
     const defaultLanguage = publicDefault ?? languages[0];
     const [activeLanguageId, setActiveLanguageId] = useState('');
     const language = languages.find((item) => String(item.id) === activeLanguageId) ?? defaultLanguage;
+    const queryClient = useQueryClient();
     const globals = useAdminGlobalTexts();
     const save = useSaveGlobalTexts();
     const [drafts, setDrafts] = useState<TDrafts>({});
@@ -71,6 +78,7 @@ export function ConfigGlobalValuesPanel() {
     const [deleted, setDeleted] = useState<Set<string>>(new Set());
     const [newName, setNewName] = useState('');
     const [saveError, setSaveError] = useState<string | null>(null);
+    const [conflict, setConflict] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
 
     const entries = useMemo(() => globals.data?.entries ?? [], [globals.data]);
@@ -115,16 +123,33 @@ export function ConfigGlobalValuesPanel() {
         });
     };
 
+    const clearDrafts = () => {
+        setDrafts({});
+        setAdded([]);
+        setDeleted(new Set());
+    };
+
     const handleSave = () => {
         setSaveError(null);
+        setConflict(false);
         save.mutate(changes, {
-            onSuccess: () => {
-                setDrafts({});
-                setAdded([]);
-                setDeleted(new Set());
+            onSuccess: clearDrafts,
+            onError: (error) => {
+                if (isApiErrorCode(error, 'text_changed')) {
+                    setConflict(true);
+                    setSaveError(TEXT_CHANGED_MESSAGE);
+                    return;
+                }
+                setSaveError(describeApiError(error, 'The global values could not be saved.'));
             },
-            onError: (error) => setSaveError(describeApiError(error, 'The global values could not be saved.')),
         });
+    };
+
+    const reloadAfterConflict = () => {
+        void queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.ADMIN_GLOBAL_TEXTS });
+        clearDrafts();
+        setSaveError(null);
+        setConflict(false);
     };
 
     const renderVariable = (key: string) => {
@@ -212,7 +237,14 @@ export function ConfigGlobalValuesPanel() {
                     {canEdit ? '' : ' You may read them; changing them needs the right to update texts.'}
                 </Text>
                 {globals.isError ? <Alert color="red">{describeApiError(globals.error, 'The global values could not be loaded.')}</Alert> : null}
-                {saveError ? <Alert color="red" role="alert">{saveError}</Alert> : null}
+                {saveError ? (
+                    <Alert color="red" role="alert">
+                        <Group justify="space-between" gap="sm">
+                            <Text size="sm">{saveError}</Text>
+                            {conflict ? <Button size="xs" variant="light" color="red" onClick={reloadAfterConflict}>Reload values</Button> : null}
+                        </Group>
+                    </Alert>
+                ) : null}
                 {globals.isLoading ? <Text size="sm">Loading global values…</Text> : null}
                 {!globals.isLoading && keys.length === 0 ? <Text size="sm" c="dimmed">No global values yet.</Text> : null}
                 <Stack gap="sm">{keys.map(renderVariable)}</Stack>
