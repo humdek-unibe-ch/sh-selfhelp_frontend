@@ -24,7 +24,9 @@
         "header.txt",
         "LICENSE",
         "Dockerfile",
-        ".dockerignore"
+        ".dockerignore",
+        ".gitattributes",
+        ".agents/skills/impeccable/scripts/**"
     ],
     "licenseFormats": {
         "ts|tsx|js|jsx|mjs|cjs": {
