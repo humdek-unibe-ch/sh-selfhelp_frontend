@@ -23,7 +23,7 @@ import { IconAlertCircle, IconDatabase, IconShield, IconShieldCheck, IconTrendin
 import { useAuditStats, useAuditLogs } from '../../../../../hooks/useAuditLogs';
 import { DatePickerInput } from '@mantine/dates';
 import type { IAuditStatsParams } from '../../../../../types/responses/admin/audit.types';
-import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
 import { adminTableClasses as tableStyles } from '../../shared/admin-table';
 
 export function AuditLogsStats() {
@@ -106,35 +106,33 @@ export function AuditLogsStats() {
 
   return (
     <div className="space-y-6">
-      {/* Filter card: always shown, like on the other list screens. */}
-      <Card withBorder p="md">
-        <Group gap="md" align="flex-end" justify="space-between">
-          <Group gap="md" style={{ flex: 1 }}>
-            <DatePickerInput
-              label="Date From"
-              placeholder="Any date"
-              value={localDateRange.date_from ? new Date(localDateRange.date_from) : null}
-              onChange={(date) => handleDateChange('date_from', date)}
-              clearable
-              w={190}
-            />
-            <DatePickerInput
-              label="Date To"
-              placeholder="Any date"
-              value={localDateRange.date_to ? new Date(localDateRange.date_to) : null}
-              onChange={(date) => handleDateChange('date_to', date)}
-              clearable
-              w={190}
-            />
-          </Group>
+      <FilterCard
+        actions={
           <FilterActions
             onApply={applyFilters}
             onReset={clearFilters}
             onRefresh={refetch}
             isApplyDisabled={sameFilterValues(localDateRange, dateRange)}
           />
-        </Group>
-      </Card>
+        }
+      >
+        <DatePickerInput
+          label="Date From"
+          placeholder="Any date"
+          value={localDateRange.date_from ? new Date(localDateRange.date_from) : null}
+          onChange={(date) => handleDateChange('date_from', date)}
+          clearable
+          w={190}
+        />
+        <DatePickerInput
+          label="Date To"
+          placeholder="Any date"
+          value={localDateRange.date_to ? new Date(localDateRange.date_to) : null}
+          onChange={(date) => handleDateChange('date_to', date)}
+          clearable
+          w={190}
+        />
+      </FilterCard>
 
       {/* Statistics Cards */}
       <div className="relative">

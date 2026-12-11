@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
-import { FilterActions, sameFilterValues } from '../FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../FilterControls';
 
 function renderActions(props: Partial<Parameters<typeof FilterActions>[0]> = {}) {
     return renderWithProviders(
@@ -55,5 +55,21 @@ describe('sameFilterValues', () => {
     it('sees a real change', () => {
         expect(sameFilterValues({ search: 'anna' }, { search: 'ben' })).toBe(false);
         expect(sameFilterValues({ search: 'anna' }, {})).toBe(false);
+    });
+});
+
+describe('FilterCard', () => {
+    it('puts the buttons on a line of their own after the fields, so fields and buttons never share a half-filled line', () => {
+        renderWithProviders(
+            <FilterCard actions={<FilterActions onApply={vi.fn()} onReset={vi.fn()} onRefresh={vi.fn()} />}>
+                <input aria-label="Search things" />
+            </FilterCard>,
+        );
+        const fieldsLine = screen.getByRole('textbox', { name: 'Search things' }).parentElement;
+        const buttonsLine = screen.getByRole('button', { name: 'Apply Filters' }).closest('.mantine-Group-root')?.parentElement;
+        expect(fieldsLine).not.toBeNull();
+        expect(buttonsLine).not.toBe(fieldsLine);
+        expect(fieldsLine?.contains(screen.getByRole('button', { name: 'Apply Filters' }))).toBe(false);
+        expect(fieldsLine?.compareDocumentPosition(buttonsLine as Node) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 });

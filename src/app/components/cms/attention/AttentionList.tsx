@@ -5,12 +5,12 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, Group, Paper, Select, Stack, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, Tabs, Text, Anchor, ActionIcon, Box } from '@mantine/core';
+import { Badge, Select, Stack, Table, TableTbody, TableTd, TableTh, TableThead, TableTr, Tabs, Text, Anchor, ActionIcon, Box } from '@mantine/core';
 import Link from 'next/link';
 import { IconCheck } from '@tabler/icons-react';
 import { PageHeader } from '../../shared/common/PageHeader';
 import { EmptyState } from '../../shared/common/EmptyState';
-import { FilterActions } from '../../shared/common/FilterControls';
+import { FilterActions, FilterCard } from '../../shared/common/FilterControls';
 import { FilterToggleSelect } from '../../shared/common/FilterToggleSelect';
 import { adminTableClasses as tableStyles, AdminTableFooter, AdminTableSkeletonRows } from '../shared/admin-table';
 import { useAttentionList, useAttentionOpenCount } from '../../../../hooks/useAttention';
@@ -103,32 +103,8 @@ export function AttentionList() {
           </Tabs.List>
         </Tabs>
 
-        <Paper p="md" withBorder>
-          <Stack gap="md">
-            <Group gap="md" align="flex-end">
-              <Select
-                label="Kind"
-                w={260}
-                placeholder="All kinds"
-                clearable
-                data={ATTENTION_KIND_SELECT_DATA}
-                value={filterDraft.kind ?? null}
-                onChange={(value) =>
-                  setFilterDraft((prev) => ({
-                    ...prev,
-                    kind: (value as TAttentionKind | null) ?? undefined,
-                  }))
-                }
-              />
-              <FilterToggleSelect
-                ariaLabel="Test participants"
-                label="Test participants"
-                offLabel="Hide test participants"
-                onLabel="Include test participants"
-                checked={filterDraft.include_test}
-                onChange={(includeTest) => setFilterDraft((prev) => ({ ...prev, include_test: includeTest }))}
-              />
-            </Group>
+        <FilterCard
+          actions={
             <FilterActions
               onApply={applyFilters}
               onReset={resetFilters}
@@ -138,8 +114,31 @@ export function AttentionList() {
                 Boolean(applied.include_test) === filterDraft.include_test
               }
             />
-          </Stack>
-        </Paper>
+          }
+        >
+          <Select
+            label="Kind"
+            w={260}
+            placeholder="All kinds"
+            clearable
+            data={ATTENTION_KIND_SELECT_DATA}
+            value={filterDraft.kind ?? null}
+            onChange={(value) =>
+              setFilterDraft((prev) => ({
+                ...prev,
+                kind: (value as TAttentionKind | null) ?? undefined,
+              }))
+            }
+          />
+          <FilterToggleSelect
+            ariaLabel="Test participants"
+            label="Test participants"
+            offLabel="Hide test participants"
+            onLabel="Include test participants"
+            checked={filterDraft.include_test}
+            onChange={(includeTest) => setFilterDraft((prev) => ({ ...prev, include_test: includeTest }))}
+          />
+        </FilterCard>
 
         <Box className={tableStyles.tableWrapper}>
           <Table highlightOnHover className={tableStyles.tableScrollContainer}>

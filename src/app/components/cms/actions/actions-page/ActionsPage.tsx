@@ -10,7 +10,6 @@ import {
     Badge,
     Box,
     Button,
-    Card,
     Group,
     Paper,
     Select,
@@ -46,7 +45,7 @@ import { ActionOverdueResumeDialog } from '../action-state/ActionOverdueResumeDi
 import { useResumeActionFromList } from '../action-state/useResumeActionFromList';
 import { useDataTables } from '../../../../../hooks/useData';
 import { useLookupsByType } from '../../../../../hooks/useLookups';
-import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles } from '../../shared/admin-table';
@@ -390,79 +389,75 @@ export function ActionsPage() {
                     )}
                 </PageHeader>
 
-                <Card withBorder p="md">
-                    <Stack gap="md">
-                        <Group gap="md" align="flex-end" justify="space-between">
-                            <Group gap="md" style={{ flex: 1 }} wrap="wrap">
-                                <TextInput
-                                    aria-label="Search actions"
-                                    value={filterParams.search || ''}
-                                    onChange={(e) => handleSearch(e.currentTarget.value)}
-                                    placeholder="Search actions"
-                                    style={{ flex: 1, minWidth: 200 }}
-                                    rightSection={
-                                        filterParams.search ? (
-                                            <ActionIcon
-                                                aria-label="Clear search"
-                                                variant="subtle"
-                                                color="gray"
-                                                size="sm"
-                                                onClick={clearSearch}
-                                            >
-                                                <IconX size={14} />
-                                            </ActionIcon>
-                                        ) : null
-                                    }
-                                />
-                                <Select
-                                    aria-label="Filter by trigger"
-                                    placeholder="Trigger"
-                                    data={triggerOptions}
-                                    value={filterParams.triggerTypeId ? String(filterParams.triggerTypeId) : null}
-                                    onChange={(value) =>
-                                        setFilterParams((prev) => ({
-                                            ...prev,
-                                            triggerTypeId: value || undefined,
-                                            page: 1,
-                                        }))
-                                    }
-                                    clearable
-                                    w={180}
-                                />
-                                <Select
-                                    aria-label="Filter by data table"
-                                    placeholder="Data table"
-                                    data={dataTableOptions}
-                                    value={filterParams.dataTableId ? String(filterParams.dataTableId) : null}
-                                    onChange={(value) =>
-                                        setFilterParams((prev) => ({
-                                            ...prev,
-                                            dataTableId: value || undefined,
-                                            page: 1,
-                                        }))
-                                    }
-                                    clearable
-                                    w={180}
-                                />
-                                {mayDelete && (
-                                    <ShowDeletedSwitch
-                                        checked={showDeleted}
-                                        onChange={handleShowDeletedChange}
-                                        itemsLabel="actions"
-                                    />
-                                )}
-                            </Group>
-                            <Group justify="flex-end">
-                                <FilterActions
-                                    onApply={handleApplyFilters}
-                                    onReset={handleResetFilters}
-                                    onRefresh={() => refetch()}
-                                    isApplyDisabled={sameFilterValues(filterParams, params) && showDeleted === (params.deleted === 'include')}
-                                />
-                            </Group>
-                        </Group>
-                    </Stack>
-                </Card>
+                <FilterCard
+                    actions={
+                        <FilterActions
+                            onApply={handleApplyFilters}
+                            onReset={handleResetFilters}
+                            onRefresh={() => refetch()}
+                            isApplyDisabled={sameFilterValues(filterParams, params) && showDeleted === (params.deleted === 'include')}
+                        />
+                    }
+                >
+                    <TextInput
+                        label="Search actions"
+                        value={filterParams.search || ''}
+                        onChange={(e) => handleSearch(e.currentTarget.value)}
+                        placeholder="Search actions"
+                        style={{ flex: '1 1 280px' }}
+                        rightSection={
+                            filterParams.search ? (
+                                <ActionIcon
+                                    aria-label="Clear search"
+                                    variant="subtle"
+                                    color="gray"
+                                    size="sm"
+                                    onClick={clearSearch}
+                                >
+                                    <IconX size={14} />
+                                </ActionIcon>
+                            ) : null
+                        }
+                    />
+                    <Select
+                        label="Trigger"
+                        placeholder="All triggers"
+                        data={triggerOptions}
+                        value={filterParams.triggerTypeId ? String(filterParams.triggerTypeId) : null}
+                        onChange={(value) =>
+                            setFilterParams((prev) => ({
+                                ...prev,
+                                triggerTypeId: value || undefined,
+                                page: 1,
+                            }))
+                        }
+                        clearable
+                        w={180}
+                    />
+                    <Select
+                        label="Data table"
+                        placeholder="All tables"
+                        data={dataTableOptions}
+                        value={filterParams.dataTableId ? String(filterParams.dataTableId) : null}
+                        onChange={(value) =>
+                            setFilterParams((prev) => ({
+                                ...prev,
+                                dataTableId: value || undefined,
+                                page: 1,
+                            }))
+                        }
+                        clearable
+                        w={180}
+                    />
+                    {mayDelete && (
+                        <ShowDeletedSwitch
+                            checked={showDeleted}
+                            onChange={handleShowDeletedChange}
+                            itemsLabel="actions"
+                            label="Deleted"
+                        />
+                    )}
+                </FilterCard>
 
                 <Box className={tableStyles.tableWrapper}>
                     <Box className={tableStyles.tableScrollContainer}>

@@ -4,8 +4,8 @@ SPDX-License-Identifier: MPL-2.0
 */
 "use client";
 
-import { useState } from 'react';
-import { Button, Group } from '@mantine/core';
+import { useState, type ReactNode } from 'react';
+import { Button, Card, Group, Stack } from '@mantine/core';
 import { IconRefresh, IconRestore } from '@tabler/icons-react';
 
 function isEmptyFilterValue(value: unknown): boolean {
@@ -98,5 +98,30 @@ export function FilterActions({
         Refresh
       </Button>
     </Group>
+  );
+}
+
+interface IFilterCardProps {
+  /** The filter fields, each with a visible label. */
+  children: ReactNode;
+  /** Usually `<FilterActions />`. */
+  actions: ReactNode;
+}
+
+/**
+ * The filter card of every list screen (DESIGN.md): the labelled fields side by side, wrapping onto more lines
+ * when they do not fit, and the buttons on a line of their own at the right, so a half-filled line never mixes
+ * fields and buttons. A field that should take the free width sets `style={{ flex: '1 1 <min>px' }}`.
+ */
+export function FilterCard({ children, actions }: IFilterCardProps) {
+  return (
+    <Card withBorder p="md">
+      <Stack gap="md">
+        <Group gap="md" align="flex-end">
+          {children}
+        </Group>
+        <Group justify="flex-end">{actions}</Group>
+      </Stack>
+    </Card>
   );
 }

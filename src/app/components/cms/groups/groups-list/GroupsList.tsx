@@ -41,7 +41,7 @@ import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import type { IGroupDetails, IGroupsListParams } from '../../../../../types/responses/admin/groups.types';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { GroupMembersModal } from './GroupMembersModal';
@@ -404,59 +404,55 @@ export function GroupsList({
           )}
         </PageHeader>
 
-        {/* Filters Card — search + page size on the same row as the actions. */}
-        <Card withBorder p="md">
-          <Group gap="md" align="flex-end" justify="space-between">
-            <Group gap="md" style={{ flex: 1 }}>
-              <TextInput aria-label="Search groups"
-                placeholder="Search groups..."
-                leftSection={<IconSearch size={16} />}
-                rightSection={
-                  filterParams.search ? (
-                    <ActionIcon aria-label="Clear search" variant="subtle" color="gray" size="sm" onClick={handleClearSearch}>
-                      <IconX size={14} />
-                    </ActionIcon>
-                  ) : null
-                }
-                value={filterParams.search}
-                onChange={(e) => handleSearch(e.currentTarget.value)}
-                style={{ flex: 1 }}
-              />
-            </Group>
-
-            <Group justify="flex-end" gap="md" align="flex-end">
-              {mayDeleteGroups && (
-                <ShowDeletedSwitch
-                  checked={showDeleted}
-                  onChange={handleShowDeletedChange}
-                  itemsLabel="groups"
-                  disabled={isFetching}
-                />
-              )}
-              <Select
-                label="Rows per page"
-                value={filterParams.pageSize?.toString() || "20"}
-                onChange={handlePageSizeChange}
-                data={[
-                  { value: "10", label: "10" },
-                  { value: "20", label: "20" },
-                  { value: "50", label: "50" },
-                  { value: "100", label: "100" },
-                ]}
-                withCheckIcon={false}
-                allowDeselect={false}
-                w={110}
-              />
-
-              <FilterActions
-                onApply={handleApplyFilters}
-                onReset={handleResetFilters}
-                onRefresh={refetch}
-                isApplyDisabled={sameFilterValues(filterParams, params)}
-              />
-            </Group>
-          </Group>
-        </Card>
+        <FilterCard
+          actions={
+            <FilterActions
+              onApply={handleApplyFilters}
+              onReset={handleResetFilters}
+              onRefresh={refetch}
+              isApplyDisabled={sameFilterValues(filterParams, params)}
+            />
+          }
+        >
+          <TextInput
+            label="Search groups"
+            placeholder="Search groups..."
+            leftSection={<IconSearch size={16} />}
+            rightSection={
+              filterParams.search ? (
+                <ActionIcon aria-label="Clear search" variant="subtle" color="gray" size="sm" onClick={handleClearSearch}>
+                  <IconX size={14} />
+                </ActionIcon>
+              ) : null
+            }
+            value={filterParams.search}
+            onChange={(e) => handleSearch(e.currentTarget.value)}
+            style={{ flex: '1 1 280px' }}
+          />
+          {mayDeleteGroups && (
+            <ShowDeletedSwitch
+              checked={showDeleted}
+              onChange={handleShowDeletedChange}
+              itemsLabel="groups"
+              label="Deleted"
+              disabled={isFetching}
+            />
+          )}
+          <Select
+            label="Rows per page"
+            value={filterParams.pageSize?.toString() || "20"}
+            onChange={handlePageSizeChange}
+            data={[
+              { value: "10", label: "10" },
+              { value: "20", label: "20" },
+              { value: "50", label: "50" },
+              { value: "100", label: "100" },
+            ]}
+            withCheckIcon={false}
+            allowDeselect={false}
+            w={110}
+          />
+        </FilterCard>
 
         {/* Table */}
         <AdminDataTable

@@ -46,7 +46,7 @@ import { useCanReadRegistrationCodes, useCanCreateRegistrationCodes } from '../.
 import { ROUTES } from '../../../../config/routes.config';
 import { PageHeader } from '../../shared/common/PageHeader';
 import { EmptyState } from '../../shared/common/EmptyState';
-import { FilterActions, sameFilterValues } from '../../shared/common/FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../../shared/common/FilterControls';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
 import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../shared/admin-table';
 import { StatusTiles } from '../shared/status-tiles';
@@ -347,70 +347,67 @@ export function RegistrationCodesPage() {
                         opened={statusTiles.opened}
                     />
 
-                    {/* Filters */}
-                    <Card withBorder p="md">
-                        <Group gap="md" align="flex-end" justify="space-between">
-                            <Group gap="md" style={{ flex: 1 }}>
-                                <TextInput aria-label="Search codes"
-                                    placeholder="Search codes..."
-                                    leftSection={<IconSearch size={16} />}
-                                    rightSection={
-                                        filterParams.search ? (
-                                            <ActionIcon aria-label="Clear search" variant="subtle" color="gray" size="sm" onClick={handleClearSearch}>
-                                                <IconX size={14} />
-                                            </ActionIcon>
-                                        ) : null
-                                    }
-                                    value={filterParams.search ?? ''}
-                                    onChange={e => handleSearch(e.currentTarget.value)}
-                                    style={{ flex: 1 }}
-                                />
-                                <Select aria-label="Filter by group"
-                                    placeholder="Filter by group"
-                                    data={groupOptions}
-                                    value={filterParams.id_groups ? String(filterParams.id_groups) : null}
-                                    onChange={v => setFilterParams(p => ({ ...p, id_groups: v ? Number(v) : undefined, page: 1 }))}
-                                    clearable
-                                    searchable
-                                    w={180}
-                                />
-                                <Select aria-label="Filter by status"
-                                    placeholder="Filter by status"
-                                    data={[
-                                        { value: 'available', label: 'Available' },
-                                        { value: 'used', label: 'Used' },
-                                    ]}
-                                    value={filterParams.status ?? null}
-                                    onChange={v => setFilterParams(p => ({ ...p, status: (v as IRegistrationCodesListParams['status']) ?? undefined, page: 1 }))}
-                                    clearable
-                                    w={150}
-                                />
-                            </Group>
-                            <Group justify="flex-end" gap="md" align="flex-end">
-                                <Select
-                                    label="Rows per page"
-                                    value={filterParams.pageSize?.toString() ?? '20'}
-                                    onChange={handlePageSizeChange}
-                                    data={[
-                                        { value: '10', label: '10' },
-                                        { value: '20', label: '20' },
-                                        { value: '50', label: '50' },
-                                        { value: '100', label: '100' },
-                                    ]}
-                                    withCheckIcon={false}
-                                    allowDeselect={false}
-                                    w={110}
-                                />
-
-                                <FilterActions
-                                    onApply={handleApplyFilters}
-                                    onReset={handleResetFilters}
-                                    onRefresh={refetch}
-                                    isApplyDisabled={sameFilterValues(filterParams, params)}
-                                />
-                            </Group>
-                        </Group>
-                    </Card>
+                    <FilterCard
+                        actions={
+                            <FilterActions
+                                onApply={handleApplyFilters}
+                                onReset={handleResetFilters}
+                                onRefresh={refetch}
+                                isApplyDisabled={sameFilterValues(filterParams, params)}
+                            />
+                        }
+                    >
+                        <TextInput label="Search codes"
+                            placeholder="Search codes..."
+                            leftSection={<IconSearch size={16} />}
+                            rightSection={
+                                filterParams.search ? (
+                                    <ActionIcon aria-label="Clear search" variant="subtle" color="gray" size="sm" onClick={handleClearSearch}>
+                                        <IconX size={14} />
+                                    </ActionIcon>
+                                ) : null
+                            }
+                            value={filterParams.search ?? ''}
+                            onChange={e => handleSearch(e.currentTarget.value)}
+                            style={{ flex: '1 1 280px' }}
+                        />
+                        <Select
+                            label="Group"
+                            placeholder="All groups"
+                            data={groupOptions}
+                            value={filterParams.id_groups ? String(filterParams.id_groups) : null}
+                            onChange={v => setFilterParams(p => ({ ...p, id_groups: v ? Number(v) : undefined, page: 1 }))}
+                            clearable
+                            searchable
+                            w={180}
+                        />
+                        <Select
+                            label="Status"
+                            placeholder="All"
+                            data={[
+                                { value: 'available', label: 'Available' },
+                                { value: 'used', label: 'Used' },
+                            ]}
+                            value={filterParams.status ?? null}
+                            onChange={v => setFilterParams(p => ({ ...p, status: (v as IRegistrationCodesListParams['status']) ?? undefined, page: 1 }))}
+                            clearable
+                            w={150}
+                        />
+                        <Select
+                            label="Rows per page"
+                            value={filterParams.pageSize?.toString() ?? '20'}
+                            onChange={handlePageSizeChange}
+                            data={[
+                                { value: '10', label: '10' },
+                                { value: '20', label: '20' },
+                                { value: '50', label: '50' },
+                                { value: '100', label: '100' },
+                            ]}
+                            withCheckIcon={false}
+                            allowDeselect={false}
+                            w={110}
+                        />
+                    </FilterCard>
 
                     {/* Table */}
                     <AdminDataTable

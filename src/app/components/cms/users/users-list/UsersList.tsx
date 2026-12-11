@@ -72,7 +72,7 @@ import { USER_STATUS_LABELS, UserStatusBadge, UserStatusFilterSelect } from '../
 import classes from './UsersList.module.css';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
 import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { StatusTiles } from '../../shared/status-tiles';
 import { UsersBulkActionsBar } from './UsersBulkActionsBar';
@@ -712,104 +712,98 @@ export function UsersList({
           alwaysShowOther
         />
 
-        {/* Filters. Search gets its own full-width row so the long placeholder
-            is never squeezed by the fixed-width selects beside it; the selects
-            wrap onto as many rows as they need on narrow viewports. */}
-        <Card withBorder p="md">
-          <Stack gap="md">
-            <TextInput
-              aria-label="Search users"
-              placeholder="Search users by email, name, or code..."
-              leftSection={<IconSearch size={16} />}
-              rightSection={
-                filterParams.search ? (
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    size="sm"
-                    aria-label="Clear search"
-                    onClick={handleClearSearch}
-                  >
-                    <IconX size={14} />
-                  </ActionIcon>
-                ) : null
-              }
-              value={filterParams.search}
-              onChange={(e) => handleSearch(e.currentTarget.value)}
+        <FilterCard
+          actions={
+            <FilterActions
+              onApply={handleApplyFilters}
+              onReset={handleResetFilters}
+              onRefresh={refetch}
+              isApplyDisabled={sameFilterValues(filterParams, params)}
             />
+          }
+        >
+          <TextInput
+            label="Search users"
+            placeholder="Search users by email, name, or code..."
+            leftSection={<IconSearch size={16} />}
+            rightSection={
+              filterParams.search ? (
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  aria-label="Clear search"
+                  onClick={handleClearSearch}
+                >
+                  <IconX size={14} />
+                </ActionIcon>
+              ) : null
+            }
+            value={filterParams.search}
+            onChange={(e) => handleSearch(e.currentTarget.value)}
+            style={{ flex: '1 1 280px' }}
+          />
 
-            <Group gap="md" align="flex-end" justify="space-between" wrap="wrap">
-              <Group gap="md" align="flex-end" wrap="wrap">
-                <UserStatusFilterSelect
-                  value={filterParams.status}
-                  onChange={(status) => setFilterParams((prev) => ({ ...prev, status, page: 1 }))}
-                />
+          <UserStatusFilterSelect
+            value={filterParams.status}
+            onChange={(status) => setFilterParams((prev) => ({ ...prev, status, page: 1 }))}
+          />
 
-                <Select
-                  label="Group"
-                  placeholder="All"
-                  value={filterParams.id_groups?.toString() ?? null}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      id_groups: value ? Number(value) : undefined,
-                      page: 1,
-                    }))
-                  }
-                  data={(groupsData?.groups ?? []).map((group) => ({
-                    value: group.id.toString(),
-                    label: group.name,
-                  }))}
-                  searchable
-                  clearable
-                  w={160}
-                />
+          <Select
+            label="Group"
+            placeholder="All"
+            value={filterParams.id_groups?.toString() ?? null}
+            onChange={(value) =>
+              setFilterParams((prev) => ({
+                ...prev,
+                id_groups: value ? Number(value) : undefined,
+                page: 1,
+              }))
+            }
+            data={(groupsData?.groups ?? []).map((group) => ({
+              value: group.id.toString(),
+              label: group.name,
+            }))}
+            searchable
+            clearable
+            w={160}
+          />
 
-                <Select
-                  label="Role"
-                  placeholder="All"
-                  value={filterParams.id_roles?.toString() ?? null}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      id_roles: value ? Number(value) : undefined,
-                      page: 1,
-                    }))
-                  }
-                  data={(rolesData?.roles ?? []).map((role) => ({
-                    value: role.id.toString(),
-                    label: role.name,
-                  }))}
-                  searchable
-                  clearable
-                  w={160}
-                />
+          <Select
+            label="Role"
+            placeholder="All"
+            value={filterParams.id_roles?.toString() ?? null}
+            onChange={(value) =>
+              setFilterParams((prev) => ({
+                ...prev,
+                id_roles: value ? Number(value) : undefined,
+                page: 1,
+              }))
+            }
+            data={(rolesData?.roles ?? []).map((role) => ({
+              value: role.id.toString(),
+              label: role.name,
+            }))}
+            searchable
+            clearable
+            w={160}
+          />
 
-                <Select
-                  label="Rows per page"
-                  value={filterParams.pageSize?.toString()}
-                  onChange={handlePageSizeChange}
-                  data={[
-                    { value: "10", label: "10" },
-                    { value: "20", label: "20" },
-                    { value: "50", label: "50" },
-                    { value: "100", label: "100" },
-                  ]}
-                  withCheckIcon={false}
-                  allowDeselect={false}
-                  w={110}
-                />
-              </Group>
-
-              <FilterActions
-                onApply={handleApplyFilters}
-                onReset={handleResetFilters}
-                onRefresh={refetch}
-                isApplyDisabled={sameFilterValues(filterParams, params)}
-              />
-            </Group>
-          </Stack>
-        </Card>
+          <Select
+            label="Rows per page"
+            value={filterParams.pageSize?.toString()}
+            onChange={handlePageSizeChange}
+            data={[
+              { value: "10", label: "10" },
+              { value: "20", label: "20" },
+              { value: "50", label: "50" },
+              { value: "100", label: "100" },
+            ]}
+            withCheckIcon={false}
+            allowDeselect={false}
+            w={110}
+          />
+        </FilterCard>
 
         {/* Table */}
         <AdminDataTable

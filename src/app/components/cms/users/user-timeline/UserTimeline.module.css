@@ -121,10 +121,6 @@ SPDX-License-Identifier: MPL-2.0
 }
 
 @media (max-width: 768px) {
-  .filterRow {
-    flex-wrap: wrap;
-  }
-
   .filterField {
     min-width: 12rem;
   }

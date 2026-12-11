@@ -3,22 +3,6 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 /* ScheduledJobsList Styles */
-.searchInput {
-  flex: 1;
-}
-
-.pageSizeSelect {
-  width: 150px;
-}
-
-.filterSelect {
-  flex: 1;
-}
-
-.dateFilterInput {
-  flex: 1;
-}
-
 .descriptionText {
   max-width: 200px;
 }
@@ -29,23 +13,4 @@ SPDX-License-Identifier: MPL-2.0
 
 .titleText {
   max-width: 150px;
-}
-
-/* Responsive design */
-@media (max-width: 768px) {
-  .searchInput {
-    min-width: 200px;
-  }
-
-  .pageSizeSelect {
-    width: 120px;
-  }
-
-  .filterSelect {
-    min-width: 120px;
-  }
-
-  .dateFilterInput {
-    min-width: 120px;
-  }
 }

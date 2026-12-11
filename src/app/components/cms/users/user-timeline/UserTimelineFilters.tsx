@@ -5,9 +5,9 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useState } from 'react';
-import { Group, Paper, Select, Stack } from '@mantine/core';
+import { Select } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, FilterCard } from '../../../shared/common/FilterControls';
 import { TIMELINE_VIEWS, type TTimelineView } from './timeline-kind-config';
 import type { ITimelineActionOption } from './timeline-utils';
 import classes from './UserTimeline.module.css';
@@ -59,53 +59,8 @@ export function UserTimelineFilters({
     };
 
     return (
-        <Paper p="md" withBorder>
-            <Stack gap="md">
-                <Group gap="md" wrap="nowrap" className={classes.filterRow}>
-                    <Select
-                        label="Type"
-                        placeholder="All types"
-                        data={TYPE_OPTIONS}
-                        value={draft.view === 'all' ? null : draft.view}
-                        onChange={(value) => {
-                            update({ view: (value as TTimelineView | null) ?? 'all' });
-                        }}
-                        clearable
-                        className={classes.filterField}
-                    />
-                    <Select
-                        label="Action"
-                        placeholder="All actions"
-                        searchable
-                        clearable
-                        data={actionOptions}
-                        value={draft.actionId !== null ? String(draft.actionId) : null}
-                        onChange={(value) => {
-                            update({ actionId: value === null || value === '' ? null : Number(value) });
-                        }}
-                        className={classes.filterField}
-                    />
-                    <DateInput
-                        label="Date From"
-                        placeholder="Date From"
-                        value={draft.from}
-                        onChange={(value) => {
-                            update({ from: value ?? null });
-                        }}
-                        clearable
-                        className={classes.filterField}
-                    />
-                    <DateInput
-                        label="Date To"
-                        placeholder="Date To"
-                        value={draft.to}
-                        onChange={(value) => {
-                            update({ to: value ?? null });
-                        }}
-                        clearable
-                        className={classes.filterField}
-                    />
-                </Group>
+        <FilterCard
+            actions={
                 <FilterActions
                     onApply={() => {
                         onApply(draft);
@@ -114,7 +69,51 @@ export function UserTimelineFilters({
                     onRefresh={onRefresh}
                     isApplyDisabled={sameFilters(draft, filters)}
                 />
-            </Stack>
-        </Paper>
+            }
+        >
+            <Select
+                label="Type"
+                placeholder="All types"
+                data={TYPE_OPTIONS}
+                value={draft.view === 'all' ? null : draft.view}
+                onChange={(value) => {
+                    update({ view: (value as TTimelineView | null) ?? 'all' });
+                }}
+                clearable
+                className={classes.filterField}
+            />
+            <Select
+                label="Action"
+                placeholder="All actions"
+                searchable
+                clearable
+                data={actionOptions}
+                value={draft.actionId !== null ? String(draft.actionId) : null}
+                onChange={(value) => {
+                    update({ actionId: value === null || value === '' ? null : Number(value) });
+                }}
+                className={classes.filterField}
+            />
+            <DateInput
+                label="Date From"
+                placeholder="Date From"
+                value={draft.from}
+                onChange={(value) => {
+                    update({ from: value ?? null });
+                }}
+                clearable
+                className={classes.filterField}
+            />
+            <DateInput
+                label="Date To"
+                placeholder="Date To"
+                value={draft.to}
+                onChange={(value) => {
+                    update({ to: value ?? null });
+                }}
+                clearable
+                className={classes.filterField}
+            />
+        </FilterCard>
     );
 }

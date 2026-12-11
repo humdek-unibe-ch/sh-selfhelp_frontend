@@ -60,7 +60,7 @@ import classes from './ScheduledJobsList.module.css';
 import { getJobStatusColor } from '../utils/job-status';
 import { ScheduledJobActionsMenuItems } from '../utils/ScheduledJobActionsMenuItems';
 import { useScheduledJobRights } from '../utils/useScheduledJobRights';
-import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { SortHeader, AdminDataTable } from '../../shared/admin-table';
@@ -692,150 +692,146 @@ export function ScheduledJobsList({
             opened={statusTiles.opened}
           />
 
-          {/* Advanced Filters */}
-          <Paper p="md" withBorder>
-            <Stack gap="md">
-              <Group gap="md" wrap="nowrap">
-                <TextInput
-                  label="Search"
-                  placeholder="Search jobs..."
-                  leftSection={<IconSearch size={16} />}
-                  rightSection={
-                    filterParams.search ? (
-                      <ActionIcon aria-label="Clear search"
-                        variant="subtle"
-                        size="sm"
-                        onClick={handleClearSearch}
-                      >
-                        <IconX size={14} />
-                      </ActionIcon>
-                    ) : null
-                  }
-                  value={filterParams.search || ""}
-                  onChange={(event) => handleSearch(event.currentTarget.value)}
-                  className={classes.searchInput}
-                />
-                <Select
-                  label="Status"
-                  placeholder="Status"
-                  data={statusOptions}
-                  value={filterParams.status || ""}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      status: value || undefined,
-                      page: 1,
-                    }))
-                  }
-                  clearable
-                  className={classes.filterSelect}
-                />
-                <Select
-                  label="Action"
-                  placeholder="All actions"
-                  searchable
-                  clearable
-                  data={actionOptions}
-                  value={filterParams.actionId ? String(filterParams.actionId) : null}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      actionId: value ? Number(value) : undefined,
-                      page: 1,
-                    }))
-                  }
-                  className={classes.filterSelect}
-                />
-                <Select
-                  label="Type"
-                  placeholder="Type"
-                  data={typeOptions}
-                  value={filterParams.jobType || ""}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      jobType: value || undefined,
-                      page: 1,
-                    }))
-                  }
-                  clearable
-                  className={classes.filterSelect}
-                />
-                <Select
-                  label="Date Type"
-                  placeholder="Date Type"
-                  data={dateTypeOptions}
-                  value={filterParams.dateType || ""}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      dateType:
-                        (value as IScheduledJobFilters["dateType"]) ||
-                        "date_to_be_executed",
-                      page: 1,
-                    }))
-                  }
-                  className={classes.filterSelect}
-                />
-              </Group>
-              <Group gap="md" wrap="nowrap">
-                <DateInput
-                  label="Date From"
-                  placeholder="Date From"
-                  value={
-                    filterParams.dateFrom
-                      ? new Date(filterParams.dateFrom)
-                      : null
-                  }
-                  onChange={(date) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      dateFrom: date || undefined,
-                      page: 1,
-                    }))
-                  }
-                  clearable
-                  className={classes.dateFilterInput}
-                />
-                <DateInput
-                  label="Date To"
-                  placeholder="Date To"
-                  value={
-                    filterParams.dateTo ? new Date(filterParams.dateTo) : null
-                  }
-                  onChange={(date) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      dateTo: date || undefined,
-                      page: 1,
-                    }))
-                  }
-                  clearable
-                  className={classes.dateFilterInput}
-                />
-                <Select
-                  label="Rows per page"
-                  value={filterParams.pageSize?.toString() || "20"}
-                  onChange={handlePageSizeChange}
-                  data={[
-                    { value: "10", label: "10" },
-                    { value: "20", label: "20" },
-                    { value: "50", label: "50" },
-                    { value: "100", label: "100" },
-                  ]}
-                  withCheckIcon={false}
-                  allowDeselect={false}
-                  className={classes.pageSizeSelect}
-                />
-              </Group>
+          <FilterCard
+            actions={
               <FilterActions
                 onApply={handleApplyFilters}
                 onReset={handleResetFilters}
                 onRefresh={() => refetch()}
                 isApplyDisabled={sameFilterValues(filterParams, params)}
               />
-            </Stack>
-          </Paper>
+            }
+          >
+            <TextInput
+              label="Search"
+              placeholder="Search jobs..."
+              leftSection={<IconSearch size={16} />}
+              rightSection={
+                filterParams.search ? (
+                  <ActionIcon aria-label="Clear search"
+                    variant="subtle"
+                    size="sm"
+                    onClick={handleClearSearch}
+                  >
+                    <IconX size={14} />
+                  </ActionIcon>
+                ) : null
+              }
+              value={filterParams.search || ""}
+              onChange={(event) => handleSearch(event.currentTarget.value)}
+              style={{ flex: '1 1 280px' }}
+            />
+            <Select
+              label="Status"
+              placeholder="Status"
+              data={statusOptions}
+              value={filterParams.status || ""}
+              onChange={(value) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  status: value || undefined,
+                  page: 1,
+                }))
+              }
+              clearable
+              w={180}
+            />
+            <Select
+              label="Action"
+              placeholder="All actions"
+              searchable
+              clearable
+              data={actionOptions}
+              value={filterParams.actionId ? String(filterParams.actionId) : null}
+              onChange={(value) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  actionId: value ? Number(value) : undefined,
+                  page: 1,
+                }))
+              }
+              w={180}
+            />
+            <Select
+              label="Type"
+              placeholder="Type"
+              data={typeOptions}
+              value={filterParams.jobType || ""}
+              onChange={(value) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  jobType: value || undefined,
+                  page: 1,
+                }))
+              }
+              clearable
+              w={180}
+            />
+            <Select
+              label="Date Type"
+              placeholder="Date Type"
+              data={dateTypeOptions}
+              value={filterParams.dateType || ""}
+              onChange={(value) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  dateType:
+                    (value as IScheduledJobFilters["dateType"]) ||
+                    "date_to_be_executed",
+                  page: 1,
+                }))
+              }
+              w={180}
+            />
+            <DateInput
+              label="Date From"
+              placeholder="Date From"
+              value={
+                filterParams.dateFrom
+                  ? new Date(filterParams.dateFrom)
+                  : null
+              }
+              onChange={(date) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  dateFrom: date || undefined,
+                  page: 1,
+                }))
+              }
+              clearable
+              w={190}
+            />
+            <DateInput
+              label="Date To"
+              placeholder="Date To"
+              value={
+                filterParams.dateTo ? new Date(filterParams.dateTo) : null
+              }
+              onChange={(date) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  dateTo: date || undefined,
+                  page: 1,
+                }))
+              }
+              clearable
+              w={190}
+            />
+            <Select
+              label="Rows per page"
+              value={filterParams.pageSize?.toString() || "20"}
+              onChange={handlePageSizeChange}
+              data={[
+                { value: "10", label: "10" },
+                { value: "20", label: "20" },
+                { value: "50", label: "50" },
+                { value: "100", label: "100" },
+              ]}
+              withCheckIcon={false}
+              allowDeselect={false}
+              w={110}
+            />
+          </FilterCard>
 
           {/* Table Section */}
           <AdminDataTable

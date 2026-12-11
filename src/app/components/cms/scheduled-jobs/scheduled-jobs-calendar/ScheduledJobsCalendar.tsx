@@ -5,7 +5,6 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import {
-  Paper,
   Select,
   Group,
   Stack,
@@ -42,7 +41,7 @@ import { EventHoverDetails } from "./EventHoverDetails";
 import classes from "./ScheduledJobsCalendar.module.css";
 import { ScheduledJobActionsMenuItems } from "../utils/ScheduledJobActionsMenuItems";
 import { type DateStringValue, getStartOfWeek } from "@mantine/dates";
-import { FilterActions, sameFilterValues } from "../../../shared/common/FilterControls";
+import { FilterActions, FilterCard, sameFilterValues } from "../../../shared/common/FilterControls";
 import { EmptyState } from "../../../shared/common/EmptyState";
 import { PageHeader } from "../../../shared/common/PageHeader";
 
@@ -403,30 +402,8 @@ export default function ScheduledJobsCalendar() {
             </Group>
           </PageHeader>
 
-        <Paper p="xs" className={classes.filterBar}>
-          <Group align="flex-end" gap="sm">
-            <Select
-              label="User"
-              placeholder="All users"
-              data={userOptions}
-              value={currentUserId}
-              onChange={(value) =>
-                setCurrentUserId(value ? Number(value) : null)
-              }
-              clearable
-              searchable
-              flex={1}
-            />
-            <Select
-              label="Action"
-              placeholder="All actions"
-              data={actionOptions}
-              value={currentActionId}
-              onChange={(val) => setCurrentActionId(val ? Number(val) : null)}
-              clearable
-              searchable
-              flex={1}
-            />
+        <FilterCard
+          actions={
             <FilterActions
               onApply={handleApplyFilters}
               onReset={handleResetFilters}
@@ -436,8 +413,31 @@ export default function ScheduledJobsCalendar() {
                 { userId: params.userId, actionId: params.actionId },
               )}
             />
-          </Group>
-        </Paper>
+          }
+        >
+          <Select
+            label="User"
+            placeholder="All users"
+            data={userOptions}
+            value={currentUserId}
+            onChange={(value) =>
+              setCurrentUserId(value ? Number(value) : null)
+            }
+            clearable
+            searchable
+            flex={1}
+          />
+          <Select
+            label="Action"
+            placeholder="All actions"
+            data={actionOptions}
+            value={currentActionId}
+            onChange={(val) => setCurrentActionId(val ? Number(val) : null)}
+            clearable
+            searchable
+            flex={1}
+          />
+        </FilterCard>
 
         <Box className={classes.calendarWrapper}>
           {/* First load only; a reload keeps the calendar visible (DESIGN.md Loading). A calendar skeleton is
