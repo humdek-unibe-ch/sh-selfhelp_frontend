@@ -28,7 +28,6 @@ const baseStyle = {
     ],
     field_labels: { name: 'Name', bio: 'Bio' },
     fields_map: { content: JSON.stringify(['name', 'bio']) },
-    fields_map_labels: { content: JSON.stringify({ name: 'Name', bio: 'Bio' }) },
     show_language_preview: { content: '1' },
 } as unknown as IEntryTableStyle;
 

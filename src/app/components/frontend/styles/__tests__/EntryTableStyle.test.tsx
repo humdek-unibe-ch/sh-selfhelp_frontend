@@ -13,8 +13,9 @@ import { renderWithProviders } from '../../../../../test-utils/renderWithProvide
  * Rows now arrive keyed by the immutable data-column `field_key`, and the style
  * receives a `field_labels` map (`field_key => display_name`). Headers must
  * default to the human `display_name` (so renaming a column relabels the header
- * automatically), while `fields_map` selects columns and `fields_map_labels`
- * supplies per-locale header overrides.
+ * automatically), while `fields_map` only selects columns. The header text of a
+ * mapped column comes filled in `field_labels` in the visitor's language (text key
+ * `fields_map.<field_key>`); the renderer reads no label map of its own.
  */
 vi.mock('../../../../hooks/usePageContentValue', () => ({
     usePageContentValue: () => ({ id: 1 }),
@@ -64,14 +65,13 @@ describe('EntryTableStyle headers (issue #56 v2)', () => {
         expect(screen.getByText('Ada')).toBeInTheDocument();
     });
 
-    it('lets fields_map select columns and fields_map_labels override headers', () => {
+    it('lets fields_map select columns and draws the filled header of field_labels', () => {
         renderWithProviders(
             <EntryTableStyle
                 style={makeStyle({
                     entries: rows,
-                    field_labels: { section_230: 'Full name', section_231: 'Email' },
+                    field_labels: { section_230: 'Name', section_231: 'Email' },
                     fields_map: { content: JSON.stringify(['section_230']) },
-                    fields_map_labels: { content: JSON.stringify({ section_230: 'Name' }) },
                 })}
                 styleProps={{}}
                 cssClass=""
@@ -91,14 +91,13 @@ describe('EntryTableStyle headers (issue #56 v2)', () => {
                     entries: rows,
                     field_labels: { section_230: 'Full name' },
                     fields_map: { content: JSON.stringify(['Full name']) },
-                    fields_map_labels: { content: JSON.stringify({ section_230: 'Name' }) },
                 })}
                 styleProps={{}}
                 cssClass=""
             />,
         );
 
-        expect(screen.getByText('Name')).toBeInTheDocument();
+        expect(screen.getByText('Full name')).toBeInTheDocument();
         expect(screen.getByText('Ada')).toBeInTheDocument();
     });
 });

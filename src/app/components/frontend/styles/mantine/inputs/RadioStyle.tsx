@@ -54,8 +54,6 @@ type TRadioProps = { style?: React.CSSProperties;[key: string]: unknown };
  * @returns {JSX.Element} Rendered Mantine Radio component(s)
  */
 const RadioStyle: React.FC<IRadioStyleProps> = ({ style, styleProps, cssClass }) => {
-    const optionLabelsContent = style.option_labels?.content;
-
     // Extract field values using the new unified field structure
     const label = style.label?.content;
     const name = style.name?.content;
@@ -105,7 +103,6 @@ const RadioStyle: React.FC<IRadioStyleProps> = ({ style, styleProps, cssClass })
 
     const radioOptions: IRadioOption[] = resolveOptions(
         style.radio_options?.content ?? null,
-        optionLabelsContent ?? null,
     ).map((option) => ({
         value: option.value,
         text: option.label,

@@ -18,7 +18,8 @@ import SliderStyle from '../mantine/inputs/SliderStyle';
 import RangeSliderStyle from '../mantine/inputs/RangeSliderStyle';
 import RichTextEditorStyle from '../mantine/inputs/rich-text-editor/RichTextEditorStyle';
 
-const OPTIONS = '[{"value":"a","text":"Option A"},{"value":"b","text":"Option B"}]';
+// The catalogue as a visitor receives it: every item carries its label in the visitor's language
+const OPTIONS = '[{"value":"a","label":"Option A"},{"value":"b","label":"Option B"}]';
 const style = <T,>(styleName: string, extra: Record<string, unknown> = {}): T =>
     ({ id: 1, style_name: styleName, label: { content: 'Your answer' }, name: { content: 'qa_field' }, ...extra }) as unknown as T;
 

@@ -13,7 +13,8 @@ import { useDeleteFormMutation } from '../../../../hooks/useFormSubmission';
 import { usePageContentValue } from '../../../../hooks/usePageContentValue';
 import { useLanguageContext } from '../../contexts/LanguageContext';
 import type { IEntryTableStyle, IEntryTableEntry } from '../../../../shared';
-import { parseFieldsMapCatalog, parseFieldsMapLabels } from '@selfhelp/shared';
+import { parseFieldsMapCatalog } from '@selfhelp/shared';
+import { useSystemText } from '../../../../hooks/useSystemText';
 import { offeredRecordVersion } from '../../../../utils/form-write.utils';
 import { useCmsAppAdminNav } from '../../cms/cms-apps/CmsAppAdminNavContext';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
@@ -51,13 +52,14 @@ const CMS_ADMIN_HIDDEN_KEYS = new Set([
 ]);
 
 const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, cssClass }) => {
+    const t = useSystemText();
     const pageContent = usePageContentValue();
     const deleteMutation = useDeleteFormMutation();
     const cmsAppNav = useCmsAppAdminNav();
     const { languages, currentLanguageId } = useLanguageContext();
 
     const heading = style.title?.content;
-    const emptyText = style.empty_text?.content || 'No entries found.';
+    const emptyText = style.empty_text?.content || t('web.entry_table_style.empty');
     const showTimestamp = style.show_timestamp?.content === '1';
     const showLanguagePreview = style.show_language_preview?.content === '1' && Boolean(cmsAppNav);
 
@@ -86,7 +88,6 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
     const captionSide = (style.web_table_caption_side?.content || undefined) as 'top' | 'bottom' | undefined;
 
     const mappedFieldKeys = parseFieldsMapCatalog(style.fields_map?.content);
-    const fieldsMapLabels = parseFieldsMapLabels(style.fields_map_labels?.content);
 
     const rows: IEntryTableEntry[] = style.entries ?? [];
 
@@ -113,14 +114,14 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
                 if (!key) {
                     return null;
                 }
-                const label = fieldsMapLabels[key] || fieldLabels[key] || key;
+                const label = fieldLabels[key] || key;
                 return { key, label };
             })
             .filter((c): c is IColumn => c !== null)
-        : dataKeys.map((k) => ({ key: k, label: fieldsMapLabels[k] || fieldLabels[k] || k }));
+        : dataKeys.map((k) => ({ key: k, label: fieldLabels[k] || k }));
 
     const leadingCol: IColumn = showTimestamp
-        ? { key: 'entry_date', label: 'Date' }
+        ? { key: 'entry_date', label: t('web.entry_table_style.date') }
         : { key: 'record_id', label: '#' };
 
     const allColumns: IColumn[] = [leadingCol, ...mappedCols];
@@ -230,7 +231,7 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
                                             variant="transparent"
                                             color="gray"
                                             size="xs"
-                                            aria-label={`Sort by ${col.label}`}
+                                            aria-label={t('web.entry_table_style.sort_by', { column: col.label })}
                                             onClick={() => handleSort(col.key)}
                                         >
                                             <SortIcon colKey={col.key} />
@@ -240,7 +241,7 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
                             </Table.Th>
                         ))}
                         {hasRowActions && (
-                            <Table.Th className={tableStyles.tableHeader} style={{ width: 88 }}>Actions</Table.Th>
+                            <Table.Th className={tableStyles.tableHeader} style={{ width: 88 }}>{t('web.entry_table_style.actions')}</Table.Th>
                         )}
                     </Table.Tr>
                 </Table.Thead>
@@ -267,7 +268,7 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
                                             <ActionIcon
                                                 variant="subtle"
                                                 size="sm"
-                                                aria-label={`Edit record ${row['record_id']}`}
+                                                aria-label={t('web.entry_table_style.edit_record', { id: String(row['record_id']) })}
                                                 onClick={() => cmsAppNav.openEditForm(String(row['record_id']))}
                                             >
                                                 <IconPencil size={14} />
@@ -278,7 +279,7 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
                                                 href={editUrl.replace('{record_id}', String(row['record_id']))}
                                                 variant="subtle"
                                                 size="sm"
-                                                aria-label={`Edit record ${row['record_id']}`}
+                                                aria-label={t('web.entry_table_style.edit_record', { id: String(row['record_id']) })}
                                             >
                                                 <IconPencil size={14} />
                                             </ActionIcon>
@@ -289,7 +290,7 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
                                             color="red"
                                             variant="subtle"
                                             size="sm"
-                                            aria-label={`Delete record ${row['record_id']}`}
+                                            aria-label={t('web.entry_table_style.delete_record', { id: String(row['record_id']) })}
                                             onClick={() => setDeleteTarget({
                                                 record_id: Number(row['record_id']),
                                                 version: offeredRecordVersion(row._version) as number,
@@ -429,7 +430,7 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
             <ModalWrapper
                 opened={deleteTarget !== null}
                 onClose={() => setDeleteTarget(null)}
-                title={style.delete_modal_title?.content || 'Delete entry'}
+                title={style.delete_modal_title?.content || t('web.entry_table_style.delete_title')}
                 size="sm"
                 scrollAreaHeight="auto"
                 onCancel={() => setDeleteTarget(null)}
@@ -438,7 +439,7 @@ const EntryTableStyle: React.FC<IEntryTableStyleProps> = ({ style, styleProps, c
                 isLoading={deleteMutation.isPending}
             >
                 <Alert icon={<IconAlertCircle size={16} />} color="red" variant="light">
-                    {style.delete_modal_body?.content || 'This action cannot be undone.'}
+                    {style.delete_modal_body?.content || t('web.entry_table_style.delete_body')}
                 </Alert>
             </ModalWrapper>
         </div>

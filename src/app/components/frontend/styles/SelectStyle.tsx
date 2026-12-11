@@ -6,8 +6,10 @@ import React, { useState, useContext, useMemo } from 'react';
 import { type ISelectStyle } from '../../../../types/common/styles.types';
 import { FormFieldValueContext } from './FormStyle';
 import DOMPurify from 'isomorphic-dompurify';
+import parse from 'html-react-parser';
 import { Select, MultiSelect } from '@mantine/core';
 import { resolveOptions } from '@selfhelp/shared';
+import { sanitizeHtmlForInline } from '../../../../utils/html-sanitizer.utils';
 
 /**
  * Props interface for SelectStyle component
@@ -23,7 +25,6 @@ interface ISelectStyleProps {
  * Uses Mantine Select / MultiSelect for better UX and form handling
  */
 const SelectStyle: React.FC<ISelectStyleProps> = ({ style, cssClass }) => {
-    const optionLabelsContent = style.option_labels?.content;
     // Extract field values using the new unified field structure
     const placeholder =
         DOMPurify.sanitize(style.placeholder?.content ?? '', {
@@ -31,7 +32,8 @@ const SelectStyle: React.FC<ISelectStyleProps> = ({ style, cssClass }) => {
         }) || 'Select an option';
 
     const name = style.name?.content;
-    const label = style.label?.content || undefined;
+    const labelHtml = style.label?.content;
+    const label = labelHtml ? parse(sanitizeHtmlForInline(DOMPurify.sanitize(labelHtml))) : undefined;
     const value = style.value?.content;
     const required = style.is_required?.content === '1';
     const isMultiple = style.is_multiple?.content === '1';
@@ -44,18 +46,16 @@ const SelectStyle: React.FC<ISelectStyleProps> = ({ style, cssClass }) => {
 
     // Convert options into Mantine format. Parsing happens inside the memo so the
     // derived `data` only changes when the raw options string changes (the
-    // intermediate parsed array is no longer a separate render-phase value).
+    // intermediate parsed array is no longer a separate render-phase value). The
+    // server fills each item's `label` in the viewer's language.
     const data = useMemo(
         () =>
-            resolveOptions(
-                style.options?.content ?? null,
-                optionLabelsContent ?? null,
-            ).map((option) => ({
+            resolveOptions(style.options?.content ?? null).map((option) => ({
                 value: option.value,
                 label: option.label,
                 ...(option.disabled !== undefined ? { disabled: option.disabled } : {}),
             })),
-        [style.options?.content, optionLabelsContent],
+        [style.options?.content],
     );
 
     // Get form context for pre-populated values

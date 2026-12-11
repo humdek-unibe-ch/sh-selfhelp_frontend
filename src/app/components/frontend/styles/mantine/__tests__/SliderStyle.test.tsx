@@ -43,6 +43,37 @@ describe('SliderStyle css class', () => {
     });
 });
 
+/** The served marks carry their text filled in the visitor's language; a mark without one shows its value. */
+describe('slider marks draw the filled labels', () => {
+    it('slider', () => {
+        const { container } = renderWithProviders(
+            <SliderStyle
+                style={makeSlider({
+                    slider_marks_values: { content: '[{"value":10,"label":"Wenig"},{"value":90}]' },
+                })}
+                styleProps={{}}
+                cssClass="section-1"
+            />,
+        );
+        expect(container.textContent).toContain('Wenig');
+        expect(container.textContent).toContain('90');
+    });
+
+    it('range slider', () => {
+        const { container } = renderWithProviders(
+            <RangeSliderStyle
+                style={makeRangeSlider({
+                    range_slider_marks_values: { content: '[{"value":20},{"value":80,"label":"Viel"}]' },
+                })}
+                styleProps={{}}
+                cssClass="section-1"
+            />,
+        );
+        expect(container.textContent).toContain('Viel');
+        expect(container.textContent).toContain('20');
+    });
+});
+
 describe('RangeSliderStyle css class', () => {
     it('applies the section cssClass to a label-less range slider root', () => {
         const { container } = renderWithProviders(

@@ -53,7 +53,6 @@ interface IComboboxStyleProps {
  * @returns {JSX.Element} Rendered configurable Combobox with styled configuration
  */
 const ComboboxStyle: React.FC<IComboboxStyleProps> = ({ style, styleProps, cssClass }) => {
-    const optionLabelsContent = style.option_labels?.content;
     // Extract field values using the new unified field structure
     const placeholder =
        DOMPurify.sanitize(style.placeholder?.content ?? "", {
@@ -83,7 +82,6 @@ const ComboboxStyle: React.FC<IComboboxStyleProps> = ({ style, styleProps, cssCl
 
     const predefinedOptions: Array<{ value: string; label: string; disabled?: boolean }> = resolveOptions(
         style.combobox_options?.content ?? null,
-        optionLabelsContent ?? null,
     ).map((option) => ({
         value: option.value,
         label: option.label,

@@ -31,7 +31,6 @@ interface ISegmentedControlStyleProps {
  * @returns {JSX.Element} Rendered Mantine SegmentedControl with styled configuration
  */
 const SegmentedControlStyle: React.FC<ISegmentedControlStyleProps> = ({ style, styleProps, cssClass }) => {
-    const optionLabelsContent = style.option_labels?.content;
     // Extract field values using the new unified field structure
     const orientation = style.orientation?.content || 'horizontal';
     const size = style.size?.content || 'sm';
@@ -79,7 +78,6 @@ const SegmentedControlStyle: React.FC<ISegmentedControlStyleProps> = ({ style, s
 
     const controlData: Array<{ value: string; label: string; disabled?: boolean }> = resolveOptions(
         style.segmented_control_data?.content ?? null,
-        optionLabelsContent ?? null,
     ).map((option) => ({
         value: option.value,
         label: option.label,
