@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 import React from 'react';
 import { Text } from '@mantine/core';
 import { type ITextStyle } from '../../../../../types/common/styles.types';
-import { renderRichBlock, hasHtmlMarkup } from '../../../../../utils/html-sanitizer.utils';
+import { renderRichBlock } from '../../../../../utils/html-sanitizer.utils';
 import classes from './TextStyle.module.css';
 
 /**
@@ -35,9 +35,9 @@ const TextStyle: React.FC<ITextStyleProps> = ({ style, styleProps, cssClass }) =
     // full block formatting (headings, lists, paragraphs, alignment) plus inline
     // marks. Render the real block structure instead of flattening it, so a styled
     // text block shows as authored (issue #56 rich content fields). XSS- and
-    // hydration-safe; a plain string passes straight through.
+    // hydration-safe; every value goes through the sanitizer, so server-escaped
+    // characters show as characters and no markup or handler survives (F179).
     const rawText = style.text?.content ?? '';
-    const isBlock = hasHtmlMarkup(rawText);
     const text = renderRichBlock(rawText);
 
     // Extract Mantine-specific props
@@ -52,7 +52,6 @@ const TextStyle: React.FC<ITextStyleProps> = ({ style, styleProps, cssClass }) =
     const truncate = style.web_text_truncate?.content == 'none' ? undefined : style.web_text_truncate?.content;
     const lineClampStr = style.web_text_line_clamp?.content;
     const inherit = style.web_text_inherit?.content === '1';
-    const span = style.web_text_span?.content === '1';
 
     // Parse gradient configuration for gradient variant
     let gradient;
@@ -78,9 +77,9 @@ const TextStyle: React.FC<ITextStyleProps> = ({ style, styleProps, cssClass }) =
 
     // Handle CSS field - use direct property from API response
 
-    // Block content must live in a block host (`<div>`), not the default `<p>`,
-    // or the nested `<p>`/`<h*>`/`<ul>` would be invalid HTML and break hydration.
-    const componentProps = isBlock ? { component: 'div' as const } : { span };
+    // The wrapper is always the block host (`<div>`), not the default `<p>`: the
+    // rendered value may hold `<p>`/`<h*>`/`<ul>`, invalid inside a `<p>`.
+    const componentProps = { component: 'div' as const };
 
     return (
         <Text

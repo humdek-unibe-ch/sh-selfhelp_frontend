@@ -44,6 +44,29 @@ describe('TextStyle', () => {
         expect(document.querySelector('img')).toBeNull();
     });
 
+    it('escaped text shows as characters', () => {
+        const { container } = renderWithProviders(
+            <TextStyle
+                style={makeTextStyle({ text: { content: 'Q&amp;A &lt;b&gt;x&lt;/b&gt;' } })}
+                styleProps={{}}
+                cssClass="section-1"
+            />,
+        );
+        expect(container.querySelector('.section-1')?.textContent).toBe('Q&A <b>x</b>');
+        expect(container.querySelector('b')).toBeNull();
+    });
+
+    it('no event handler survives', () => {
+        const { container } = renderWithProviders(
+            <TextStyle
+                style={makeTextStyle({ text: { content: '<img src=x onerror=alert(1)>' } })}
+                styleProps={{}}
+                cssClass="section-1"
+            />,
+        );
+        expect(container.querySelector('[onerror]')).toBeNull();
+    });
+
     it('preserves inline bold the author applied (Ctrl+B → <strong>)', () => {
         renderWithProviders(
             <TextStyle

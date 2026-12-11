@@ -243,7 +243,9 @@ function rewriteListFileHrefs(html: string): string {
  * applied in the CMS rich-text editor. The block markup is emitted inside a
  * `<div>`, so the HOST element must be block-level (e.g. Mantine `<Text
  * component="div">`, `<Blockquote>`) to keep the DOM valid — never nest this
- * inside a `<p>`/`<span>`. A plain string (no `<`) passes straight through.
+ * inside a `<p>`/`<span>`. A plain string (no `<`, no `&`) passes straight through;
+ * a string with entities (the server escapes `&`, `<`, `>`) is decoded by the
+ * sanitizer, so `Q&amp;A` shows as `Q&A` and `&lt;b&gt;` as text, never as an element.
  *
  * This is the block counterpart of {@link renderRichInline} (which flattens block
  * tags for inline slots). Both are XSS-safe and hydration-safe (they use
@@ -256,7 +258,7 @@ export function renderRichBlock(raw: unknown): ReactNode {
     if (typeof raw !== 'string') {
         return (raw ?? null) as ReactNode;
     }
-    if (!raw.includes('<')) {
+    if (!raw.includes('<') && !raw.includes('&')) {
         return raw;
     }
     return createElement('div', {
