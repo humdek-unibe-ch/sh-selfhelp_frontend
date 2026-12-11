@@ -4,7 +4,6 @@ SPDX-License-Identifier: MPL-2.0
 */
 "use client";
 
-import { useState } from 'react';
 import { Stack } from '@mantine/core';
 import { useAuditLogs } from '../../../../../hooks/useAuditLogs';
 import { AuditLogsTable } from '../audit-logs-table/AuditLogsTable';
@@ -12,11 +11,13 @@ import { AuditLogsFilters } from '../audit-logs-filters/AuditLogsFilters';
 import type { IAuditLogsListParams } from '../../../../../types/responses/admin/audit.types';
 
 interface AuditLogsListProps {
+  /** The applied filters; the page keeps them so its header Filters button can count them. */
+  filters: IAuditLogsListParams;
+  setFilters: (update: (prev: IAuditLogsListParams) => IAuditLogsListParams) => void;
   onViewDetails?: (auditLogId: number) => void;
 }
 
-export function AuditLogsList({ onViewDetails }: AuditLogsListProps) {
-  const [filters, setFilters] = useState<IAuditLogsListParams>({ page: 1, pageSize: 20 });
+export function AuditLogsList({ filters, setFilters, onViewDetails }: AuditLogsListProps) {
 
   const { data, isFetching, error, refetch } = useAuditLogs(filters);
 
@@ -24,7 +25,7 @@ export function AuditLogsList({ onViewDetails }: AuditLogsListProps) {
     <Stack gap="md">
       <AuditLogsFilters
         filters={filters}
-        onFiltersChange={(applied) => setFilters({ ...applied, page: 1, pageSize: applied.pageSize ?? 20 })}
+        onFiltersChange={(applied) => setFilters(() => ({ ...applied, page: 1, pageSize: applied.pageSize ?? 20 }))}
         onRefresh={() => void refetch()}
       />
       <AuditLogsTable

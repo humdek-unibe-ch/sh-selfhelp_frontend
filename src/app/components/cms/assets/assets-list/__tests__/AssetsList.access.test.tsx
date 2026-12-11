@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
 import { PERMISSIONS } from '../../../../../../types/auth/jwt-payload.types';
@@ -58,6 +59,8 @@ vi.mock('../../../../../../hooks/useAssets', () => ({
 import { AssetsList } from '../AssetsList';
 
 describe('AssetsList access', () => {
+    beforeEach(() => openFilterCards('assets'));
+
     beforeEach(() => {
         hasPermission.mockReset();
         hasPermission.mockImplementation((p: string) => p === PERMISSIONS.ADMIN_ASSET_UPDATE || p === PERMISSIONS.ADMIN_ASSET_READ);

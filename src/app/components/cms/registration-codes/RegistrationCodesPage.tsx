@@ -46,7 +46,7 @@ import { useCanReadRegistrationCodes, useCanCreateRegistrationCodes } from '../.
 import { ROUTES } from '../../../../config/routes.config';
 import { PageHeader } from '../../shared/common/PageHeader';
 import { EmptyState } from '../../shared/common/EmptyState';
-import { FilterActions, FilterCard, sameFilterValues } from '../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../shared/common/FilterControls';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
 import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../shared/admin-table';
 import { StatusTiles } from '../shared/status-tiles';
@@ -313,6 +313,7 @@ export function RegistrationCodesPage() {
                         badgeAriaLabel="codes"
                         badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'registration-codes-counts' }}
                     >
+                        <FilterToggleButton screenId="registration-codes" appliedCount={appliedFilterCount(params, DEFAULT_PARAMS)} />
                         {canReadRegistrationCodes && (
                             <Button
                                 variant="light"
@@ -348,6 +349,7 @@ export function RegistrationCodesPage() {
                     />
 
                     <FilterCard
+                        screenId="registration-codes"
                         actions={
                             <FilterActions
                                 onApply={handleApplyFilters}

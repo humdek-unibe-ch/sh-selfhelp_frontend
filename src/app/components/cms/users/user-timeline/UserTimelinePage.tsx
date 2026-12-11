@@ -14,6 +14,7 @@ import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import { describeApiError, getApiErrorStatus } from '../../../../../utils/api-error-texts';
 import { PageHeader } from '../../../shared/common/PageHeader';
+import { FilterToggleButton } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { AdminDataHistoryModal } from '../../data/modals/AdminDataHistoryModal';
 import { ScheduledJobDetailsModal } from '../../scheduled-jobs/scheduled-job-details-modal/ScheduledJobDetailsModal';
@@ -183,6 +184,10 @@ export function UserTimelinePage({ userId }: IUserTimelinePageProps) {
     return (
         <Stack gap="md">
             <PageHeader title={title} back={{ label: 'All users', href: '/admin/users' }}>
+                {/* Only the History tab has filters. */}
+                {tab === 'history' && (
+                    <FilterToggleButton screenId="user-timeline" appliedCount={Object.keys(serverFilters).length} />
+                )}
                 {isTestSubject && (
                     <Group gap="sm" wrap="wrap">
                         <Badge color="orange" variant="light">

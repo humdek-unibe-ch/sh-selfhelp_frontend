@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
@@ -75,6 +76,8 @@ import { GroupsList } from '../GroupsList';
 Element.prototype.scrollIntoView = vi.fn();
 
 describe('GroupsList show deleted and restore (C3)', () => {
+    beforeEach(() => openFilterCards('groups'));
+
     beforeEach(() => {
         notify.mockReset();
         state.held = new Set([

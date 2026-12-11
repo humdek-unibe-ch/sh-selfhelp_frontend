@@ -60,7 +60,7 @@ import classes from './ScheduledJobsList.module.css';
 import { getJobStatusColor } from '../utils/job-status';
 import { ScheduledJobActionsMenuItems } from '../utils/ScheduledJobActionsMenuItems';
 import { useScheduledJobRights } from '../utils/useScheduledJobRights';
-import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { SortHeader, AdminDataTable } from '../../shared/admin-table';
@@ -665,6 +665,7 @@ export function ScheduledJobsList({
             badgeAriaLabel="jobs"
             badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'scheduled-jobs-counts' }}
             >
+            <FilterToggleButton screenId="scheduled-jobs" appliedCount={appliedFilterCount(params, {})} />
             {canDelete && selectedJobs.size > 0 && (
                 <Button
                 color="red"
@@ -693,6 +694,7 @@ export function ScheduledJobsList({
           />
 
           <FilterCard
+            screenId="scheduled-jobs"
             actions={
               <FilterActions
                 onApply={handleApplyFilters}

@@ -60,6 +60,7 @@ export function UserTimelineFilters({
 
     return (
         <FilterCard
+            screenId="user-timeline"
             actions={
                 <FilterActions
                     onApply={() => {

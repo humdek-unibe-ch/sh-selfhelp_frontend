@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { IUserTimelineData, ITimelineEvent } from '../../../../../../shared';
@@ -147,6 +148,8 @@ function jobEvent(id: number, kind: ITimelineEvent['kind'], overrides: Partial<I
 }
 
 describe('UserTimelinePage', () => {
+    beforeEach(() => openFilterCards('user-timeline'));
+
     beforeEach(() => {
         vi.stubEnv('TZ', 'UTC');
         apiState.getTimeline.mockReset();

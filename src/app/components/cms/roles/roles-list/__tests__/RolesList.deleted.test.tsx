@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
@@ -75,6 +76,8 @@ import { RolesList } from '../RolesList';
 Element.prototype.scrollIntoView = vi.fn();
 
 describe('RolesList show deleted and restore (C3)', () => {
+    beforeEach(() => openFilterCards('roles'));
+
     beforeEach(() => {
         state.held = new Set(['admin.access', 'admin.role.read', 'admin.role.delete', 'admin.role.update']);
         state.listParams = {};

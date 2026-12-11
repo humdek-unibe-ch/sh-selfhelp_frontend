@@ -53,6 +53,7 @@ export function AuditLogsFilters({ filters, onFiltersChange, onRefresh }: AuditL
 
     return (
         <FilterCard
+            screenId="audit-logs"
             actions={
                 <FilterActions
                     onApply={() => onFiltersChange(draft)}

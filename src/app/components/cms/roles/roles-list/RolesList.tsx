@@ -45,7 +45,7 @@ import { usePluginResourceTypes } from '../../../../../hooks/usePluginResourceTy
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import type { IPluginResourceType, IRoleDetails, IRolesListParams } from '../../../../../types/responses/admin/roles.types';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { RoleMembersModal } from './RoleMembersModal';
@@ -498,6 +498,7 @@ export function RolesList({
           badgeLoading={rolesData === undefined && isFetching}
           badgeAriaLabel="roles"
         >
+          <FilterToggleButton screenId="roles" appliedCount={appliedFilterCount(params, {})} />
           {mayCreateRoles && (
             <Button leftSection={<IconPlus size={16} />} onClick={onCreateRole}>
               Create Role
@@ -506,6 +507,7 @@ export function RolesList({
         </PageHeader>
 
         <FilterCard
+          screenId="roles"
           actions={
             <FilterActions
               onApply={handleApplyFilters}

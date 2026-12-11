@@ -46,7 +46,7 @@ import { AssetFormModal } from '../asset-form-modal/AssetFormModal';
 import { AssetFolderAccessModal } from '../asset-folder-access-modal/AssetFolderAccessModal';
 import { BulkGroupMembershipModal } from '../../users/users-list/BulkGroupMembershipModal';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
-import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import type { IAsset, IAssetFolder } from '../../../../../api/admin/asset.api';
 import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles } from '../../shared/admin-table';
 import { PageHeader } from '../../../shared/common/PageHeader';
@@ -444,6 +444,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
           badgeLoading={allAssetsData === undefined && isLoading}
           badgeAriaLabel="assets"
         >
+          <FilterToggleButton screenId="assets" appliedCount={appliedFilterCount(filters, DEFAULT_FILTERS)} />
           {permissions.canCreate && (
             <Button
               variant="default"
@@ -460,6 +461,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         </PageHeader>
 
         <FilterCard
+          screenId="assets"
           actions={
             <FilterActions
               onApply={applyFilters}

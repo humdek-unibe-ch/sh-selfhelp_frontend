@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { IconCheck } from '@tabler/icons-react';
 import { PageHeader } from '../../shared/common/PageHeader';
 import { EmptyState } from '../../shared/common/EmptyState';
-import { FilterActions, FilterCard } from '../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton } from '../../shared/common/FilterControls';
 import { FilterToggleSelect } from '../../shared/common/FilterToggleSelect';
 import { adminTableClasses as tableStyles, AdminTableFooter, AdminTableSkeletonRows } from '../shared/admin-table';
 import { useAttentionList, useAttentionOpenCount } from '../../../../hooks/useAttention';
@@ -94,7 +94,12 @@ export function AttentionList() {
           badge={openCountQuery.data}
           badgeLoading={openCountQuery.isLoading}
           badgeAriaLabel="open items"
-        />
+        >
+          <FilterToggleButton
+            screenId="attention"
+            appliedCount={appliedFilterCount({ kind: applied.kind, include_test: applied.include_test || undefined }, {})}
+          />
+        </PageHeader>
 
         <Tabs value={tab} onChange={onTabChange}>
           <Tabs.List>
@@ -104,6 +109,7 @@ export function AttentionList() {
         </Tabs>
 
         <FilterCard
+          screenId="attention"
           actions={
             <FilterActions
               onApply={applyFilters}

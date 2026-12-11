@@ -72,7 +72,7 @@ import { USER_STATUS_LABELS, UserStatusBadge, UserStatusFilterSelect } from '../
 import classes from './UsersList.module.css';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { StatusTiles } from '../../shared/status-tiles';
 import { UsersBulkActionsBar } from './UsersBulkActionsBar';
@@ -669,6 +669,7 @@ export function UsersList({
           badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'users-counts' }}
         >
           <Group gap="xs">
+            <FilterToggleButton screenId="users" appliedCount={appliedFilterCount(params, {})} />
             <Button
               leftSection={<IconPlus size={16} />}
               onClick={onCreateUser}
@@ -713,6 +714,7 @@ export function UsersList({
         />
 
         <FilterCard
+          screenId="users"
           actions={
             <FilterActions
               onApply={handleApplyFilters}

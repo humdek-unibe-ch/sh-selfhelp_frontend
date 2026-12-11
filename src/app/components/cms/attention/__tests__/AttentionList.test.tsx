@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../test-utils/openFilterCards';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
@@ -86,6 +87,8 @@ vi.mock('../../../../../hooks/useUserData', () => ({
 }));
 
 describe('AttentionList', () => {
+    beforeEach(() => openFilterCards('attention'));
+
   beforeEach(() => {
     params.last = null;
     rights.manage = true;

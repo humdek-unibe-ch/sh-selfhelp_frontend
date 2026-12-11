@@ -15,7 +15,7 @@ import {
 import { IconFileExport, IconFileImport, IconSearch, IconX } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { PageHeader } from '../../shared/common/PageHeader';
-import { FilterActions, FilterCard } from '../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton } from '../../shared/common/FilterControls';
 import {
     useTranslationEntries,
     useTranslationLiveUpdates,
@@ -410,6 +410,7 @@ export function TranslationsPage() {
                 badgeLoading={summaryQuery.isLoading}
                 badgeAriaLabel="missing translations"
             >
+                <FilterToggleButton screenId="translations" appliedCount={appliedFilterCount({ kind: activeFilters?.kind, status: activeFilters?.status, q: activeFilters?.q }, { kind: '', status: 'missing', q: '' })} />
                 <Button
                     variant="light"
                     leftSection={<IconFileExport size={16} />}
@@ -437,6 +438,7 @@ export function TranslationsPage() {
             />
 
             <FilterCard
+                screenId="translations"
                 actions={
                     <FilterActions
                         onApply={handleApplyFilters}

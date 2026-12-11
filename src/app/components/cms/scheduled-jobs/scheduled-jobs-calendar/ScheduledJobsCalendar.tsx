@@ -41,7 +41,7 @@ import { EventHoverDetails } from "./EventHoverDetails";
 import classes from "./ScheduledJobsCalendar.module.css";
 import { ScheduledJobActionsMenuItems } from "../utils/ScheduledJobActionsMenuItems";
 import { type DateStringValue, getStartOfWeek } from "@mantine/dates";
-import { FilterActions, FilterCard, sameFilterValues } from "../../../shared/common/FilterControls";
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from "../../../shared/common/EmptyState";
 import { PageHeader } from "../../../shared/common/PageHeader";
 
@@ -386,6 +386,7 @@ export default function ScheduledJobsCalendar() {
             badgeLoading={scheduledJobsData === undefined && isFetching}
             badgeAriaLabel="jobs"
           >
+            <FilterToggleButton screenId="scheduled-jobs-calendar" appliedCount={appliedFilterCount({ userId: params.userId, actionId: params.actionId }, {})} />
             {/* Legend as children */}
             <Group gap="sm" align="center">
               {STATUS_LEGEND.map((s) => (
@@ -403,6 +404,7 @@ export default function ScheduledJobsCalendar() {
           </PageHeader>
 
         <FilterCard
+          screenId="scheduled-jobs-calendar"
           actions={
             <FilterActions
               onApply={handleApplyFilters}

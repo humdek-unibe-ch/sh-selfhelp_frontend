@@ -41,7 +41,7 @@ import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import type { IGroupDetails, IGroupsListParams } from '../../../../../types/responses/admin/groups.types';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { GroupMembersModal } from './GroupMembersModal';
@@ -394,6 +394,7 @@ export function GroupsList({
           badgeLoading={groupsData === undefined && isFetching}
           badgeAriaLabel="groups"
         >
+          <FilterToggleButton screenId="groups" appliedCount={appliedFilterCount(params, {})} />
           {canCreateGroup && (
             <Button
               leftSection={<IconPlus size={16} />}
@@ -405,6 +406,7 @@ export function GroupsList({
         </PageHeader>
 
         <FilterCard
+          screenId="groups"
           actions={
             <FilterActions
               onApply={handleApplyFilters}

@@ -107,6 +107,7 @@ export function AuditLogsStats() {
   return (
     <div className="space-y-6">
       <FilterCard
+        screenId="audit-stats"
         actions={
           <FilterActions
             onApply={applyFilters}
