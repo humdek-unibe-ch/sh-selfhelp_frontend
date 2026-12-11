@@ -5,7 +5,6 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import {
-    createContext,
     useContext,
     useState,
     type ReactNode,
@@ -19,6 +18,8 @@ import { useAuthUser } from '../../../hooks/useUserData';
 import { usePublicLanguages } from '../../../hooks/useLanguages';
 import { writeBrowserCookie } from '../../../utils/auth.utils';
 import { LANG_COOKIE, LONG_LIVED_COOKIE_MAX_AGE } from '../../../config/cookie-names';
+import { setRequestLanguageId } from '../../../api/request-language';
+import { LanguageContext, type ILanguageContextValue } from './language-context';
 
 /**
  * Language context.
@@ -46,15 +47,6 @@ import { LANG_COOKIE, LONG_LIVED_COOKIE_MAX_AGE } from '../../../config/cookie-n
  * Query. That removes a redundant source of truth and keeps the flag in sync
  * with the actual network state.
  */
-interface ILanguageContextValue {
-    currentLanguageId: number;
-    setCurrentLanguageId: (languageId: number) => void;
-    languages: ILanguage[];
-    setLanguages: (languages: ILanguage[]) => void;
-}
-
-const LanguageContext = createContext<ILanguageContextValue | null>(null);
-
 interface ILanguageProviderProps {
     children: ReactNode;
     /**
@@ -110,6 +102,12 @@ export function LanguageProvider({ children, initialLanguageId, initialLanguages
         writeBrowserCookie(LANG_COOKIE, String(languageId), LONG_LIVED_COOKIE_MAX_AGE);
         setCurrentLanguageIdState((prev) => (prev === languageId ? prev : languageId));
     }, []);
+
+    // Every visitor request names this language (`language_id`). Set during render, not in an
+    // effect: the effects of the children (their first requests) run before the provider's.
+    if (typeof window !== 'undefined') {
+        setRequestLanguageId(currentLanguageId > 0 ? currentLanguageId : null);
+    }
 
     const lastSyncedUserRef = useRef<number | null>(null);
     useEffect(() => {

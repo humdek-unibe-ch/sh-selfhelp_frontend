@@ -65,6 +65,7 @@ import {
 } from '../utils/page-draft-version.utils';
 import { clearStaleConflict, notifyPageEditConflict } from '../utils/page-edit-conflict.utils';
 import { PAGE_LOCKED_ERROR, STALE_PAGE_VERSION_ERROR, type IPageLockStatus } from '@selfhelp/shared';
+import { getRequestLanguageId } from './request-language';
 
 declare module 'axios' {
     export interface InternalAxiosRequestConfig {
@@ -102,6 +103,12 @@ export const apiClient = apiClientRaw;
 
 const UNSAFE_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 
+/** True for a request to the admin API (`/admin/...`, also written `admin/...` or `/api/admin/...`). */
+function isAdminRequestPath(url: string | undefined): boolean {
+    const path = (url ?? '').replace(/^\/?(api\/)?/, '/');
+    return path.startsWith('/admin/') || path === '/admin';
+}
+
 apiClientRaw.interceptors.request.use(
     async (config) => {
         const method = (config.method || 'get').toLowerCase();
@@ -109,6 +116,18 @@ apiClientRaw.interceptors.request.use(
             const csrf = readCookieValue(CSRF_COOKIE);
             if (csrf) {
                 config.headers.set('X-CSRF-Token', csrf);
+            }
+        }
+        // A visitor request names the visitor's language, so the server answers its messages in it.
+        const languageId = getRequestLanguageId();
+        if (languageId !== null && !isAdminRequestPath(config.url) && !(config.url ?? '').includes('language_id=')) {
+            // `URLSearchParams` keeps duplicate pairs (a list's raw URL state); spreading it would drop them all.
+            if (config.params instanceof URLSearchParams) {
+                if (!config.params.has('language_id')) {
+                    config.params.set('language_id', String(languageId));
+                }
+            } else if ((config.params as Record<string, unknown> | undefined)?.language_id === undefined) {
+                config.params = { ...(config.params as Record<string, unknown> | undefined), language_id: languageId };
             }
         }
         // Draft write of a page (C8): wait for the page's earlier write, then name the version
