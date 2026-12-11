@@ -3,7 +3,7 @@
 Audience: frontend developers.
 Status: active.
 Applies to: frontend 0.1.70 with core 0.1.43 and later.
-Last verified: 2026-11-12.
+Last verified: 2026-12-11.
 Source of truth: `src/api/admin/asset.api.ts`, `src/hooks/useAssets.ts`, `src/app/components/cms/assets/`, and the backend contract in `sh-selfhelp_backend/docs/reference/api/06-admin-assets.md`.
 
 ## Model
@@ -43,8 +43,11 @@ Source of truth: `src/api/admin/asset.api.ts`, `src/hooks/useAssets.ts`, `src/ap
 
 ## Screens
 
-`AssetsPage` (`/admin/assets`), built like the other admin lists (`PageHeader`,
-filter card with `FilterActions`, `AdminTableFooter`):
+`AssetsPage` (`/admin/assets`), built like the other admin lists (`PageHeader` with the
+**Filters** button, the filter card with `FilterActions`, `AdminTableFooter` above and below the
+table, column names that stay on top while the rows scroll in a screen-high box). The folder tree
+keeps its own rows instead of `AdminDataTable`, because of drag and drop (decided in the admin UI
+audit, wave 1):
 
 | Piece | What it does |
 | --- | --- |
