@@ -267,6 +267,19 @@ Linting is mandatory whenever code is changed. ESLint uses the flat config in `e
 - CI enforces this gate as blocking: `npm run lint -- --max-warnings=0`, the TypeScript check, and `npm test` must pass on every PR/push to `main` (`plugin-runtime-check.yml` runs headers/tsc/lint/build; `frontend-tests.yml` runs the Vitest suite) and again before any tagged Docker publish/GitHub release (`frontend-release.yml`, `publish-verify.yml`). Generated output (`coverage/**`, `.next/**`, `dist/**`, `test-results/**`, `playwright-report/**`) is ignored by the flat config so `--max-warnings=0` is deterministic. Never merge or release on a red gate, and do not weaken these workflows to go green.
 
 ## Admin UI Consistency Rules
+- **Use the `impeccable` skill for every admin screen.** Before building,
+  redesigning, critiquing or polishing an admin or plugin admin screen,
+  read `.agents/skills/impeccable/SKILL.md` and follow it, whatever agent
+  you are (it is a plain Agent Skills folder; `.claude/skills/impeccable/`
+  only points Claude Code to it). It follows `PRODUCT.md` (who uses the
+  admin) and `DESIGN.md` (the admin look: Mantine tokens, the shared
+  parts, layout rules, mistakes to avoid) in the repository root; keep
+  those two files true. Its launcher is installed (live mode, context,
+  detector); its hooks are left off on purpose (see
+  `.agents/skills/impeccable/NOTICE.md`); do not turn them on without
+  reading them and asking. Where the skill and the
+  rules in this file disagree, this file wins. How it fits together:
+  `docs/developer/admin-ui-design-context.md`.
 - **The admin has one look** (workspace `concepts/rules.md`, rule 12.2).
   Build every admin screen from the shared parts and add no second
   style of something that exists: `ModalWrapper` for modals;

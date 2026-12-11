@@ -4,9 +4,10 @@ SPDX-License-Identifier: MPL-2.0
 */
 "use client";
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Group, Stack, Text, Badge } from '@mantine/core';
 import { usePublicLanguages } from '../../../../../hooks/useLanguages';
+import { FieldLabelContext } from '../../../shared/common/field-label-context';
 import { RichTextField } from '../../shared/field-components/RichTextField';
 import { TextInputWithMentions } from '../../shared/field-components/TextInputWithMentions';
 
@@ -42,6 +43,8 @@ export function GroupedTranslationInput({
   dataVariables,
 }: IGroupedTranslationInputProps) {
   const [activeLanguage, setActiveLanguage] = useState<string>('');
+  const subjectLabelId = useId();
+  const bodyLabelId = useId();
   const { languages: languagesData } = usePublicLanguages();
 
   // Get translation status for all languages
@@ -116,39 +119,43 @@ export function GroupedTranslationInput({
         <Stack gap="md">
           {/* Subject Field */}
           <Stack gap="xs">
-            <Text size="sm" fw={500}>
+            <Text id={subjectLabelId} size="sm" fw={500}>
               Subject
               {!activeLanguageData.hasSubjectTranslation && (
                 <span style={{ color: 'red', marginLeft: 8 }}>•</span>
               )}
             </Text>
-            <TextInputWithMentions
-              fieldId={parseInt(activeLanguage) * 1000 + 1}
-              value={subjectValue[activeLanguageData.id] || ''}
-              onChange={handleSubjectChange}
-              placeholder={subjectPlaceholders?.[activeLanguageData.id] || subjectPlaceholder || `Enter subject for ${activeLanguageData.language}`}
-              required={required}
-              dataVariables={dataVariables}
-            />
+            <FieldLabelContext.Provider value={{ id: subjectLabelId, text: 'Subject' }}>
+              <TextInputWithMentions
+                fieldId={parseInt(activeLanguage) * 1000 + 1}
+                value={subjectValue[activeLanguageData.id] || ''}
+                onChange={handleSubjectChange}
+                placeholder={subjectPlaceholders?.[activeLanguageData.id] || subjectPlaceholder || `Enter subject for ${activeLanguageData.language}`}
+                required={required}
+                dataVariables={dataVariables}
+              />
+            </FieldLabelContext.Provider>
           </Stack>
 
           {/* Body Field */}
           <Stack gap="xs">
-            <Text size="sm" fw={500}>
+            <Text id={bodyLabelId} size="sm" fw={500}>
               Body
               {!activeLanguageData.hasBodyTranslation && (
                 <span style={{ color: 'red', marginLeft: 8 }}>•</span>
               )}
             </Text>
-            <RichTextField
-              fieldId={parseInt(activeLanguage) * 1000 + 2} // Unique field ID
-              value={bodyValue[activeLanguageData.id] || ''}
-              onChange={handleBodyChange}
-              placeholder={bodyPlaceholders?.[activeLanguageData.id] || bodyPlaceholder || `Enter body content for ${activeLanguageData.language}`}
-              label=""
-              required={required}
-              dataVariables={dataVariables}
-            />
+            <FieldLabelContext.Provider value={{ id: bodyLabelId, text: 'Body' }}>
+              <RichTextField
+                fieldId={parseInt(activeLanguage) * 1000 + 2} // Unique field ID
+                value={bodyValue[activeLanguageData.id] || ''}
+                onChange={handleBodyChange}
+                placeholder={bodyPlaceholders?.[activeLanguageData.id] || bodyPlaceholder || `Enter body content for ${activeLanguageData.language}`}
+                label=""
+                required={required}
+                dataVariables={dataVariables}
+              />
+            </FieldLabelContext.Provider>
           </Stack>
         </Stack>
       )}

@@ -383,7 +383,7 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
         return [
             { label: section.style.name.toUpperCase(), color: 'blue' },
             ...(section.style.canHaveChildren ? [{ label: 'CAN HAVE CHILDREN', color: 'green' }] : []),
-            { label: `TYPE ID · ${section.style.typeId ?? 'UNDEFINED'}`, color: 'gray' }
+            ...(section.style.typeId ? [{ label: `TYPE ID · ${section.style.typeId}`, color: 'gray' }] : []),
         ];
     }, [sectionDetailsData]);
 

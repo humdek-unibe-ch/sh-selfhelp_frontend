@@ -367,7 +367,7 @@ function MenuItemRow({
                                 </ActionIcon>
                             </Tooltip>
                         ) : null}
-                        <HistoryActionIcon onOpen={() => onHistory(item)} />
+                        <HistoryActionIcon itemLabel={display.primary} onOpen={() => onHistory(item)} />
                         {item.item_type !== 'page' ? (
                             <Badge variant="light" size="sm">
                                 {ITEM_TYPE_LABELS[item.item_type] ?? item.item_type}

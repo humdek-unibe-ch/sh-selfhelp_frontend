@@ -3,109 +3,125 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 
-.filterCard {
+.filterField {
+  flex: 1;
+  min-width: 0;
+}
+
+.outlookRow {
+  min-width: 0;
+}
+
+.outlookIcon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.outlookText {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.kindChipGroup {
-  flex-wrap: wrap;
+.outlookWhen {
+  flex: 0 0 auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.dayHeading {
-  margin-top: var(--mantine-spacing-md);
-  margin-bottom: var(--mantine-spacing-xs);
+.timeCol {
+  width: 7rem;
 }
 
-.chain {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
+.actionCol {
+  width: 3rem;
 }
 
-.chainChildren {
-  margin-left: var(--mantine-spacing-lg);
-  padding-left: var(--mantine-spacing-md);
-  border-left: 2px solid var(--mantine-color-gray-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
+.timeCell {
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  vertical-align: top;
 }
 
-.eventCard {
-  width: 100%;
+.dayRow th {
+  background-color: var(--mantine-color-gray-0);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
   text-align: left;
+}
+
+[data-mantine-color-scheme='dark'] .dayRow th {
+  background-color: var(--mantine-color-dark-6);
+}
+
+.what {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.child {
+  padding-left: var(--mantine-spacing-lg);
+}
+
+.whatText {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
-  word-break: break-word;
 }
 
-.eventCard:focus-visible {
-  outline: 2px solid var(--mantine-color-blue-filled);
-  outline-offset: 2px;
+.mutedRow {
+  opacity: 0.7;
 }
 
-.eventCardInteractive {
-  position: relative;
-  cursor: pointer;
+.detailsRow td {
+  background-color: var(--mantine-color-gray-0);
 }
 
-/* The one transparent button that opens the card; it covers the card, buttons inside the card sit above it. */
-.eventCardOpen {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+[data-mantine-color-scheme='dark'] .detailsRow td {
+  background-color: var(--mantine-color-dark-7);
+}
+
+.details {
+  padding: var(--mantine-spacing-xs) 0;
+}
+
+/* The width of the row icon (ThemeIcon size sm) plus the gap after it, so the
+   details line up with the headline text of their row. */
+.detailsAlign {
+  padding-left: calc(1.375rem * var(--mantine-scale) + var(--mantine-spacing-sm));
+}
+
+.detailsAlign.child {
+  padding-left: calc(var(--mantine-spacing-lg) + 1.375rem * var(--mantine-scale) + var(--mantine-spacing-sm));
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
   margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  cursor: pointer;
 }
 
-.eventCardOpen:focus-visible {
-  outline: 2px solid var(--mantine-color-blue-filled);
-  outline-offset: 2px;
+.fact dt {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
 }
 
-.eventCardInteractive button:not(.eventCardOpen),
-.eventCardInteractive a {
-  position: relative;
-  z-index: 1;
-}
-
-.eventCardMuted {
-  cursor: default;
-  opacity: 0.65;
-}
-
-.eventTitle {
+.fact dd {
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
   overflow-wrap: anywhere;
-}
-
-.hiddenIcon {
-  color: var(--mantine-color-gray-6);
 }
 
 .testClockPanel {
   flex-wrap: wrap;
 }
 
-@media (max-width: 390px) {
-  .filterStack {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .dateRangeInput {
-    width: 100%;
-  }
-
-  .kindChipGroup {
-    width: 100%;
-  }
-
-  .chainChildren {
-    margin-left: var(--mantine-spacing-sm);
-    padding-left: var(--mantine-spacing-sm);
+@media (max-width: 768px) {
+  .filterField {
+    min-width: 12rem;
   }
 }

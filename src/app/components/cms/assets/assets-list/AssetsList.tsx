@@ -14,11 +14,9 @@ import {
   Select,
   Stack,
   Paper,
-  Card,
   Checkbox,
   Button,
   Box,
-  LoadingOverlay,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import {
@@ -48,9 +46,9 @@ import { AssetFormModal } from '../asset-form-modal/AssetFormModal';
 import { AssetFolderAccessModal } from '../asset-folder-access-modal/AssetFolderAccessModal';
 import { BulkGroupMembershipModal } from '../../users/users-list/BulkGroupMembershipModal';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import type { IAsset, IAssetFolder } from '../../../../../api/admin/asset.api';
-import { AdminTableFooter, adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles } from '../../shared/admin-table';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { useAuthUser } from '../../../../../hooks/useUserData';
@@ -64,7 +62,7 @@ import { useSyncedAssetSelection } from './useSyncedAssetSelection';
 import { FolderNode } from './FolderTree';
 import { NewFolderRow } from './FolderNameField';
 import { MoveToFolderModal, TOP_LEVEL } from './MoveToFolderModal';
-import { DragStatusBar, TopLevelDropZone } from './TopLevelDropZone';
+import { DragStatusBar } from './DragStatusBar';
 import { useAssetDropMonitor, type IAssetDrop } from './assets-dnd';
 import { AssetTreeProvider, type IAssetTreeContext } from './assets-tree.context';
 
@@ -89,7 +87,7 @@ const BULK_COPY = {
   },
 };
 
-const DEFAULT_FILTERS = { search: '', groupId: null as string | null, pageSize: 20 };
+const DEFAULT_FILTERS = { search: '', groupId: null as string | null, pageSize: 20, showDeleted: false };
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -125,11 +123,11 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
   const [renamingId, setRenamingId] = useState<number | null>(null);
   // undefined = no new folder is being named; null = at the top level; id = inside that folder.
   const [creatingIn, setCreatingIn] = useState<number | null | undefined>(undefined);
-  const [showDeleted, setShowDeleted] = useState(false);
   const [restoringAssetId, setRestoringAssetId] = useState<number | null>(null);
   const [restoringFolderId, setRestoringFolderId] = useState<number | null>(null);
 
-  const deletedFilter = deletedFilterFor(showDeleted);
+  // "Show deleted" is part of the draft: the list changes on Apply Filters, like every other filter.
+  const deletedFilter = deletedFilterFor(filters.showDeleted);
 
   const deleteAssetMutation = useDeleteAsset();
   const restoreAssetMutation = useRestoreAsset();
@@ -174,7 +172,7 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
     deleted: deletedFilter,
   }), [page, pageSize, filters, searching, deletedFilter]);
 
-  const { data: assetsData, isLoading, isFetching, error, refetch } = useAssets(queryParams);
+  const { data: assetsData, isLoading, error, refetch } = useAssets(queryParams, { keepPrevious: true });
   const { data: allAssetsData } = useAssets({ page: 1, pageSize: 1 });
   const { data: groupsData } = useAllGroups();
   const assets = useMemo(() => assetsData?.assets ?? [], [assetsData]);
@@ -436,15 +434,17 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
   });
 
   return (
-    <Card>
+    <div>
       <AssetTreeProvider value={tree}>
       <Stack gap="md">
         <PageHeader
           title="Assets Management"
           subtitle="Upload and manage media files. Assets without groups are public; add groups to restrict who can see them."
-          badge={allAssetsData?.pagination.total ?? 0}
+          badge={allAssetsData?.pagination.total}
+          badgeLoading={allAssetsData === undefined && isLoading}
           badgeAriaLabel="assets"
         >
+          <FilterToggleButton screenId="assets" appliedCount={appliedFilterCount(filters, DEFAULT_FILTERS)} />
           {permissions.canCreate && (
             <Button
               variant="default"
@@ -460,68 +460,64 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
           {headerActions}
         </PageHeader>
 
-        <Card withBorder p="md">
-          <Group gap="md" align="flex-end" justify="space-between">
-            <Group gap="md" align="flex-end" style={{ flex: 1 }}>
-              <TextInput
-                aria-label="Search assets"
-                placeholder="Search all folders by name or alt text..."
-                leftSection={<IconSearch size={16} />}
-                rightSection={
-                  draft.search ? (
-                    <ActionIcon variant="subtle" color="gray" onClick={() => setDraft({ ...draft, search: '' })} size="sm" aria-label="Clear search">
-                      <IconX size={14} />
-                    </ActionIcon>
-                  ) : null
-                }
-                value={draft.search}
-                onChange={(e) => setDraft({ ...draft, search: e.currentTarget.value })}
-                onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
-                style={{ flex: 1, minWidth: 200 }}
-              />
-              <Select
-                aria-label="Filter by group"
-                placeholder="All groups"
-                data={groupFilterOptions}
-                value={draft.groupId}
-                onChange={(value) => setDraft({ ...draft, groupId: value })}
-                clearable
-                searchable
-                w={200}
-              />
-            </Group>
-            <Group justify="flex-end" gap="md" align="flex-end">
-              <Select
-                label="Rows per page"
-                data={['10', '20', '50', '100']}
-                value={draft.pageSize.toString()}
-                onChange={(value) => value && setDraft({ ...draft, pageSize: Number.parseInt(value, 10) })}
-                withCheckIcon={false}
-                allowDeselect={false}
-                w={110}
-              />
-              {permissions.canDelete ? (
-                <ShowDeletedSwitch
-                  checked={showDeleted}
-                  onChange={setShowDeleted}
-                  itemsLabel="assets"
-                />
-              ) : null}
-              <FilterActions
-                onApply={applyFilters}
-                onReset={resetFilters}
-                onRefresh={() => void refetch()}
-                isFetching={isFetching}
-                isApplyDisabled={draft === filters}
-              />
-            </Group>
-          </Group>
-        </Card>
+        <FilterCard
+          screenId="assets"
+          actions={
+            <FilterActions
+              onApply={applyFilters}
+              onReset={resetFilters}
+              onRefresh={() => refetch()}
+              isApplyDisabled={sameFilterValues(draft, filters)}
+            />
+          }
+        >
+          <TextInput
+            label="Search assets"
+            placeholder="Search all folders by name or alt text..."
+            leftSection={<IconSearch size={16} />}
+            rightSection={
+              draft.search ? (
+                <ActionIcon variant="subtle" color="gray" onClick={() => setDraft({ ...draft, search: '' })} size="sm" aria-label="Clear search">
+                  <IconX size={14} />
+                </ActionIcon>
+              ) : null
+            }
+            value={draft.search}
+            onChange={(e) => setDraft({ ...draft, search: e.currentTarget.value })}
+            onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+            style={{ flex: '1 1 280px' }}
+          />
+          <Select
+            label="Group"
+            placeholder="All groups"
+            data={groupFilterOptions}
+            value={draft.groupId}
+            onChange={(value) => setDraft({ ...draft, groupId: value })}
+            clearable
+            searchable
+            w={200}
+          />
+          {permissions.canDelete ? (
+            <ShowDeletedSwitch
+              checked={draft.showDeleted}
+              onChange={(checked) => setDraft({ ...draft, showDeleted: checked })}
+              itemsLabel="assets"
+              label="Deleted"
+            />
+          ) : null}
+          <Select
+            label="Rows per page"
+            data={['10', '20', '50', '100']}
+            value={draft.pageSize.toString()}
+            onChange={(value) => value && setDraft({ ...draft, pageSize: Number.parseInt(value, 10) })}
+            withCheckIcon={false}
+            allowDeselect={false}
+            w={110}
+          />
+        </FilterCard>
 
-        {searching ? (
+        {searching && (
           <Text size="sm" c="dimmed">Results from all folders. Reset the filters to browse folders again.</Text>
-        ) : (
-          <TopLevelDropZone />
         )}
 
         {selected.size > 0 && (
@@ -573,9 +569,23 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         <DragStatusBar />
 
         <div className={tableStyles.tableWrapper} data-dragging={dragging || undefined}>
-          <LoadingOverlay visible={isFetching} />
-          <Box className={tableStyles.tableScrollContainer}>
-              <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
+          {assetsData?.pagination && (
+            <AdminTableFooter
+              position="top"
+              totalCount={assetsData.pagination.total}
+              itemLabel="assets"
+              pagination={{
+                page,
+                pageSize,
+                totalPages: assetsData.pagination.totalPages,
+                onPageChange: setPage,
+              }}
+            />
+          )}
+          {/* Like the shared admin table: the rows scroll inside a box no taller than the screen, under column names that stay on top. */}
+          <Box className={`${tableStyles.tableScrollContainer} ${tableStyles.fitScreen}`}>
+              {/* Fixed layout: opening a folder must not shift the columns (the Asset column takes the rest). */}
+              <Table highlightOnHover stickyHeader verticalSpacing="sm" horizontalSpacing="md" className={tableStyles.fixedLayout} miw={760}>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th w={40} className={tableStyles.tableHeader}>
@@ -589,11 +599,13 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
                     </Table.Th>
                     <Table.Th className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Asset</span></Table.Th>
                     <Table.Th w={110} className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Type</span></Table.Th>
-                    <Table.Th className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Who can see it</span></Table.Th>
-                    <Table.Th w={150} className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Actions</span></Table.Th>
+                    <Table.Th w={220} className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Who can see it</span></Table.Th>
+                    <Table.Th w={176} className={tableStyles.tableHeader}><span className={tableStyles.colHeader}>Actions</span></Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
+                  {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
+                  {isLoading && <AdminTableSkeletonRows columns={5} />}
                   {searching ? (
                     assets.map((asset) => <AssetRow key={asset.id} asset={asset} depth={null} folderLink={folderLinkFor(asset)} />)
                   ) : (
@@ -712,6 +724,6 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
         <Text size="sm">{CAN_BE_RESTORED_TEXT} The files and history stay on the server.</Text>
       </ModalWrapper>
 
-    </Card>
+    </div>
   );
 }

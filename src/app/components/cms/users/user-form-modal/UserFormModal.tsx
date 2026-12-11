@@ -21,7 +21,7 @@ import {
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { USER_QUERY_KEYS, useCreateUser, useUpdateUser, useUser } from '../../../../../hooks/useUsers';
-import { showErrorNotification, showSuccessNotification } from '../../../../../utils/mutation-error-handler';
+import { showErrorNotification } from '../../../../../utils/mutation-error-handler';
 import type { ICreateUserRequest, IUpdateUserRequest } from '../../../../../types/requests/admin/users.types';
 import { useAllGroups } from '../../../../../hooks/useGroups';
 import { useAllRoles } from '../../../../../hooks/useRoles';
@@ -146,10 +146,6 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
                     is_test: values.isTest,
                 };
                 await createUserMutation.mutateAsync(createData);
-                showSuccessNotification(
-                    'User Created',
-                    'User created successfully'
-                );
             } else if (userId) {
                 const updateData: IUpdateUserRequest = {
                     name: values.name || undefined,
@@ -161,10 +157,6 @@ export function UserFormModal({ opened, onClose, userId, mode }: IUserFormModalP
                     is_test: values.isTest,
                 };
                 await updateUserMutation.mutateAsync({ userId, userData: updateData });
-                showSuccessNotification(
-                    'User Updated',
-                    'User updated successfully'
-                );
             }
 
             onClose();

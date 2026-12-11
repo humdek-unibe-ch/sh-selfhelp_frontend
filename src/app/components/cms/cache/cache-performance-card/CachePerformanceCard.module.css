@@ -1,0 +1,15 @@
+/*
+SPDX-FileCopyrightText: 2026 Humdek, University of Bern
+SPDX-License-Identifier: MPL-2.0
+*/
+/* One cache category; the best one gets a yellow border. Both switch with the colour scheme, and the
+   coloured hit/miss numbers keep their contrast on the plain surface in light and dark. */
+.category {
+    border-radius: var(--mantine-radius-md);
+    background-color: var(--mantine-color-default);
+    border: 1px solid var(--mantine-color-default-border);
+}
+
+.categoryTop {
+    border-color: var(--mantine-color-yellow-outline);
+}

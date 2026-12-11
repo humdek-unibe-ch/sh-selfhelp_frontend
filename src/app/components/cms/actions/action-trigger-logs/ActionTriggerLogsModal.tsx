@@ -32,6 +32,7 @@ import { ARMS_HIDDEN_EXPLANATION, isApiErrorCode } from '../../../../../utils/ap
 import { ActionOutcomeTree } from '../outcome-tree/ActionOutcomeTree';
 import { ActionRefHistoryLink } from '../../scheduled-jobs/action-ref-link/ActionRefHistoryLink';
 import { describeTriggerCode } from '../../../../../utils/trigger-words';
+import { AdminDateTime } from '../../shared/admin-date-time';
 import type { IActionTriggerLogItem } from '../../../../../types/responses/admin/actions.types';
 
 const PAGE_SIZE = 20;
@@ -80,7 +81,7 @@ function TriggerLogRow({
           </UnstyledButton>
         </TableTd>
         <TableTd>
-          <Text size="sm">{new Date(item.occurred_at).toLocaleString()}</Text>
+          <AdminDateTime value={item.occurred_at} />
         </TableTd>
         <TableTd>
           <Text size="sm">{describeTriggerCode(item.trigger)}</Text>

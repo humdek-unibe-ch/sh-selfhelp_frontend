@@ -7,7 +7,6 @@ SPDX-License-Identifier: MPL-2.0
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-    flexRender,
     getCoreRowModel,
     useReactTable,
     type ColumnDef,
@@ -15,13 +14,6 @@ import {
     type OnChangeFn,
 } from '@tanstack/react-table';
 import {
-    Table,
-    TableTbody,
-    TableTd,
-    TableThead,
-    TableTh,
-    TableTr,
-
     Stack,
     Card,
     Group,
@@ -29,19 +21,22 @@ import {
     Text,
     Badge,
     ActionIcon,
-    LoadingOverlay,
     TextInput,
     NumberInput,
     Select,
-    MultiSelect,
-    Box} from '@mantine/core';
+    MultiSelect} from '@mantine/core';
 
 import {
     IconSearch,
     IconX,
     IconDownload,
     IconSparkles,
+    IconCircleCheck,
+    IconCircleDashed,
+    IconTicket,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../store/adminTableColumns.store';
+import { useStatusTilesOpen } from '../../../store/statusTiles.store';
 import { notifications } from '@mantine/notifications';
 import { downloadBlobFile, generateExportFilename } from '../../../../utils/export-import.utils';
 import { useRegistrationCodes, useRegistrationCodesStats, useExportRegistrationCodes, useGenerateRegistrationCodes } from '../../../../hooks/useRegistrationCodes';
@@ -51,32 +46,12 @@ import { useCanReadRegistrationCodes, useCanCreateRegistrationCodes } from '../.
 import { ROUTES } from '../../../../config/routes.config';
 import { PageHeader } from '../../shared/common/PageHeader';
 import { EmptyState } from '../../shared/common/EmptyState';
-import { FilterActions } from '../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../shared/common/FilterControls';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../shared/admin-table';
-import { RegistrationCodesStatsTiles } from './RegistrationCodesStatsTiles';
+import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../shared/admin-table';
+import { StatusTiles } from '../shared/status-tiles';
+import { AdminDateTime } from '../shared/admin-date-time';
 import type { IRegistrationCode, IRegistrationCodesListParams } from '../../../../types/responses/admin/registration-codes.types';
-
-/**
- * Registration-code timestamps arrive from the backend as UTC "Y-m-d H:i:s".
- * Render them in a fixed locale + UTC zone so server and client produce
- * identical text (no hydration mismatch, no browser-locale/timezone drift).
- */
-function formatTimestamp(value: string | null): string {
-    if (!value) return '';
-    const iso = value.includes('T') ? value : value.replace(' ', 'T') + 'Z';
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'UTC',
-        hour12: false,
-    }) + ' UTC';
-}
 
 const DEFAULT_PARAMS: IRegistrationCodesListParams = {
     page: 1,
@@ -206,6 +181,8 @@ export function RegistrationCodesPage() {
     const columns = useMemo<ColumnDef<IRegistrationCode>[]>(() => [
         {
             accessorKey: 'code',
+            meta: { label: 'Code', pinned: true, width: 200 },
+            enableHiding: false,
             header: () => <span className={tableStyles.colHeader}>Code</span>,
             cell: ({ row }) => (
                 <span className={tableStyles.monoCell}>{row.original.code}</span>
@@ -213,6 +190,7 @@ export function RegistrationCodesPage() {
         },
         {
             accessorKey: 'group_names',
+            meta: { label: 'Groups', width: 160 },
             header: () => <span className={tableStyles.colHeader}>Groups</span>,
             cell: ({ row }) => {
                 const names = row.original.group_names;
@@ -228,6 +206,7 @@ export function RegistrationCodesPage() {
         },
         {
             accessorKey: 'is_consumed',
+            meta: { label: 'Status', width: 120 },
             header: () => <span className={tableStyles.colHeader}>Status</span>,
             cell: ({ row }) => (
                 <Badge variant="light" color={row.original.is_consumed ? 'gray' : 'green'} size="sm" radius="sm">
@@ -237,24 +216,25 @@ export function RegistrationCodesPage() {
         },
         {
             accessorKey: 'created_at',
+            meta: { label: 'Created', width: 170 },
             header: ({ column }) => <SortHeader label="Created" column={column} />,
             cell: ({ row }) => (
-                <Text size="sm" c="dimmed">{formatTimestamp(row.original.created_at)}</Text>
+                <AdminDateTime value={row.original.created_at} zoneless="utc" c="dimmed" />
             ),
             enableSorting: true,
         },
         {
             accessorKey: 'consumed_at',
+            meta: { label: 'Consumed', width: 170 },
             header: ({ column }) => <SortHeader label="Consumed" column={column} />,
             cell: ({ row }) => (
-                row.original.consumed_at
-                    ? <Text size="sm" c="dimmed">{formatTimestamp(row.original.consumed_at)}</Text>
-                    : <Text size="sm" c="dimmed">—</Text>
+                <AdminDateTime value={row.original.consumed_at} zoneless="utc" c="dimmed" />
             ),
             enableSorting: true,
         },
         {
             accessorKey: 'user_email',
+            meta: { label: 'Registered user' },
             header: () => <span className={tableStyles.colHeader}>Registered User</span>,
             cell: ({ row }) => (
                 row.original.user_email
@@ -264,6 +244,11 @@ export function RegistrationCodesPage() {
         },
     ], []);
 
+     
+    const statusTiles = useStatusTilesOpen('registration-codes');
+
+     
+    const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('registration-codes', ['consumed_at']);
     // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
     const table = useReactTable({
         data: data?.codes ?? [],
@@ -271,8 +256,10 @@ export function RegistrationCodesPage() {
         getCoreRowModel: getCoreRowModel(),
         manualSorting: true,
         manualPagination: true,
-        state: { sorting },
+        state: { sorting, columnVisibility },
         onSortingChange: handleSortingChange,
+        onColumnVisibilityChange,
+        initialState: { columnVisibility: defaultColumnVisibility },
         enableSortingRemoval: false,
     });
 
@@ -294,14 +281,17 @@ export function RegistrationCodesPage() {
 
     return (
         <>
-            <Card>
+            <div>
                 <Stack gap="md">
                     <PageHeader
                         title="Registration Codes"
                         subtitle="Manage invitation codes required for user registration when open registration is disabled"
-                        badge={data?.pagination.totalCount ?? 0}
+                        badge={statsData?.total}
+                        badgeLoading={isLoadingStats}
                         badgeAriaLabel="codes"
+                        badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'registration-codes-counts' }}
                     >
+                        <FilterToggleButton screenId="registration-codes" appliedCount={appliedFilterCount(params, DEFAULT_PARAMS)} />
                         {canReadRegistrationCodes && (
                             <Button
                                 variant="light"
@@ -322,111 +312,90 @@ export function RegistrationCodesPage() {
                         )}
                     </PageHeader>
 
-                    <RegistrationCodesStatsTiles
-                        stats={statsData}
+                    <StatusTiles
+                        noun="codes"
+                        tiles={[
+                            { key: undefined, label: 'Total codes', count: statsData?.total, color: 'blue', icon: IconTicket },
+                            { key: 'available', label: 'Available', count: statsData?.available, color: 'green', icon: IconCircleCheck },
+                            { key: 'used', label: 'Used', count: statsData?.used, color: 'gray', icon: IconCircleDashed },
+                        ]}
                         isLoading={isLoadingStats}
                         isError={isStatsError}
-                        activeStatus={params.status ?? 'all'}
+                        activeKey={params.status}
+                        id="registration-codes-counts"
+                        opened={statusTiles.opened}
                     />
 
-                    {/* Filters */}
-                    <Card withBorder p="md">
-                        <Group gap="md" align="flex-end" justify="space-between">
-                            <Group gap="md" style={{ flex: 1 }}>
-                                <TextInput aria-label="Search codes"
-                                    placeholder="Search codes..."
-                                    leftSection={<IconSearch size={16} />}
-                                    rightSection={
-                                        filterParams.search ? (
-                                            <ActionIcon aria-label="Clear search" variant="subtle" color="gray" size="sm" onClick={handleClearSearch}>
-                                                <IconX size={14} />
-                                            </ActionIcon>
-                                        ) : null
-                                    }
-                                    value={filterParams.search ?? ''}
-                                    onChange={e => handleSearch(e.currentTarget.value)}
-                                    style={{ flex: 1 }}
-                                />
-                                <Select aria-label="Filter by group"
-                                    placeholder="Filter by group"
-                                    data={groupOptions}
-                                    value={filterParams.id_groups ? String(filterParams.id_groups) : null}
-                                    onChange={v => setFilterParams(p => ({ ...p, id_groups: v ? Number(v) : undefined, page: 1 }))}
-                                    clearable
-                                    searchable
-                                    w={180}
-                                />
-                                <Select aria-label="Filter by status"
-                                    placeholder="Filter by status"
-                                    data={[
-                                        { value: 'available', label: 'Available' },
-                                        { value: 'used', label: 'Used' },
-                                    ]}
-                                    value={filterParams.status ?? null}
-                                    onChange={v => setFilterParams(p => ({ ...p, status: (v as IRegistrationCodesListParams['status']) ?? undefined, page: 1 }))}
-                                    clearable
-                                    w={150}
-                                />
-                            </Group>
-                            <Group justify="flex-end" gap="md" align="flex-end">
-                                <Select
-                                    label="Rows per page"
-                                    value={filterParams.pageSize?.toString() ?? '20'}
-                                    onChange={handlePageSizeChange}
-                                    data={[
-                                        { value: '10', label: '10' },
-                                        { value: '20', label: '20' },
-                                        { value: '50', label: '50' },
-                                        { value: '100', label: '100' },
-                                    ]}
-                                    withCheckIcon={false}
-                                    allowDeselect={false}
-                                    w={110}
-                                />
-
-                                <FilterActions
-                                    onApply={handleApplyFilters}
-                                    onReset={handleResetFilters}
-                                    onRefresh={refetch}
-                                    isFetching={isFetching}
-                                    isApplyDisabled={filterParams === params}
-                                />
-                            </Group>
-                        </Group>
-                    </Card>
+                    <FilterCard
+                        screenId="registration-codes"
+                        actions={
+                            <FilterActions
+                                onApply={handleApplyFilters}
+                                onReset={handleResetFilters}
+                                onRefresh={refetch}
+                                isApplyDisabled={sameFilterValues(filterParams, params)}
+                            />
+                        }
+                    >
+                        <TextInput label="Search codes"
+                            placeholder="Search codes..."
+                            leftSection={<IconSearch size={16} />}
+                            rightSection={
+                                filterParams.search ? (
+                                    <ActionIcon aria-label="Clear search" variant="subtle" color="gray" size="sm" onClick={handleClearSearch}>
+                                        <IconX size={14} />
+                                    </ActionIcon>
+                                ) : null
+                            }
+                            value={filterParams.search ?? ''}
+                            onChange={e => handleSearch(e.currentTarget.value)}
+                            style={{ flex: '1 1 280px' }}
+                        />
+                        <Select
+                            label="Group"
+                            placeholder="All groups"
+                            data={groupOptions}
+                            value={filterParams.id_groups ? String(filterParams.id_groups) : null}
+                            onChange={v => setFilterParams(p => ({ ...p, id_groups: v ? Number(v) : undefined, page: 1 }))}
+                            clearable
+                            searchable
+                            w={180}
+                        />
+                        <Select
+                            label="Status"
+                            placeholder="All"
+                            data={[
+                                { value: 'available', label: 'Available' },
+                                { value: 'used', label: 'Used' },
+                            ]}
+                            value={filterParams.status ?? null}
+                            onChange={v => setFilterParams(p => ({ ...p, status: (v as IRegistrationCodesListParams['status']) ?? undefined, page: 1 }))}
+                            clearable
+                            w={150}
+                        />
+                        <Select
+                            label="Rows per page"
+                            value={filterParams.pageSize?.toString() ?? '20'}
+                            onChange={handlePageSizeChange}
+                            data={[
+                                { value: '10', label: '10' },
+                                { value: '20', label: '20' },
+                                { value: '50', label: '50' },
+                                { value: '100', label: '100' },
+                            ]}
+                            withCheckIcon={false}
+                            allowDeselect={false}
+                            w={110}
+                        />
+                    </FilterCard>
 
                     {/* Table */}
-                    <div className={tableStyles.tableWrapper}>
-                        <LoadingOverlay visible={isFetching} />
-
-                        <Box className={tableStyles.tableScrollContainer}>
-                            <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-                                <TableThead>
-                                    {table.getHeaderGroups().map(headerGroup => (
-                                        <TableTr key={headerGroup.id}>
-                                            {headerGroup.headers.map(header => (
-                                                <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                                                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                                </TableTh>
-                                            ))}
-                                        </TableTr>
-                                    ))}
-                                </TableThead>
-                                <TableTbody>
-                                    {table.getRowModel().rows.map(row => (
-                                        <TableTr key={row.id}>
-                                            {row.getVisibleCells().map(cell => (
-                                                <TableTd key={cell.id} className={tableStyles.tableCell}>
-                                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                                </TableTd>
-                                            ))}
-                                        </TableTr>
-                                    ))}
-                                </TableTbody>
-                            </Table>
-                        </Box>
-
-                        {!isFetching && (!data?.codes || data.codes.length === 0) && (
+                    <AdminDataTable
+                        table={table}
+                        itemLabel="codes"
+                        isFirstLoad={data === undefined && isFetching}
+                        isEmpty={data !== undefined && (!data?.codes || data.codes.length === 0)}
+                        emptyState={
                             <EmptyState
                                 title="No registration codes"
                                 description={
@@ -435,24 +404,11 @@ export function RegistrationCodesPage() {
                                         : 'Generate codes to allow users to register with an invitation'
                                 }
                             />
-                        )}
-
-                        {/* Footer — always visible when data is loaded. */}
-                        {data?.pagination && (
-                            <AdminTableFooter
-                                totalCount={data.pagination.totalCount}
-                                itemLabel="codes"
-                                pagination={{
-                                    page: data.pagination.page,
-                                    pageSize: data.pagination.pageSize,
-                                    totalPages: data.pagination.totalPages,
-                                    onPageChange: handlePageChange,
-                                }}
-                            />
-                        )}
-                    </div>
+                        }
+                        pagination={data?.pagination ? { page: data?.pagination.page, pageSize: data?.pagination.pageSize, totalPages: data?.pagination.totalPages, totalCount: data?.pagination.totalCount, onPageChange: handlePageChange } : undefined}
+                    />
                 </Stack>
-            </Card>
+            </div>
 
             {/* Generate codes modal */}
             <ModalWrapper

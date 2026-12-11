@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
@@ -71,7 +72,12 @@ vi.mock('../../../../../../api/admin/revision-history.api', () => ({
 
 import { RolesList } from '../RolesList';
 
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
+
 describe('RolesList show deleted and restore (C3)', () => {
+    beforeEach(() => openFilterCards('roles'));
+
     beforeEach(() => {
         state.held = new Set(['admin.access', 'admin.role.read', 'admin.role.delete', 'admin.role.update']);
         state.listParams = {};
@@ -89,7 +95,7 @@ describe('RolesList show deleted and restore (C3)', () => {
         state.held.delete('admin.role.delete');
         renderWithProviders(<RolesList />);
         await screen.findByText('Editor');
-        expect(screen.queryByTestId('show-deleted-switch')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('show-deleted-filter')).not.toBeInTheDocument();
         expect(state.listParams.deleted).toBeUndefined();
     });
 
@@ -97,7 +103,10 @@ describe('RolesList show deleted and restore (C3)', () => {
         const user = userEvent.setup();
         renderWithProviders(<RolesList />);
         await screen.findByText('Editor');
-        await user.click(screen.getByTestId('show-deleted-switch'));
+        await user.click(await screen.findByTestId('show-deleted-filter'));
+        await user.click(await screen.findByText('Include deleted'));
+        // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+        await user.click(screen.getByRole('button', { name: 'Apply Filters' }));
         await screen.findByText('Retired');
         await user.click(screen.getByTestId('restore-button'));
         await waitFor(() => expect(restoreRoleMock).toHaveBeenCalledWith(deletedRole.id));

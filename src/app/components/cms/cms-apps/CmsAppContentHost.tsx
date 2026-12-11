@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Alert, Center, Loader, Stack, Text, Title, Group, Button, Badge, Code, Modal, Paper } from '@mantine/core';
 
-import { IconArrowLeft, IconSettings, IconDownload } from '@tabler/icons-react';
+import { IconSettings, IconDownload } from '@tabler/icons-react';
 
 import Link from 'next/link';
 
@@ -50,6 +50,7 @@ import {
 } from './cmsAppPages.utils';
 
 import { CmsAppAdminNavContext, type TCmsAppFormMode } from './CmsAppAdminNavContext';
+import { BackButton } from '../../shared/common/BackButton';
 
 
 
@@ -373,21 +374,7 @@ export function CmsAppContentHost({
 
                         <Group gap="sm">
 
-                            <Button
-
-                                component={Link}
-
-                                href="/admin/cms-apps"
-
-                                variant="subtle"
-
-                                leftSection={<IconArrowLeft size="1rem" />}
-
-                            >
-
-                                All apps
-
-                            </Button>
+                            <BackButton label="All apps" href="/admin/cms-apps" />
 
                             <div>
 

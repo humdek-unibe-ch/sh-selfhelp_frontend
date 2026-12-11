@@ -891,15 +891,16 @@ test.describe('least privilege: December blinded coordinator', () => {
         await userRow.getByRole('link', { name: 'Timeline' }).click();
         await page.waitForURL(/\/admin\/users\/\d+\/timeline/, { timeout: 20_000 });
         await expect(page.getByText('Group change by a randomized action'), 'the group change of the randomized block shows the neutral text').toBeVisible({ timeout: 20_000 });
-        await expect(page.getByText('Planned the email'), 'the planned mail of the randomized block is on the timeline').toBeVisible();
+        await expect(page.getByText('Email planned'), 'the planned mail of the randomized block is on the timeline').toBeVisible();
         await checkSurface(page, recorder, { label: 'Users (timeline)', screenId: 'users' }, problems, result, BLINDED_PERMISSIONS);
 
         // The action filter is a server filter (`action_id`): only the jobs of the action stay.
         recorder.screen = 'Users (timeline, action filter)';
         await page.getByRole('combobox', { name: 'Action' }).click();
         await page.getByRole('option', { name: BLIND_WALK_ACTION }).click();
+        await page.getByRole('button', { name: 'Apply Filters' }).click();
         await recorder.settle(page);
-        await expect(page.getByText('Planned the email'), 'the jobs of the action stay with the filter on').toBeVisible({ timeout: 20_000 });
+        await expect(page.getByText('Email planned'), 'the jobs of the action stay with the filter on').toBeVisible({ timeout: 20_000 });
         await expect(page.getByText('Group change by a randomized action'), 'the filter leaves only the events of the action').toHaveCount(0, { timeout: 20_000 });
         await checkSurface(page, recorder, { label: 'Users (timeline, action filter on)', screenId: 'users' }, problems, result, BLINDED_PERMISSIONS);
         await page.goBack();

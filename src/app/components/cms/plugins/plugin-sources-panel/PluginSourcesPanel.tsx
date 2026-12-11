@@ -247,7 +247,7 @@ export function PluginSourcesPanel() {
                                     {canExecute ? (
                                         <Group gap={2} wrap="nowrap" justify="flex-end" className={tableStyles.actionsCell}>
                                             <Tooltip label={source.isSystem ? 'Edit (toggle enabled only)' : 'Edit source'}>
-                                                <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Edit source" onClick={() => openEdit(source)}>
+                                                <ActionIcon variant="subtle" color="gray" size="sm" aria-label={`Edit ${source.name}`} onClick={() => openEdit(source)}>
                                                     <IconEdit size={16} />
                                                 </ActionIcon>
                                             </Tooltip>
@@ -256,7 +256,7 @@ export function PluginSourcesPanel() {
                                                     variant="subtle"
                                                     color="red"
                                                     size="sm"
-                                                    aria-label="Delete source"
+                                                    aria-label={`Delete ${source.name}`}
                                                     disabled={source.isSystem}
                                                     onClick={() => onDelete(source)}
                                                 >

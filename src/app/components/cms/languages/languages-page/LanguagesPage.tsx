@@ -43,7 +43,7 @@ export function LanguagesPage() {
         languageLocale: undefined,
     });
 
-    const { languages } = useAdminLanguages();
+    const { languages, isLoading: isLoadingLanguages } = useAdminLanguages();
     // admin.language.update covers create, update and delete; without it the screen is read-only.
     const { permissionChecker } = useAuthUser();
     const canChange = permissionChecker?.hasPermission(PERMISSIONS.ADMIN_LANGUAGE_UPDATE) ?? false;
@@ -103,7 +103,8 @@ export function LanguagesPage() {
           <PageHeader
             title="Languages"
             subtitle="Manage available languages and locales"
-            badge={languages?.length ?? 0}
+            badge={languages.length}
+            badgeLoading={isLoadingLanguages}
             badgeAriaLabel="languages"
           >
             {canChange && (

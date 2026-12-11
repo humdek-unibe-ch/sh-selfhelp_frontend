@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
  * Provides React Query hooks for fetching audit logs data
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AdminDataAccessApi } from '../api/admin/data-access.api';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
 import type {
@@ -36,6 +36,8 @@ export function useAuditLogs(params?: IAuditLogsListParams) {
     queryFn: () => AdminDataAccessApi.getAuditLogs(params),
     staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
     gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.gcTime,
+    // A filter or page change keeps the current rows on screen until the new ones arrive (DESIGN.md Loading).
+    placeholderData: keepPreviousData,
     select: (data: IAuditLogsListResponse) => ({
       ...data,
       // Transform data once for performance

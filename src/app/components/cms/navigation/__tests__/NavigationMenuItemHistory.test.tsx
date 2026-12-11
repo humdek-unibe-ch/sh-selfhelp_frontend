@@ -93,7 +93,7 @@ describe('NavigationMenuItemsList history', () => {
             />,
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'History' }));
+        fireEvent.click(screen.getByRole('button', { name: /^History of / }));
 
         expect(await screen.findByTestId('revision-history-modal')).toBeInTheDocument();
         expect(screen.getByText(/History · menu item Legal/)).toBeInTheDocument();

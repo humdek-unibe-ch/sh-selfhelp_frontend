@@ -285,36 +285,6 @@ export function showErrorNotification(
 }
 
 /**
- * Standardized notification helper for showing success messages
- * @param title - Success title
- * @param message - Success message
- * @param position - Notification position (default: 'top-center')
- * @param autoClose - Auto close delay in ms (default: 5000)
- */
-export function showSuccessNotification(
-    title: string,
-    message: string,
-    position: 'top-center' | 'top-right' | 'bottom-center' = 'top-center',
-    autoClose: number = 5000
-) {
-    // Import notifications dynamically to avoid circular dependencies
-    void import('@mantine/notifications').then(({ notifications }) => {
-        void import('@tabler/icons-react').then(({ IconCheck }) => {
-            void import('react').then((React) => {
-                notifications.show({
-                    title,
-                    message,
-                    icon: React.createElement(IconCheck, { size: '1rem' }),
-                    color: 'green',
-                    autoClose,
-                    position,
-                });
-            });
-        });
-    });
-}
-
-/**
  * Standardized error handling wrapper for async operations
  * @param operation - The async operation to wrap
  * @param options - Configuration options

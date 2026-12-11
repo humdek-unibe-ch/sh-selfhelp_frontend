@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "title": "Design System: SelfHelp 2 admin",
+  "extensions": {
+    "colorMeta": {
+      "action-blue": { "role": "primary", "displayName": "Action Blue", "canonical": "var(--mantine-color-blue-6)", "tonalRamp": ["#1971c2", "#1c7ed6", "#228be6", "#339af0", "#4dabf7", "#74c0fc", "#a5d8ff", "#d0ebff"] },
+      "destructive-red": { "role": "secondary", "displayName": "Destructive Red", "canonical": "var(--mantine-color-red-6)", "tonalRamp": ["#e03131", "#f03e3e", "#fa5252", "#ff6b6b", "#ff8787", "#ffa8a8", "#ffc9c9", "#ffe3e3"] },
+      "waiting-yellow": { "role": "secondary", "displayName": "Waiting Yellow", "canonical": "var(--mantine-color-yellow-6)", "tonalRamp": ["#f08c00", "#f59f00", "#fab005", "#fcc419", "#ffd43b", "#ffe066", "#ffec99", "#fff3bf"] },
+      "done-green": { "role": "secondary", "displayName": "Done Green", "canonical": "var(--mantine-color-green-6)", "tonalRamp": ["#2f9e44", "#37b24d", "#40c057", "#51cf66", "#69db7c", "#8ce99a", "#b2f2bb", "#d3f9d8"] },
+      "quiet-gray": { "role": "neutral", "displayName": "Quiet Gray", "canonical": "var(--mantine-color-gray-6)", "tonalRamp": ["#343a40", "#495057", "#868e96", "#adb5bd", "#ced4da", "#dee2e6", "#e9ecef", "#f1f3f5"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "var(--mantine-color-gray-9)" },
+      "rule-gray": { "role": "neutral", "displayName": "Rule Gray", "canonical": "var(--mantine-color-gray-3)" },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "var(--mantine-color-white)" },
+      "paper-dark": { "role": "neutral", "displayName": "Paper Dark", "canonical": "var(--mantine-color-dark-7)", "tonalRamp": ["#1f1f1f", "#242424", "#2e2e2e", "#3b3b3b", "#424242", "#696969", "#828282", "#b8b8b8"] }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Title", "purpose": "Page title from PageHeader: an h1 rendered at h2 size." },
+      "body": { "displayName": "Body", "purpose": "Mantine sm: tables, forms, descriptions." },
+      "secondary": { "displayName": "Secondary", "purpose": "Mantine xs with c=\"dimmed\": help text, meta lines, counts." },
+      "mono": { "displayName": "Mono", "purpose": "Ids and code only." }
+    },
+    "shadows": [
+      { "name": "none", "value": "none", "purpose": "Admin surfaces are flat; depth comes from borders. Mantine's own floating parts (dropdowns, menus, modals, notifications) keep their default shadows." }
+    ],
+    "motion": [
+      { "name": "state-change", "value": "200ms-350ms ease", "purpose": "Only for a change of place or state (a fold opening, tiles revealed); none with prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "xs", "value": "36em" },
+      { "name": "sm", "value": "48em" },
+      { "name": "md", "value": "62em" },
+      { "name": "lg", "value": "75em" },
+      { "name": "xl", "value": "88em" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled button for the main action of a screen or modal.",
+      "html": "<button class=\"ds-btn-primary\">Apply Filters</button>",
+      "css": ".ds-btn-primary { background: var(--mantine-color-blue-6, #228be6); color: #fff; border: 0; border-radius: 8px; height: 36px; padding: 0 18px; font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background 150ms; } .ds-btn-primary:hover { background: var(--mantine-color-blue-7, #1c7ed6); } .ds-btn-primary:focus-visible { outline: 2px solid #228be6; outline-offset: 2px; } .ds-btn-primary:disabled { background: #e9ecef; color: #adb5bd; cursor: not-allowed; }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "description": "Every secondary action: Reset, Refresh, Cancel.",
+      "html": "<button class=\"ds-btn-default\">Reset</button>",
+      "css": ".ds-btn-default { background: #fff; color: #212529; border: 1px solid #dee2e6; border-radius: 8px; height: 36px; padding: 0 18px; font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background 150ms; } .ds-btn-default:hover { background: #f8f9fa; } .ds-btn-default:focus-visible { outline: 2px solid #228be6; outline-offset: 2px; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Only for destructive actions, in confirmation modals.",
+      "html": "<button class=\"ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn-danger { background: #fa5252; color: #fff; border: 0; border-radius: 8px; height: 36px; padding: 0 18px; font: 600 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background 150ms; } .ds-btn-danger:hover { background: #f03e3e; } .ds-btn-danger:focus-visible { outline: 2px solid #fa5252; outline-offset: 2px; }"
+    },
+    {
+      "name": "Labelled Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above the field, help in the description, error under it.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Search users</span><input class=\"ds-input\" placeholder=\"Name or email\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-field-label { font-size: 14px; font-weight: 500; color: #212529; } .ds-input { height: 36px; padding: 0 12px; border: 1px solid #ced4da; border-radius: 8px; font-size: 14px; color: #212529; background: #fff; } .ds-input:focus-visible { outline: none; border-color: #228be6; } .ds-input::placeholder { color: #adb5bd; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "description": "A state in a table cell: colour plus word, never truncated.",
+      "html": "<span class=\"ds-badge ds-badge-done\">Done</span> <span class=\"ds-badge ds-badge-waiting\">Queued</span> <span class=\"ds-badge ds-badge-failed\">Failed</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 1000px; font: 700 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-transform: uppercase; letter-spacing: 0.25px; white-space: nowrap; } .ds-badge-done { background: #d3f9d8; color: #2f9e44; } .ds-badge-waiting { background: #fff3bf; color: #f08c00; } .ds-badge-failed { background: #ffe3e3; color: #e03131; }"
+    },
+    {
+      "name": "Filter Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The one filter layout on every list screen: labelled fields that wrap, buttons on their own line at the right.",
+      "html": "<div class=\"ds-filter-card\"><div class=\"ds-filter-fields\"><label class=\"ds-filter-field ds-grow\"><span>Search users</span><input></label><label class=\"ds-filter-field\"><span>Status</span><input value=\"All\"></label><label class=\"ds-filter-field\"><span>Rows per page</span><input value=\"20\"></label></div><div class=\"ds-filter-actions\"><button>Refresh</button><button>Reset</button><button class=\"ds-apply\" disabled>Apply Filters</button></div></div>",
+      "css": ".ds-filter-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 16px; background: #fff; display: flex; flex-direction: column; gap: 16px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-filter-fields { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; } .ds-filter-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; color: #212529; width: 160px; } .ds-filter-field.ds-grow { flex: 1 1 280px; } .ds-filter-field input { height: 36px; border: 1px solid #ced4da; border-radius: 8px; padding: 0 12px; font-size: 14px; } .ds-filter-actions { display: flex; justify-content: flex-end; gap: 8px; } .ds-filter-actions button { height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #dee2e6; background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; } .ds-filter-actions button:hover { background: #f8f9fa; } .ds-filter-actions .ds-apply { background: #228be6; color: #fff; border: 0; } .ds-filter-actions .ds-apply:disabled { background: #e9ecef; color: #adb5bd; cursor: not-allowed; }"
+    },
+    {
+      "name": "Page Header",
+      "kind": "nav",
+      "description": "Back control named after its list, the page title, and the count that folds the tiles.",
+      "html": "<div class=\"ds-header\"><a class=\"ds-back\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M5 12l6 6\"/><path d=\"M5 12l6-6\"/></svg>All users</a><h1 class=\"ds-title\">Scheduled jobs <span class=\"ds-count\">128</span></h1></div>",
+      "css": ".ds-header { display: flex; flex-direction: column; gap: 4px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; } .ds-back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #228be6; text-decoration: none; padding: 4px 8px; border-radius: 8px; width: fit-content; } .ds-back:hover { background: #e7f5ff; } .ds-back:focus-visible { outline: 2px solid #228be6; outline-offset: 2px; } .ds-title { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.35; color: #212529; display: flex; align-items: center; gap: 10px; } .ds-count { font-size: 12px; font-weight: 700; background: #e7f5ff; color: #1c7ed6; border-radius: 1000px; padding: 2px 8px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lab Notebook",
+    "overview": "A working tool for research teams: calm, plain and exact. It is dense where the data is dense, and the words are short and plain. Like a lab notebook, every page is an orderly record that a researcher can trust and come back to. The look is Mantine's defaults. The identity lives in structure and wording, not in decoration.",
+    "keyCharacteristics": [
+      "Mantine 9 defaults, no custom palette or fonts.",
+      "Flat, one surface level, borders instead of shadows.",
+      "Colour carries state only, always with a word or icon.",
+      "Shared parts for every repeated pattern: filter card, admin table, page header, modal, count tiles.",
+      "Light and dark, laptop and phone width are all first-class."
+    ],
+    "rules": [
+      { "name": "The State-Only Rule", "body": "Red = error or destructive, yellow = waiting or warning, green = done, blue = information or the primary action, gray = off, neutral or secondary text. Colour never decorates.", "section": "colors" },
+      { "name": "The Word-and-Colour Rule", "body": "Always pair a colour with a word or an icon. Colour alone never says a state.", "section": "colors" },
+      { "name": "The No-Hex Rule", "body": "Screens use Mantine props or var(--mantine-color-*), never hex values; CSS module colours go through light-dark(...) or a switching Mantine variable.", "section": "colors" },
+      { "name": "The Tabular Figures Rule", "body": "Numbers in table columns use tabular figures, so columns line up.", "section": "typography" },
+      { "name": "The Matching Names Rule", "body": "Sentence case for new text; existing names keep the wording the other screens use. Do not \"fix\" them on one screen.", "section": "typography" },
+      { "name": "The First Screen Rule", "body": "Real content is visible without scrolling on a laptop screen.", "section": "layout" },
+      { "name": "The One Surface Rule", "body": "No shadows for decoration, no nested cards, no side-stripe borders.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do start from the real data and the task the user comes to do. Give every state a visible place (loading, empty, error, and the data's own states).",
+      "Do look at the real page in light and dark, on a laptop and at phone width, and next to a neighbouring admin screen, before calling it done."
+    ],
+    "donts": [
+      "Don't stack boxes (title, tools, summary, filters) that push content below the first screen.",
+      "Don't add stat cards other than the shared StatusTiles, cards inside cards, eyebrow labels, gradient text or decorative motion.",
+      "Don't let content jump while loading: no placeholders with a different number of items or other column widths than the loaded screen.",
+      "Don't make a list control (rows per page) reachable only by scrolling to the bottom, or add a second filter toggle next to the shared Filters button.",
+      "Don't build filters differently from the shared filter card: no segmented buttons, chips, filters that apply on every change, buttons squeezed onto the line of the fields, or fields without a visible label.",
+      "Don't start an expanded row's details at the cell edge or under the icon. They start where the row's text starts (past its icon and indent).",
+      "Don't add a second style of something shared: another back link, a raw Modal, a one-off table or empty message.",
+      "Don't set comboboxProps or popoverProps that undo the docked dropdowns (offset, width) without a reason.",
+      "Don't use hex colours, style={{}} for spacing or colour, colour as the only sign of a state, or new UI or icon libraries.",
+      "Don't repeat the same sentence in a badge, a column and a title, or show technical values (ids, hashes, enum names) as the main text.",
+      "Don't open a modal from a modal, or let a modal scroll.",
+      "Don't check a layout at only one desktop width. Watch for fields that overflow, a page that scrolls sideways, and actions hidden on a phone.",
+      "Don't show a relative time (\"3 hours ago\") without an exact time next to it or in a tooltip."
+    ]
+  }
+}

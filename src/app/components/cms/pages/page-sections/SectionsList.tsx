@@ -12,7 +12,8 @@ import {
     useState,
     createContext,
     memo,
-    useMemo
+    useMemo,
+    Fragment
 } from 'react';
 import { Box, Button, Text, Paper } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
@@ -33,6 +34,7 @@ import { DropIndicator } from '@atlaskit/pragmatic-drag-and-drop-react-drop-indi
 
 import { type IPageSectionWithFields } from '../../../../../types/common/pages.type';
 import { PageSection } from './PageSection';
+import { LEVEL_INDENT, levelFromPointer, sectionsToClimb } from './section-drop';
 import { type IMoveData } from './PageSections';
 import { calculateDragDropPosition, calculateContainerDropPosition } from '../../../../../utils/position-calculator';
 import { type IStyleGroup } from '../../../../../types/responses/admin/styles.types';
@@ -104,6 +106,8 @@ interface IDragState {
 
 interface IDropState {
     closestEdge: Edge | null;
+    /** The level the line is drawn at (a drop below the last row of a block can land on an outer level). */
+    lineLevel?: number;
     isDropTarget: boolean;
     isContainerTarget: boolean;
     isDropZoneHover: boolean;
@@ -249,7 +253,7 @@ const SectionItem = memo(function SectionItem({
         return isInvalid;
     }, [dragContext.isDragActive, dragContext.draggedSectionId, allSections, section.id, isValidDropTarget]);
 
-    const { expandedSections, onToggleExpand } = useSectionsContext();
+    const { expandedSections, onToggleExpand, rootSections } = useSectionsContext();
     const isExpanded = expandedSections.has(section.id);
     const hasChildren = section.children && section.children.length > 0;
     const canHaveChildren = !!section.can_have_children;
@@ -420,137 +424,65 @@ const SectionItem = memo(function SectionItem({
         });
     }, [section, level, parentId, index, canHaveChildren, canUpdate]);
 
-    // Setup drop targets with improved logic based on requirements
+    /**
+     * Where a drop on this row lands, from the pointer. The top half drops
+     * above the row. The bottom half drops below it, or, on an open container
+     * with children, as its first child (that is where the line shows). Below
+     * the last row of a block the pointer's distance from the row's left edge
+     * picks the level, so moving left climbs out of the blocks the row ends, up
+     * to the page's top level.
+     */
+    const resolveDrop = useCallback((clientX: number, clientY: number, rect: DOMRect) => {
+        if ((clientY - rect.top) / rect.height <= 0.5) {
+            return { kind: 'sibling' as const, edge: 'top' as const, target: section, targetParentId: parentId, lineLevel: level };
+        }
+        if (isExpanded && hasChildren) {
+            return { kind: 'first-child' as const, edge: 'bottom' as const, target: section, targetParentId: section.id, lineLevel: level + 1 };
+        }
+        const steps = sectionsToClimb(rootSections, section.id);
+        const lineLevel = levelFromPointer(clientX, rect.left, level, level - Math.max(0, steps.length - 1));
+        const step = steps[level - lineLevel] ?? { section, parentId };
+        return { kind: 'sibling' as const, edge: 'bottom' as const, target: step.section, targetParentId: step.parentId, lineLevel };
+    }, [section, parentId, level, isExpanded, hasChildren, rootSections]);
+
     useEffect(() => {
         const element = elementRef.current;
         if (!element) return undefined;
 
+        const showLine = (data: Record<string | symbol, unknown>) => {
+            setDropState({
+                closestEdge: extractClosestEdge(data),
+                lineLevel: typeof data.lineLevel === 'number' ? data.lineLevel : level,
+                isDropTarget: true,
+                isContainerTarget: false,
+                isDropZoneHover: false,
+                isInvalidDropTarget: false
+            });
+        };
+
         return dropTargetForElements({
             element,
             canDrop: ({ source, input, element }) => {
-                const draggedId = source.data.sectionId as number;
-                const draggedStyleId = source.data.styleId as number;
-
-                // Can't drop on itself
-                if (draggedId === section.id) return false;
-
-                // Can't drop parent on its own child
-                if (isDescendantOfDragged()) return false;
-
-                // Determine drop type based on mouse position (same logic as getData)
-                const rect = element.getBoundingClientRect();
-                const relativeY = (input.clientY - rect.top) / rect.height;
-                const edgeThreshold = 0.50; // 50% from top/bottom edges
-                const isNearTopEdge = relativeY <= edgeThreshold;
-                const isNearBottomEdge = relativeY >= (1 - edgeThreshold);
-                const isNearEdge = isNearTopEdge || isNearBottomEdge;
-
-                let targetParentId: number | null;
-                let _dropType: string;
-
-                if (isNearEdge) {
-                    // Sibling drop - target parent is the parent of current section
-                    targetParentId = parentId;
-                    _dropType = 'sibling';
-                } else if (hasChildren && canHaveChildren) {
-                    // Container drop - target parent is the current section itself
-                    targetParentId = section.id;
-                    _dropType = 'container';
-                } else if (!hasChildren && canHaveChildren) {
-                    // Empty container drop - target parent is the current section itself
-                    targetParentId = section.id;
-                    _dropType = 'empty-container';
-                } else {
-                    // Default to sibling drop
-                    targetParentId = parentId;
-                    _dropType = 'sibling';
-                }
-
-                // Check style relationship validity
-                if (!isValidDropTarget(draggedStyleId, targetParentId)) {
-                    return false;
-                }
-
-                return source.data.type === 'section-item';
+                if (source.data.type !== 'section-item') return false;
+                // Not on itself, and not a section into its own subtree.
+                if (source.data.sectionId === section.id || isDescendantOfDragged()) return false;
+                const drop = resolveDrop(input.clientX, input.clientY, element.getBoundingClientRect());
+                if (drop.target.id === source.data.sectionId) return false;
+                return isValidDropTarget(source.data.styleId as number, drop.targetParentId);
             },
             getData: ({ input, element }) => {
-                const rect = element.getBoundingClientRect();
-                const relativeY = (input.clientY - rect.top) / rect.height;
-
-                // Use same threshold as hover preview for consistency
-                const edgeThreshold = 0.50; // 50% from top/bottom edges
-                const isNearTopEdge = relativeY <= edgeThreshold;
-                const isNearBottomEdge = relativeY >= (1 - edgeThreshold);
-
-                // If near edges, always treat as edge drop for sibling positioning
-                if (isNearTopEdge || isNearBottomEdge) {
-                    const data = {
-                        type: 'section-drop-target',
-                        sectionId: section.id,
-                        sectionName: section.section_name,
-                        level,
-                        parentId,
-                        index,
-                        canHaveChildren
-                    };
-
-                    return attachClosestEdge(data, {
-                        input,
-                        element,
-                        allowedEdges: ['top', 'bottom']
-                    });
-                }
-
-                // Allow container drops if section already has children and in center area
-                if (hasChildren && canHaveChildren) {
-                    return {
-                        type: 'container-drop-target',
-                        sectionId: section.id,
-                        sectionName: section.section_name,
-                        level,
-                        parentId,
-                        canHaveChildren: true
-                    };
-                }
-
-                // Default to edge-based positioning for siblings (below)
+                const drop = resolveDrop(input.clientX, input.clientY, element.getBoundingClientRect());
                 const data = {
-                    type: 'section-drop-target',
-                    sectionId: section.id,
-                    sectionName: section.section_name,
-                    level,
-                    parentId,
-                    index,
-                    canHaveChildren
+                    type: drop.kind === 'first-child' ? 'container-drop-target' : 'section-drop-target',
+                    sectionId: drop.target.id,
+                    sectionName: drop.target.section_name,
+                    parentId: drop.targetParentId,
+                    lineLevel: drop.lineLevel,
                 };
-
-                return attachClosestEdge(data, {
-                    input,
-                    element,
-                    allowedEdges: ['bottom'] // Default to bottom when not in edge zones
-                });
+                return attachClosestEdge(data, { input, element, allowedEdges: [drop.edge] });
             },
-            onDragEnter: ({ self }) => {
-                const isInvalid = isCurrentDropTargetInvalid();
-                if (self.data.type === 'container-drop-target') {
-                    setDropState({
-                        closestEdge: null,
-                        isDropTarget: false,
-                        isContainerTarget: true,
-                        isDropZoneHover: false,
-                        isInvalidDropTarget: isInvalid
-                    });
-                } else {
-                    const edge = extractClosestEdge(self.data);
-                    setDropState({
-                        closestEdge: edge,
-                        isDropTarget: true,
-                        isContainerTarget: false,
-                        isDropZoneHover: false,
-                        isInvalidDropTarget: isInvalid
-                    });
-                }
-            },
+            onDragEnter: ({ self }) => showLine(self.data),
+            onDrag: ({ self }) => showLine(self.data),
             onDragLeave: () => {
                 setDropState({
                     closestEdge: null,
@@ -570,7 +502,7 @@ const SectionItem = memo(function SectionItem({
                 });
             }
         });
-    }, [section, level, parentId, index, isDescendantOfDragged, canHaveChildren, hasChildren, isCurrentDropTargetInvalid, isValidDropTarget]);
+    }, [section.id, level, isDescendantOfDragged, isValidDropTarget, resolveDrop]);
 
     // Setup separate drop target for the drop zone area
     useEffect(() => {
@@ -678,9 +610,9 @@ const SectionItem = memo(function SectionItem({
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
         >
-            {/* Top drop indicator - show only when in top 50% threshold */}
+            {/* The line above the row: a drop in its top half lands above it. */}
             {dropState.closestEdge === 'top' && !dropState.isDropZoneHover && (
-                <DropIndicator edge="top" gap="2px" indent={`${level * 12}px`} />
+                <DropIndicator edge="top" gap="2px" />
             )}
 
             {/* Section Component */}
@@ -729,9 +661,9 @@ const SectionItem = memo(function SectionItem({
                 <Box ref={dropZoneRef} className={styles.dropZoneTarget} />
             )}
 
-            {/* Bottom drop indicator - show only when in bottom 50% threshold */}
+            {/* The line below the row, at the level the drop lands on (indented for a first child, outdented when climbing out). */}
             {dropState.closestEdge === 'bottom' && !dropState.isDropZoneHover && (
-                <DropIndicator edge="bottom" gap="2px" indent={`${level * 12}px`} />
+                <DropIndicator edge="bottom" gap="2px" indent={`${((dropState.lineLevel ?? level) - level) * LEVEL_INDENT}px`} />
             )}
 
             {/* Render children if expanded */}
@@ -783,10 +715,58 @@ const SectionItem = memo(function SectionItem({
     );
 });
 
+/**
+ * The space before, between and after the page's top-level blocks. While a
+ * section is dragged it opens into a drop target for the page's top level, so
+ * a nested section can be taken out to the top without finding the edge of a
+ * row: drop it in the gap, above `section` (`edge` top) or below it (bottom).
+ */
+function TopLevelGap({ section, edge, isDragActive, styleGroups }: {
+    section: IPageSectionWithFields;
+    edge: 'top' | 'bottom';
+    isDragActive: boolean;
+    styleGroups?: IStyleGroup[];
+}) {
+    const ref = useRef<HTMLDivElement>(null);
+    const [isOver, setIsOver] = useState(false);
+
+    useEffect(() => {
+        const element = ref.current;
+        if (!element) return undefined;
+        return dropTargetForElements({
+            element,
+            canDrop: ({ source }) => {
+                if (source.data.type !== 'section-item') return false;
+                // Styles that may only sit inside certain parents cannot go to the top level.
+                const style = styleGroups ? findStyleById(source.data.styleId as number, styleGroups) : null;
+                return !(style?.relationships && style.relationships.allowedParents.length > 0);
+            },
+            getData: ({ input, element }) => attachClosestEdge(
+                { type: 'section-drop-target', sectionId: section.id, sectionName: section.section_name, parentId: null },
+                { input, element, allowedEdges: [edge] },
+            ),
+            onDragEnter: () => setIsOver(true),
+            onDragLeave: () => setIsOver(false),
+            onDrop: () => setIsOver(false),
+        });
+    }, [section.id, section.section_name, edge, styleGroups]);
+
+    const classes = [styles.topLevelGap];
+    if (isDragActive) classes.push(styles.topLevelGapActive);
+    if (isOver) classes.push(styles.topLevelGapOver);
+    return (
+        <div ref={ref} className={classes.join(' ')} aria-hidden>
+            {isOver && <span className={styles.topLevelGapLabel}>Page top level</span>}
+        </div>
+    );
+}
+
 // Context for sections functionality
 const SectionsContext = createContext<{
     expandedSections: Set<number>;
     onToggleExpand: (sectionId: number) => void;
+    /** The page's top-level sections, with their children: the tree a drop resolves against. */
+    rootSections: IPageSectionWithFields[];
 } | null>(null);
 
 function useSectionsContext() {
@@ -998,7 +978,7 @@ const SectionsListComponent = function SectionsList({
     return (
         <DragContext.Provider value={dragState}>
             <HoverPreviewContext.Provider value={{ hoverState: hoverPreviewState, setHoverState: setHoverPreviewState }}>
-                <SectionsContext.Provider value={{ expandedSections, onToggleExpand }}>
+                <SectionsContext.Provider value={{ expandedSections, onToggleExpand, rootSections: memoizedSections ?? [] }}>
 
 
                     <Box
@@ -1031,8 +1011,9 @@ const SectionsListComponent = function SectionsList({
                         ) : (
                             <div className={styles.sectionsList}>
                                 {memoizedSections?.map((section, index) => (
+                                    <Fragment key={`section-${section.id}-${section.position || index}`}>
+                                    <TopLevelGap section={section} edge="top" isDragActive={dragState.isDragActive} styleGroups={styleGroups} />
                                     <SectionItem
-                                        key={`section-${section.id}-${section.position || index}`}
                                         section={section}
                                         level={0}
                                         index={index}
@@ -1053,7 +1034,11 @@ const SectionsListComponent = function SectionsList({
                                         selectionVersion={selectionVersion}
                                         bulkMode={bulkMode}
                                     />
+                                    </Fragment>
                                 ))}
+                                {memoizedSections && memoizedSections.length > 0 && (
+                                    <TopLevelGap section={memoizedSections[memoizedSections.length - 1]} edge="bottom" isDragActive={dragState.isDragActive} styleGroups={styleGroups} />
+                                )}
                             </div>
                         )}
                     </Box>

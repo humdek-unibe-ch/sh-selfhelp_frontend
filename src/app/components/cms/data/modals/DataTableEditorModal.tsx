@@ -196,7 +196,7 @@ export function DataTableEditorModal({ open, onClose, formId, tableName, display
             <Group justify="space-between" mb="xs">
               <Title order={5}>Column labels</Title>
               {canDeleteColumns && (
-                <ShowDeletedSwitch
+                <ShowDeletedSwitch layout="inline"
                   checked={showDeletedColumns}
                   onChange={setShowDeletedColumns}
                   itemsLabel="columns"

@@ -46,7 +46,10 @@ vi.mock('../../../../../../hooks/usePreferences', () => ({
 // Keep the test focused on the alert/permission gate, not child chrome.
 vi.mock('../../tables/DataTablesViewer', () => ({ DataTablesViewer: () => <div data-testid="viewer" /> }));
 vi.mock('../../modals/BulkExportModal', () => ({ BulkExportModal: () => null }));
-vi.mock('../../../../shared/common/FilterControls', () => ({ FilterActions: () => <div data-testid="filters" /> }));
+vi.mock('../../../../shared/common/FilterControls', async (importOriginal) => ({
+    ...(await importOriginal<typeof FilterControlsModule>()),
+    FilterActions: () => <div data-testid="filters" />,
+}));
 vi.mock('../../../../shared/common/PageHeader', () => ({
     PageHeader: ({ title, children }: { title: string; children?: React.ReactNode }) => (
         <div><h2>{title}</h2>{children}</div>
@@ -54,6 +57,7 @@ vi.mock('../../../../shared/common/PageHeader', () => ({
 }));
 
 import { DataAdminPage } from '../DataAdminPage';
+import type * as FilterControlsModule from '../../../../shared/common/FilterControls';
 
 const ALERT = /No Access to Data Tables/i;
 
@@ -111,5 +115,19 @@ describe('DataAdminPage — deferred user-list fetch', () => {
         state.userId = '5';
         renderWithProviders(<DataAdminPage />);
         expect(state.useUsersCalls.at(-1)?.enabled).toBe(true);
+    });
+});
+
+/**
+ * Regression guard: the deleted-tables filter and the deleted-rows filter used to look like the same
+ * filter twice (an unlabelled "Hide deleted" select next to a "Show deleted rows" checkbox). Each now has
+ * its own visible label and the same control.
+ */
+describe('DataAdminPage — deleted filters', () => {
+    it('labels the deleted-rows filter as a select, not a second "Show deleted" checkbox', () => {
+        state.canAccess = true;
+        renderWithProviders(<DataAdminPage />);
+        expect(screen.getByRole('combobox', { name: 'Deleted rows' })).toHaveValue('Hide deleted');
+        expect(screen.queryByRole('checkbox', { name: /Show deleted rows/i })).not.toBeInTheDocument();
     });
 });

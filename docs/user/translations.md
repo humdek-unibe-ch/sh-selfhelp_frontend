@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: CMS administrators and content editors (non-technical).
 Status: active.
 Applies to: SelfHelp2 admin Translations screen (`/admin/translations`).
-Last verified: 2026-12-03.
+Last verified: 2026-12-11.
 Source of truth: Observable behaviour of the Translations screen in this frontend build.
 
 One place to see what still needs translating, edit texts in the editors that match how each value is stored, send a file to an agency, and publish the pages that changed.
@@ -21,7 +21,7 @@ Search for **Translations** in the admin sidebar. On a narrow screen, open the s
 
 1. **Header** — title, the language pair (source → target), Export, and Import (Import only when you hold an apply right).
 2. **Summary cards** — for every language except the site default, how many texts are missing per kind (pages, actions, menus, records). Click a card to work in that language.
-3. **Filters** — language, kind, status (missing or all), search, and rows per page.
+3. **Filters** — language, kind, status (missing or all), search, and rows per page. They start hidden: click **Filters** in the header to show or hide them (the button shows how many filters are set, and the screen remembers your choice).
 4. **Work area** — a list on the left and one editor on the right:
    - **List** — texts grouped by item, with a status dot (missing, translated, saved, refused), the field label, and the source as one line of plain text.
    - **Editor** — the selected text: rendered source, target in the editor that matches how the value is stored (plain input for menu labels, titles and other plain texts; rich text or single-line with variables for HTML fields; markdown or code in Monaco), live checks for formatting tags (HTML only) and variables, Skip, and **Save and next** (Ctrl+Enter / Cmd+Enter). Use **Open in editor** to jump to the item’s own screen.

@@ -36,6 +36,9 @@ vi.mock('next/link', () => ({
 
 import { CmsAppsPage } from '../CmsAppsPage';
 
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
+
 describe('CmsAppsPage mark-deleted', () => {
     beforeEach(() => {
         useCmsAppsQuery.mockReset();
@@ -73,7 +76,8 @@ describe('CmsAppsPage mark-deleted', () => {
         const user = userEvent.setup();
         renderWithProviders(<CmsAppsPage />);
 
-        await user.click(await screen.findByRole('switch', { name: /show deleted/i }));
+        await user.click(await screen.findByTestId('show-deleted-filter'));
+        await user.click(await screen.findByText('Include deleted'));
 
         await waitFor(() => {
             expect(useCmsAppsQuery).toHaveBeenCalledWith({ deleted: 'include' }, true);

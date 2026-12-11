@@ -10,9 +10,9 @@ import {
   IconHash,
   IconFileText,
 } from "@tabler/icons-react";
-import dayjs from "dayjs";
 import { type IJobEventPayload, getStatusBadgeColor } from "./calendar-helpers";
 import { ARMS_HIDDEN_TEXT } from "../../../../../utils/api-error-texts";
+import { formatAdminDateTime } from "../../../../../utils/date-time.utils";
 
 /** Props for the {@link EventHoverDetails} component. */
 interface IEventHoverDetailsProps {
@@ -76,7 +76,7 @@ export function EventHoverDetails({ payload }: IEventHoverDetailsProps) {
         <Group gap={5} wrap="nowrap">
           <IconClock size={12} style={{ opacity: 0.6, flexShrink: 0 }} />
           <Text size="xs">
-            {dayjs(payload.dateToBeExecuted).format("ddd, MMM D · HH:mm")}
+            {formatAdminDateTime(payload.dateToBeExecuted)}
           </Text>
         </Group>
 
@@ -108,7 +108,7 @@ export function EventHoverDetails({ payload }: IEventHoverDetailsProps) {
         <>
           <Divider my={1} />
           <Text size="xs" c="dimmed">
-            Executed: {dayjs(payload.dateExecuted).format("MMM D, HH:mm")}
+            Executed: {formatAdminDateTime(payload.dateExecuted)}
           </Text>
         </>
       )}

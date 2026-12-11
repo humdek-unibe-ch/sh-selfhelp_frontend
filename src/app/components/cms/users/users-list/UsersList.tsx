@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useState, useMemo, useCallback } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -14,13 +13,6 @@ import {
   type OnChangeFn,
 } from '@tanstack/react-table';
 import {
-  Table,
-  TableTbody,
-  TableTd,
-  TableThead,
-  TableTh,
-  TableTr,
-
   Card,
   Checkbox,
   Group,
@@ -29,12 +21,10 @@ import {
   Badge,
   ActionIcon,
   Tooltip,
-  LoadingOverlay,
   Text,
   Stack,
   Button,
-  Menu,
-  Box} from '@mantine/core';
+  Menu} from '@mantine/core';
 
 import {
   IconSearch,
@@ -52,7 +42,13 @@ import {
   IconX,
   IconTimeline,
   IconHistory,
+  IconBan,
+  IconCircleCheck,
+  IconClock,
+  IconUsers,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
+import { useStatusTilesOpen } from '../../../../store/statusTiles.store';
 import Link from 'next/link';
 import { formatClockOffset } from '../../../../../hooks/useUserTimeline';
 import { RevisionHistoryModal } from '../../../shared/history';
@@ -72,13 +68,13 @@ import type {
   IUserBasic,
   IUsersListParams,
 } from '../../../../../types/responses/admin/users.types';
-import { UserStatusBadge, UserStatusFilterSelect } from '../../shared/user-status';
+import { USER_STATUS_LABELS, UserStatusBadge, UserStatusFilterSelect } from '../../shared/user-status';
 import classes from './UsersList.module.css';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { FilterActions } from '../../../shared/common/FilterControls';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
-import { UsersStatsTiles } from './UsersStatsTiles';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
+import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
+import { StatusTiles } from '../../shared/status-tiles';
 import { UsersBulkActionsBar } from './UsersBulkActionsBar';
 import { BulkGroupMembershipModal } from './BulkGroupMembershipModal';
 import { BulkDeleteUsersModal } from './BulkDeleteUsersModal';
@@ -141,7 +137,7 @@ export function UsersList({
   );
 
   // Fetch users data
-  const { data: usersData, isFetching, error, refetch } = useUsers(params);
+  const { data: usersData, isFetching, error, refetch } = useUsers(params, { keepPrevious: true });
   const {
     data: statsData,
     isLoading: isLoadingStats,
@@ -316,6 +312,7 @@ export function UsersList({
     () => [
       {
         id: "select",
+        meta: { width: 48 },
         header: () => (
           <Checkbox
             aria-label="Select all users on this page"
@@ -335,6 +332,8 @@ export function UsersList({
       },
       {
         accessorKey: "id",
+        meta: { label: 'ID', width: 70 },
+        enableHiding: false,
         header: ({ column }) => <SortHeader label="ID" column={column} />,
         cell: ({ row }) => (
           <Text size="sm" c="dimmed">
@@ -345,6 +344,8 @@ export function UsersList({
       },
       {
         accessorKey: "email",
+        meta: { label: 'User', pinned: true },
+        enableHiding: false,
         header: ({ column }) => <SortHeader label="User" column={column} />,
         cell: ({ row }) => {
           const u = row.original;
@@ -381,6 +382,7 @@ export function UsersList({
       },
       {
         accessorKey: "user_name",
+        meta: { label: 'Username', width: 180 },
         header: () => <span className={tableStyles.colHeader}>Username</span>,
         cell: ({ row }) => (
           <Text size="sm">{row.original.user_name || "—"}</Text>
@@ -388,6 +390,7 @@ export function UsersList({
       },
       {
         accessorKey: "code",
+        meta: { label: 'User code', width: 140 },
         header: () => <span className={tableStyles.colHeader}>User Code</span>,
         cell: ({ row }) =>
           row.original.code ? (
@@ -398,6 +401,7 @@ export function UsersList({
       },
       {
         accessorKey: "user_type",
+        meta: { label: 'Type', width: 100 },
         header: ({ column }) => <SortHeader label="Type" column={column} />,
         cell: ({ row }) => (
           <Badge
@@ -414,12 +418,14 @@ export function UsersList({
       },
       {
         accessorKey: "status",
+        meta: { label: 'Status', width: 110 },
         header: ({ column }) => <SortHeader label="Status" column={column} />,
         cell: ({ row }) => <UserStatusBadge status={row.original.status} blocked={row.original.blocked} />,
         enableSorting: true,
       },
       {
         accessorKey: "groups",
+        meta: { label: 'Groups', width: 140 },
         header: () => <span className={tableStyles.colHeader}>Groups</span>,
         cell: ({ row }) => {
           const groups = row.original.groups?.split(/[,;]/).map((g) => g.trim()).filter(Boolean) ?? [];
@@ -437,6 +443,7 @@ export function UsersList({
       },
       {
         accessorKey: "roles",
+        meta: { label: 'Roles', width: 150 },
         header: () => <span className={tableStyles.colHeader}>Roles</span>,
         cell: ({ row }) => {
           const roles = row.original.roles?.split(/[,;]/).map((r) => r.trim()).filter(Boolean) ?? [];
@@ -454,6 +461,7 @@ export function UsersList({
       },
       {
         accessorKey: "last_login",
+        meta: { label: 'Last login', width: 140 },
         header: ({ column }) => <SortHeader label="Last Login" column={column} />,
         cell: ({ row }) => (
           <Text size="xs" c="dimmed">
@@ -464,6 +472,7 @@ export function UsersList({
       },
       {
         accessorKey: "user_activity",
+        meta: { label: 'Activity', width: 100 },
         header: () => <span className={tableStyles.colHeader}>Activity</span>,
         cell: ({ row }) => (
           <Text size="xs" c="dimmed">
@@ -473,6 +482,7 @@ export function UsersList({
       },
       {
         id: "actions",
+        meta: { width: 150 },
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
         cell: ({ row }) => (
           <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
@@ -617,6 +627,8 @@ export function UsersList({
   );
 
   // Initialize table
+  const statusTiles = useStatusTilesOpen('users');
+  const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('users', ['user_name', 'code', 'user_type', 'user_activity']);
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
     data: usersData?.users || [],
@@ -626,8 +638,11 @@ export function UsersList({
     manualPagination: true,
     state: {
       sorting,
+      columnVisibility,
     },
     onSortingChange: handleSortingChange,
+    onColumnVisibilityChange,
+    initialState: { columnVisibility: defaultColumnVisibility },
     enableSortingRemoval: false,
   });
 
@@ -642,16 +657,19 @@ export function UsersList({
   }
 
   return (
-    <Card>
+    <div>
       <Stack gap="md">
         {/* Standardized Header */}
         <PageHeader
           title="Users Management"
           subtitle="Manage user accounts, permissions, and settings"
-          badge={usersData?.pagination.totalCount ?? 0}
+          badge={statsData?.total}
+          badgeLoading={isLoadingStats}
           badgeAriaLabel="users"
+          badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'users-counts' }}
         >
           <Group gap="xs">
+            <FilterToggleButton screenId="users" appliedCount={appliedFilterCount(params, {})} />
             <Button
               leftSection={<IconPlus size={16} />}
               onClick={onCreateUser}
@@ -678,191 +696,148 @@ export function UsersList({
           </Group>
         </PageHeader>
 
-        <UsersStatsTiles
-          stats={statsData}
+        <StatusTiles
+          noun="users"
+          tiles={[
+            { key: undefined, label: 'Total users', count: statsData?.total, color: 'blue', icon: IconUsers },
+            { key: 'active', label: USER_STATUS_LABELS.active, count: statsData?.active, color: 'green', icon: IconCircleCheck },
+            { key: 'invited', label: USER_STATUS_LABELS.invited, count: statsData?.invited, color: 'orange', icon: IconClock },
+            { key: 'imported', label: USER_STATUS_LABELS.imported, count: statsData?.imported, color: 'grape', icon: IconFileImport },
+            { key: 'blocked', label: USER_STATUS_LABELS.blocked, count: statsData?.blocked, color: 'red', icon: IconBan },
+          ]}
           isLoading={isLoadingStats}
           isError={isStatsError}
-          activeStatus={params.status ?? 'all'}
+          activeKey={params.status}
+          id="users-counts"
+          opened={statusTiles.opened}
+          alwaysShowOther
         />
 
-        {/* Filters. Search gets its own full-width row so the long placeholder
-            is never squeezed by the fixed-width selects beside it; the selects
-            wrap onto as many rows as they need on narrow viewports. */}
-        <Card withBorder p="md">
-          <Stack gap="md">
-            <TextInput
-              aria-label="Search users"
-              placeholder="Search users by email, name, or code..."
-              leftSection={<IconSearch size={16} />}
-              rightSection={
-                filterParams.search ? (
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    size="sm"
-                    aria-label="Clear search"
-                    onClick={handleClearSearch}
-                  >
-                    <IconX size={14} />
-                  </ActionIcon>
-                ) : null
-              }
-              value={filterParams.search}
-              onChange={(e) => handleSearch(e.currentTarget.value)}
+        <FilterCard
+          screenId="users"
+          actions={
+            <FilterActions
+              onApply={handleApplyFilters}
+              onReset={handleResetFilters}
+              onRefresh={refetch}
+              isApplyDisabled={sameFilterValues(filterParams, params)}
             />
+          }
+        >
+          <TextInput
+            label="Search users"
+            placeholder="Search users by email, name, or code..."
+            leftSection={<IconSearch size={16} />}
+            rightSection={
+              filterParams.search ? (
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  aria-label="Clear search"
+                  onClick={handleClearSearch}
+                >
+                  <IconX size={14} />
+                </ActionIcon>
+              ) : null
+            }
+            value={filterParams.search}
+            onChange={(e) => handleSearch(e.currentTarget.value)}
+            style={{ flex: '1 1 280px' }}
+          />
 
-            <Group gap="md" align="flex-end" justify="space-between" wrap="wrap">
-              <Group gap="md" align="flex-end" wrap="wrap">
-                <UserStatusFilterSelect
-                  value={filterParams.status}
-                  onChange={(status) => setFilterParams((prev) => ({ ...prev, status, page: 1 }))}
-                />
+          <UserStatusFilterSelect
+            value={filterParams.status}
+            onChange={(status) => setFilterParams((prev) => ({ ...prev, status, page: 1 }))}
+          />
 
-                <Select
-                  label="Group"
-                  placeholder="All"
-                  value={filterParams.id_groups?.toString() ?? null}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      id_groups: value ? Number(value) : undefined,
-                      page: 1,
-                    }))
-                  }
-                  data={(groupsData?.groups ?? []).map((group) => ({
-                    value: group.id.toString(),
-                    label: group.name,
-                  }))}
-                  searchable
-                  clearable
-                  w={160}
-                />
+          <Select
+            label="Group"
+            placeholder="All"
+            value={filterParams.id_groups?.toString() ?? null}
+            onChange={(value) =>
+              setFilterParams((prev) => ({
+                ...prev,
+                id_groups: value ? Number(value) : undefined,
+                page: 1,
+              }))
+            }
+            data={(groupsData?.groups ?? []).map((group) => ({
+              value: group.id.toString(),
+              label: group.name,
+            }))}
+            searchable
+            clearable
+            w={160}
+          />
 
-                <Select
-                  label="Role"
-                  placeholder="All"
-                  value={filterParams.id_roles?.toString() ?? null}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      id_roles: value ? Number(value) : undefined,
-                      page: 1,
-                    }))
-                  }
-                  data={(rolesData?.roles ?? []).map((role) => ({
-                    value: role.id.toString(),
-                    label: role.name,
-                  }))}
-                  searchable
-                  clearable
-                  w={160}
-                />
+          <Select
+            label="Role"
+            placeholder="All"
+            value={filterParams.id_roles?.toString() ?? null}
+            onChange={(value) =>
+              setFilterParams((prev) => ({
+                ...prev,
+                id_roles: value ? Number(value) : undefined,
+                page: 1,
+              }))
+            }
+            data={(rolesData?.roles ?? []).map((role) => ({
+              value: role.id.toString(),
+              label: role.name,
+            }))}
+            searchable
+            clearable
+            w={160}
+          />
 
-                <Select
-                  label="Rows per page"
-                  value={filterParams.pageSize?.toString()}
-                  onChange={handlePageSizeChange}
-                  data={[
-                    { value: "10", label: "10" },
-                    { value: "20", label: "20" },
-                    { value: "50", label: "50" },
-                    { value: "100", label: "100" },
-                  ]}
-                  withCheckIcon={false}
-                  allowDeselect={false}
-                  w={110}
-                />
-              </Group>
-
-              <FilterActions
-                onApply={handleApplyFilters}
-                onReset={handleResetFilters}
-                onRefresh={refetch}
-                isFetching={isFetching}
-                isApplyDisabled={filterParams === params}
-              />
-            </Group>
-          </Stack>
-        </Card>
+          <Select
+            label="Rows per page"
+            value={filterParams.pageSize?.toString()}
+            onChange={handlePageSizeChange}
+            data={[
+              { value: "10", label: "10" },
+              { value: "20", label: "20" },
+              { value: "50", label: "50" },
+              { value: "100", label: "100" },
+            ]}
+            withCheckIcon={false}
+            allowDeselect={false}
+            w={110}
+          />
+        </FilterCard>
 
         {/* Table */}
-        <div className={tableStyles.tableWrapper}>
-          <LoadingOverlay visible={isFetching} />
-
-          {selectedIds.size > 0 && (
-            <UsersBulkActionsBar
-              selectedCount={selectedIds.size}
-              onAddToGroup={() => setGroupMode('add')}
-              onRemoveFromGroup={() => setGroupMode('remove')}
-              onSendActivation={handleBulkSendActivation}
-              onDelete={() => setBulkDeleteOpen(true)}
-              isBusy={isBulkBusy}
-              permissions={permissions}
+        <AdminDataTable
+          table={table}
+          itemLabel="users"
+          isFirstLoad={usersData === undefined && isFetching}
+          isEmpty={usersData !== undefined && (!usersData?.users || usersData.users.length === 0)}
+          emptyState={
+            <EmptyState
+              title="No users found"
+              description={
+                params.search || params.status || params.id_groups || params.id_roles
+                  ? "Try adjusting your search or filters"
+                  : "Get started by creating your first user"
+              }
             />
-          )}
-
-          <Box className={tableStyles.tableScrollContainer}>
-            <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-              <TableThead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableTr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </TableTh>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableThead>
-              <TableTbody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableTr key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableTd key={cell.id} className={tableStyles.tableCell}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableTd>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableTbody>
-            </Table>
-          </Box>
-
-          {/* Reusable Empty State */}
-          {!isFetching &&
-            (!usersData?.users || usersData.users.length === 0) && (
-              <EmptyState
-                title="No users found"
-                description={
-                  params.search || params.status || params.id_groups || params.id_roles
-                    ? "Try adjusting your search or filters"
-                    : "Get started by creating your first user"
-                }
+          }
+          pagination={usersData?.pagination ? { page: usersData?.pagination.page, pageSize: usersData?.pagination.pageSize, totalPages: usersData?.pagination.totalPages, totalCount: usersData?.pagination.totalCount, onPageChange: handlePageChange } : undefined}
+          aboveTable={
+            selectedIds.size > 0 && (
+              <UsersBulkActionsBar
+                selectedCount={selectedIds.size}
+                onAddToGroup={() => setGroupMode('add')}
+                onRemoveFromGroup={() => setGroupMode('remove')}
+                onSendActivation={handleBulkSendActivation}
+                onDelete={() => setBulkDeleteOpen(true)}
+                isBusy={isBulkBusy}
+                permissions={permissions}
               />
-            )}
-
-          {/* Footer — always visible when data is loaded. */}
-          {usersData?.pagination && (
-            <AdminTableFooter
-              totalCount={usersData.pagination.totalCount}
-              itemLabel="users"
-              pagination={{
-                page: usersData.pagination.page,
-                pageSize: usersData.pagination.pageSize,
-                totalPages: usersData.pagination.totalPages,
-                onPageChange: handlePageChange,
-              }}
-            />
-          )}
-        </div>
+            )
+          }
+        />
       </Stack>
 
       <BulkGroupMembershipModal
@@ -898,6 +873,6 @@ export function UsersList({
           title={`History · groups and roles of ${membershipHistoryOf.label}`}
         />
       )}
-    </Card>
+    </div>
   );
 }

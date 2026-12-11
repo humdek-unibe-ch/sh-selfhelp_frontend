@@ -40,6 +40,8 @@ SPDX-License-Identifier: MPL-2.0
 }
 
 .richTextEditor :global(.ProseMirror) {
+    min-height: 200px;
+    border-radius: inherit;
     padding: 12px;
     font-size: 14px;
     line-height: 1.55;

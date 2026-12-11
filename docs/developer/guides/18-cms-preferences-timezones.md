@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-06-03.
+Last verified: 2026-12-11.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 ## Overview
@@ -177,18 +177,22 @@ updateTimezoneMutation.mutate({ timezoneId: 1 });
 
 When implementing timezone-aware features:
 
-1. **Always use user timezone for display**:
-   ```typescript
-   const userTimezone = userData?.timezone?.lookupValue || 'UTC';
-   ```
+1. **Admin screens show times in the viewer's browser time zone** through the shared `AdminDateTime`
+   component (`src/app/components/cms/shared/admin-date-time/`) or `formatAdminDateTime` /
+   `formatAdminDateTimeFull` (`src/utils/date-time.utils.ts`) where only text fits, such as a tooltip:
+   "Today, 14:05", "3 Dec, 12:47", with weekday, seconds and zone on hover (`DESIGN.md`, Dates and times).
+   The server render shows UTC and switches to local time after hydration, so both renders match. Do not
+   format admin times by hand.
 
-2. **Convert dates for display**:
-   ```typescript
-   // Use a date formatting library that supports timezones
-   const formattedDate = formatInTimeZone(date, userTimezone, 'yyyy-MM-dd HH:mm:ss');
-   ```
+2. **Times without an offset:** `parseBackendDateTime` reads `"Y-m-d H:i:s"` as local time by default
+   (the scheduled-job endpoints send the CMS time zone); pass `zoneless="utc"` for endpoints that send
+   UTC (registration codes). The backend is not consistent here (finding F600 in sh2-concepts); prefer
+   ISO 8601 with an offset in new endpoints.
 
-3. **Store dates in UTC**:
+3. **The user's profile time zone** decides when jobs for that user run (backend `ActionScheduleCalculatorService`),
+   not how admin screens display times.
+
+4. **Store dates in UTC**:
    - Always store dates in UTC in the database
    - Convert to user timezone only for display
 

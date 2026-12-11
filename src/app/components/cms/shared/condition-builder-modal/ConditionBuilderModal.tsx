@@ -32,6 +32,8 @@ interface IConditionBuilderModalProps {
     initialValue?: string;
     title?: string;
     dataVariables?: Record<string, string>;
+    /** Success message; a caller that only fills a form says that the form still has to be saved. */
+    savedMessage?: string;
     /** Test / override hook: declared plugin JSON Logic operations (C16). */
     pluginOperations?: IPluginConditionOperation[];
 }
@@ -205,6 +207,7 @@ export function ConditionBuilderModal({
     initialValue,
     title = "Condition Builder",
     dataVariables,
+    savedMessage = 'Condition saved successfully',
     pluginOperations: pluginOperationsProp,
 }: IConditionBuilderModalProps) {
     const { groups, languages, platforms, pages, isLoading, isError } = useConditionBuilderData();
@@ -256,7 +259,7 @@ export function ConditionBuilderModal({
 
             notifications.show({
                 title: 'Success',
-                message: 'Condition saved successfully',
+                message: savedMessage,
                 color: 'green',
                 icon: <IconCheck size={16} />,
             });

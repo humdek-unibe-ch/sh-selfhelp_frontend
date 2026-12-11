@@ -1,0 +1,2 @@
+# The impeccable shell launcher must keep LF line endings to run under sh
+.agents/skills/impeccable/scripts/impeccable text eol=lf

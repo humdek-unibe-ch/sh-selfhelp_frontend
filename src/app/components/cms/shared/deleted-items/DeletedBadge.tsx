@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { Badge, Tooltip } from '@mantine/core';
+import { formatAdminDateTimeFull } from '../../../../../utils/date-time.utils';
 
 interface IDeletedBadgeProps {
     /** When the item was marked deleted (ISO 8601); shown in the tooltip. */
@@ -21,11 +22,11 @@ export function DeletedBadge({ deletedAt }: IDeletedBadgeProps) {
     if (!deletedAt) {
         return badge;
     }
-    const when = new Date(deletedAt);
-    return Number.isNaN(when.getTime()) ? (
+    const when = formatAdminDateTimeFull(deletedAt);
+    return when === null ? (
         badge
     ) : (
-        <Tooltip label={`Marked deleted on ${when.toLocaleString()}`} withArrow>
+        <Tooltip label={`Marked deleted on ${when}`} withArrow>
             {badge}
         </Tooltip>
     );

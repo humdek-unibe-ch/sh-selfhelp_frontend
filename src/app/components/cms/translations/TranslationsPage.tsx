@@ -8,8 +8,6 @@ import { useCallback, useMemo, useState } from 'react';
 import {
     ActionIcon,
     Button,
-    Card,
-    Group,
     Select,
     Stack,
     TextInput,
@@ -17,7 +15,7 @@ import {
 import { IconFileExport, IconFileImport, IconSearch, IconX } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { PageHeader } from '../../shared/common/PageHeader';
-import { FilterActions } from '../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton } from '../../shared/common/FilterControls';
 import {
     useTranslationEntries,
     useTranslationLiveUpdates,
@@ -409,8 +407,10 @@ export function TranslationsPage() {
                 title="Translations"
                 subtitle={languagePairSubtitle}
                 badge={missingTotal}
+                badgeLoading={summaryQuery.isLoading}
                 badgeAriaLabel="missing translations"
             >
+                <FilterToggleButton screenId="translations" appliedCount={appliedFilterCount({ kind: activeFilters?.kind, status: activeFilters?.status, q: activeFilters?.q }, { kind: '', status: 'missing', q: '' })} />
                 <Button
                     variant="light"
                     leftSection={<IconFileExport size={16} />}
@@ -437,95 +437,9 @@ export function TranslationsPage() {
                 onSelectLanguage={selectLanguage}
             />
 
-            <Card withBorder p="md">
-                <Group gap="md" align="flex-end" justify="space-between" wrap="wrap">
-                    <Group gap="md" style={{ flex: 1 }} align="flex-end" wrap="wrap">
-                        <Select
-                            label="Language"
-                            data={languageSelectData}
-                            value={filterLanguageId != null ? String(filterLanguageId) : null}
-                            onChange={(value) =>
-                                setFilters((f) => ({
-                                    ...f,
-                                    languageId: value ? Number(value) : null,
-                                }))
-                            }
-                            allowDeselect={false}
-                            w={220}
-                            data-testid="filter-language"
-                        />
-                        <Select
-                            label="Kind"
-                            data={KIND_OPTIONS}
-                            value={filters.kind}
-                            onChange={(value) =>
-                                setFilters((f) => ({
-                                    ...f,
-                                    kind: (value as TTranslationKind | '') ?? '',
-                                }))
-                            }
-                            allowDeselect={false}
-                            w={160}
-                            data-testid="filter-kind"
-                        />
-                        <Select
-                            label="Status"
-                            data={STATUS_OPTIONS}
-                            value={filters.status}
-                            onChange={(value) =>
-                                setFilters((f) => ({
-                                    ...f,
-                                    status: (value as 'missing' | 'all') ?? 'missing',
-                                }))
-                            }
-                            allowDeselect={false}
-                            w={140}
-                            data-testid="filter-status"
-                        />
-                        <TextInput
-                            label="Search"
-                            placeholder="Source, target or label…"
-                            leftSection={<IconSearch size={16} />}
-                            rightSection={
-                                filters.q ? (
-                                    <ActionIcon
-                                        aria-label="Clear search"
-                                        variant="subtle"
-                                        color="gray"
-                                        size="sm"
-                                        onClick={() => setFilters((f) => ({ ...f, q: '' }))}
-                                    >
-                                        <IconX size={14} />
-                                    </ActionIcon>
-                                ) : null
-                            }
-                            value={filters.q}
-                            onChange={(e) => {
-                                const value = e.currentTarget?.value ?? e.target?.value ?? '';
-                                setFilters((f) => ({ ...f, q: value }));
-                            }}
-                            style={{ flex: 1, minWidth: 180 }}
-                            data-testid="filter-search"
-                        />
-                        <Select
-                            label="Rows per page"
-                            value={String(filters.perPage)}
-                            onChange={(value) =>
-                                setFilters((f) => ({
-                                    ...f,
-                                    perPage: value ? Number(value) : 25,
-                                }))
-                            }
-                            data={[
-                                { value: '10', label: '10' },
-                                { value: '25', label: '25' },
-                                { value: '50', label: '50' },
-                                { value: '100', label: '100' },
-                            ]}
-                            allowDeselect={false}
-                            w={110}
-                        />
-                    </Group>
+            <FilterCard
+                screenId="translations"
+                actions={
                     <FilterActions
                         onApply={handleApplyFilters}
                         onReset={handleResetFilters}
@@ -534,14 +448,99 @@ export function TranslationsPage() {
                             void summaryQuery.refetch();
                             void unpublishedQuery.refetch();
                         }}
-                        isFetching={entries.isFetching || summaryQuery.isFetching}
                         isApplyDisabled={
                             JSON.stringify({ ...filters, languageId: filterLanguageId }) ===
                             JSON.stringify(activeFilters)
                         }
                     />
-                </Group>
-            </Card>
+                }
+            >
+                <Select
+                    label="Language"
+                    data={languageSelectData}
+                    value={filterLanguageId != null ? String(filterLanguageId) : null}
+                    onChange={(value) =>
+                        setFilters((f) => ({
+                            ...f,
+                            languageId: value ? Number(value) : null,
+                        }))
+                    }
+                    allowDeselect={false}
+                    w={220}
+                    data-testid="filter-language"
+                />
+                <Select
+                    label="Kind"
+                    data={KIND_OPTIONS}
+                    value={filters.kind}
+                    onChange={(value) =>
+                        setFilters((f) => ({
+                            ...f,
+                            kind: (value as TTranslationKind | '') ?? '',
+                        }))
+                    }
+                    allowDeselect={false}
+                    w={160}
+                    data-testid="filter-kind"
+                />
+                <Select
+                    label="Status"
+                    data={STATUS_OPTIONS}
+                    value={filters.status}
+                    onChange={(value) =>
+                        setFilters((f) => ({
+                            ...f,
+                            status: (value as 'missing' | 'all') ?? 'missing',
+                        }))
+                    }
+                    allowDeselect={false}
+                    w={140}
+                    data-testid="filter-status"
+                />
+                <TextInput
+                    label="Search"
+                    placeholder="Source, target or label…"
+                    leftSection={<IconSearch size={16} />}
+                    rightSection={
+                        filters.q ? (
+                            <ActionIcon
+                                aria-label="Clear search"
+                                variant="subtle"
+                                color="gray"
+                                size="sm"
+                                onClick={() => setFilters((f) => ({ ...f, q: '' }))}
+                            >
+                                <IconX size={14} />
+                            </ActionIcon>
+                        ) : null
+                    }
+                    value={filters.q}
+                    onChange={(e) => {
+                        const value = e.currentTarget?.value ?? e.target?.value ?? '';
+                        setFilters((f) => ({ ...f, q: value }));
+                    }}
+                    style={{ flex: 1, minWidth: 180 }}
+                    data-testid="filter-search"
+                />
+                <Select
+                    label="Rows per page"
+                    value={String(filters.perPage)}
+                    onChange={(value) =>
+                        setFilters((f) => ({
+                            ...f,
+                            perPage: value ? Number(value) : 25,
+                        }))
+                    }
+                    data={[
+                        { value: '10', label: '10' },
+                        { value: '25', label: '25' },
+                        { value: '50', label: '50' },
+                        { value: '100', label: '100' },
+                    ]}
+                    allowDeselect={false}
+                    w={110}
+                />
+            </FilterCard>
 
             <TranslationWorkArea
                 entries={entries.data?.entries ?? []}
