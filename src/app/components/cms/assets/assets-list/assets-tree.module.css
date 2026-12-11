@@ -45,6 +45,16 @@ SPDX-License-Identifier: MPL-2.0
   box-shadow: inset 3px 0 0 var(--mantine-color-blue-4);
 }
 
+/* The pointer is on the top or bottom edge of a folder: the drop lands beside it (in the folder that holds it).
+   A thick line between the rows says where, the way a list shows an insertion point. */
+.rowEdgeTop > td {
+  box-shadow: inset 0 3px 0 var(--mantine-color-blue-filled);
+}
+
+.rowEdgeBottom > td {
+  box-shadow: inset 0 -3px 0 var(--mantine-color-blue-filled);
+}
+
 /* The label that appears on the target folder. */
 .dropHint {
   margin-left: auto;
@@ -59,71 +69,6 @@ SPDX-License-Identifier: MPL-2.0
 
 .grab:active {
   cursor: grabbing;
-}
-
-/* ---- the "All assets" drop strip ---------------------------------------- */
-
-.rootZone {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: var(--mantine-radius-sm);
-  border: 1px dashed var(--mantine-color-default-border);
-  transition: background-color 120ms ease, border-color 120ms ease, min-height 120ms ease, opacity 120ms ease;
-}
-
-/* A drag is on and the top level can take it. */
-.rootZoneActive {
-  min-height: 56px;
-  justify-content: center;
-  border: 2px dashed var(--mantine-color-blue-5);
-  background-color: color-mix(in srgb, var(--mantine-color-blue-filled) 6%, transparent);
-  color: var(--mantine-color-blue-filled);
-}
-
-.rootZoneTarget {
-  border-style: solid;
-  border-color: var(--mantine-color-blue-filled);
-  background-color: var(--mantine-color-blue-filled);
-  color: var(--mantine-color-white);
-}
-
-/* A drag is on but everything dragged is already at the top level. */
-.rootZoneBlocked {
-  opacity: 0.55;
-}
-
-/* ---- the floating top-level target, for when the strip is scrolled out of view ---- */
-
-.dock {
-  position: fixed;
-  right: 24px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 400;
-  width: 190px;
-  min-height: 120px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 12px;
-  text-align: center;
-  border-radius: var(--mantine-radius-md);
-  border: 2px dashed var(--mantine-color-blue-5);
-  background-color: var(--mantine-color-body);
-  color: var(--mantine-color-blue-filled);
-  box-shadow: var(--mantine-shadow-lg);
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-
-.dockTarget {
-  border-style: solid;
-  border-color: var(--mantine-color-blue-filled);
-  background-color: var(--mantine-color-blue-filled);
-  color: var(--mantine-color-white);
 }
 
 /* ---- status line and drag preview ---------------------------------------- */

@@ -14,7 +14,6 @@ import {
   Select,
   Stack,
   Paper,
-  Card,
   Checkbox,
   Button,
   Box,
@@ -47,7 +46,7 @@ import { AssetFormModal } from '../asset-form-modal/AssetFormModal';
 import { AssetFolderAccessModal } from '../asset-folder-access-modal/AssetFolderAccessModal';
 import { BulkGroupMembershipModal } from '../../users/users-list/BulkGroupMembershipModal';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
-import { FilterActions, sameFilterValues } from '../../../shared/common/FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
 import type { IAsset, IAssetFolder } from '../../../../../api/admin/asset.api';
 import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles } from '../../shared/admin-table';
 import { PageHeader } from '../../../shared/common/PageHeader';
@@ -63,7 +62,7 @@ import { useSyncedAssetSelection } from './useSyncedAssetSelection';
 import { FolderNode } from './FolderTree';
 import { NewFolderRow } from './FolderNameField';
 import { MoveToFolderModal, TOP_LEVEL } from './MoveToFolderModal';
-import { DragStatusBar, TopLevelDropZone } from './TopLevelDropZone';
+import { DragStatusBar } from './DragStatusBar';
 import { useAssetDropMonitor, type IAssetDrop } from './assets-dnd';
 import { AssetTreeProvider, type IAssetTreeContext } from './assets-tree.context';
 
@@ -460,67 +459,63 @@ export function AssetsList({ onAssetSelect, onExportSelected, headerActions, onU
           {headerActions}
         </PageHeader>
 
-        <Card withBorder p="md">
-          <Group gap="md" align="flex-end" justify="space-between">
-            <Group gap="md" align="flex-end" style={{ flex: 1 }}>
-              <TextInput
-                aria-label="Search assets"
-                placeholder="Search all folders by name or alt text..."
-                leftSection={<IconSearch size={16} />}
-                rightSection={
-                  draft.search ? (
-                    <ActionIcon variant="subtle" color="gray" onClick={() => setDraft({ ...draft, search: '' })} size="sm" aria-label="Clear search">
-                      <IconX size={14} />
-                    </ActionIcon>
-                  ) : null
-                }
-                value={draft.search}
-                onChange={(e) => setDraft({ ...draft, search: e.currentTarget.value })}
-                onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
-                style={{ flex: 1, minWidth: 200 }}
-              />
-              <Select
-                aria-label="Filter by group"
-                placeholder="All groups"
-                data={groupFilterOptions}
-                value={draft.groupId}
-                onChange={(value) => setDraft({ ...draft, groupId: value })}
-                clearable
-                searchable
-                w={200}
-              />
-            </Group>
-            <Group justify="flex-end" gap="md" align="flex-end">
-              <Select
-                label="Rows per page"
-                data={['10', '20', '50', '100']}
-                value={draft.pageSize.toString()}
-                onChange={(value) => value && setDraft({ ...draft, pageSize: Number.parseInt(value, 10) })}
-                withCheckIcon={false}
-                allowDeselect={false}
-                w={110}
-              />
-              {permissions.canDelete ? (
-                <ShowDeletedSwitch
-                  checked={draft.showDeleted}
-                  onChange={(checked) => setDraft({ ...draft, showDeleted: checked })}
-                  itemsLabel="assets"
-                />
-              ) : null}
-              <FilterActions
-                onApply={applyFilters}
-                onReset={resetFilters}
-                onRefresh={() => refetch()}
-                isApplyDisabled={sameFilterValues(draft, filters)}
-              />
-            </Group>
-          </Group>
-        </Card>
+        <FilterCard
+          actions={
+            <FilterActions
+              onApply={applyFilters}
+              onReset={resetFilters}
+              onRefresh={() => refetch()}
+              isApplyDisabled={sameFilterValues(draft, filters)}
+            />
+          }
+        >
+          <TextInput
+            label="Search assets"
+            placeholder="Search all folders by name or alt text..."
+            leftSection={<IconSearch size={16} />}
+            rightSection={
+              draft.search ? (
+                <ActionIcon variant="subtle" color="gray" onClick={() => setDraft({ ...draft, search: '' })} size="sm" aria-label="Clear search">
+                  <IconX size={14} />
+                </ActionIcon>
+              ) : null
+            }
+            value={draft.search}
+            onChange={(e) => setDraft({ ...draft, search: e.currentTarget.value })}
+            onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+            style={{ flex: '1 1 280px' }}
+          />
+          <Select
+            label="Group"
+            placeholder="All groups"
+            data={groupFilterOptions}
+            value={draft.groupId}
+            onChange={(value) => setDraft({ ...draft, groupId: value })}
+            clearable
+            searchable
+            w={200}
+          />
+          {permissions.canDelete ? (
+            <ShowDeletedSwitch
+              checked={draft.showDeleted}
+              onChange={(checked) => setDraft({ ...draft, showDeleted: checked })}
+              itemsLabel="assets"
+              label="Deleted"
+            />
+          ) : null}
+          <Select
+            label="Rows per page"
+            data={['10', '20', '50', '100']}
+            value={draft.pageSize.toString()}
+            onChange={(value) => value && setDraft({ ...draft, pageSize: Number.parseInt(value, 10) })}
+            withCheckIcon={false}
+            allowDeselect={false}
+            w={110}
+          />
+        </FilterCard>
 
-        {searching ? (
+        {searching && (
           <Text size="sm" c="dimmed">Results from all folders. Reset the filters to browse folders again.</Text>
-        ) : (
-          <TopLevelDropZone />
         )}
 
         {selected.size > 0 && (

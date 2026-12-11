@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect } from 'vitest';
 import type { IAssetFolder } from '../../../../../../api/admin/asset.api';
-import { assetDragData, canDropOn, describeDrop, folderDragData, NO_DRAG } from '../assets-dnd';
+import { assetDragData, besideEdge, canDropOn, describeDrop, folderDragData, NO_DRAG } from '../assets-dnd';
 
 /**
  * What a drag may land on, and the sentence that tells the user what a drop
@@ -66,5 +66,19 @@ describe('describeDrop', () => {
   it('names the top level and the folder with its path', () => {
     expect(describeDrop({ drag, targetFolderId: null }, folders)).toBe('Move a.png to the top level');
     expect(describeDrop({ drag, targetFolderId: 3 }, folders)).toBe('Move a.png into docs / guides / drafts');
+  });
+});
+
+describe('besideEdge', () => {
+  // A 40px row at y = 100: the top and bottom 10px drop beside the folder, the middle into it.
+  it('drops beside a folder near its top or bottom edge and into it in the middle', () => {
+    expect(besideEdge(104, 100, 40)).toBe('top');
+    expect(besideEdge(120, 100, 40)).toBeNull();
+    expect(besideEdge(136, 100, 40)).toBe('bottom');
+  });
+
+  it('lets a nested asset leave for the top level by its folder edge (beside a top-level folder = top level)', () => {
+    const media = folders[3];
+    expect(canDropOn(assetDragData([10], [2], 'a.png'), media.parent_id, folders)).toBe(true);
   });
 });

@@ -27,7 +27,7 @@ import { DeletedBadge, DELETED_ROW_STYLE, RestoreActionIcon } from '../../shared
 import { folderSummary } from '../assets.utils';
 import { ICON_SLOT, TREE_INDENT } from './AssetRow';
 import { FolderNameField } from './FolderNameField';
-import { folderDragData, useAssetDraggable, useAssetDropTarget } from './assets-dnd';
+import { folderDragData, useAssetDraggable, useFolderRowDropTarget } from './assets-dnd';
 import { dropRowClass, folderCue, isBeingDragged, useAssetTree } from './assets-tree.context';
 import dndStyles from './assets-tree.module.css';
 
@@ -59,8 +59,9 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
 
   const canDragFolder = tree.dragEnabled && !renaming && !marked;
   useAssetDraggable(rowRef, handleRef, () => folderDragData(folder), canDragFolder);
-  useAssetDropTarget(rowRef, folder.id, tree.folders, tree.dragEnabled && !marked);
-  const cue = folderCue(tree, folder.id);
+  const besideEdge = useFolderRowDropTarget(rowRef, folder, tree.folders, tree.dragEnabled && !marked);
+  // Over an edge the drop goes beside this folder, so the row shows a line instead of the target frame.
+  const cue = besideEdge ? null : folderCue(tree, folder.id);
 
   const hasMenu = !marked && (permissions.canUpdate || permissions.canCreate || permissions.canDelete);
 
@@ -68,7 +69,7 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
     <Table.Tr
       ref={rowRef}
       onClick={() => tree.toggleExpanded(folder.id)}
-      className={dropRowClass(cue, isBeingDragged(tree, 'folder', folder.id))}
+      className={`${dropRowClass(cue, isBeingDragged(tree, 'folder', folder.id))} ${besideEdge === 'top' ? dndStyles.rowEdgeTop : ''} ${besideEdge === 'bottom' ? dndStyles.rowEdgeBottom : ''}`}
       data-drop-target={cue === 'target' || undefined}
       style={{ cursor: 'pointer', ...(marked ? DELETED_ROW_STYLE : undefined) }}
     >
