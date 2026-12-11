@@ -23,6 +23,7 @@ import { REACT_QUERY_CONFIG } from '../../config/react-query.config';
 import {
     getFrontendPagesSSR,
     getNavigationSSR,
+    getSystemTextsSSR,
     resolvePageByPathSSRCached,
     resolveLanguageSSR,
     resolvePreviewSSR,
@@ -96,6 +97,18 @@ export default async function SlugRouteLayout({
         }).then(() =>
             queryClient.getQueryData([...REACT_QUERY_CONFIG.QUERY_KEYS.NAVIGATION(languageId), authScope]),
         ),
+        // The built-in visitor labels in this language. A failed fetch is not dehydrated, so the
+        // client asks again instead of keeping the English defaults.
+        queryClient.prefetchQuery({
+            queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.SYSTEM_TEXTS(languageId),
+            queryFn: async () => {
+                const texts = await getSystemTextsSSR(languageId);
+                if (texts === null) {
+                    throw new Error('System texts are not available');
+                }
+                return texts;
+            },
+        }),
     ]);
 
     // Pull is_headless off the page payload so the shell renders without the

@@ -54,7 +54,7 @@ import {
 import { IMPERSONATE_COOKIE } from '../../config/cookie-names';
 import { REFERRER_HOST_HEADER, externalReferrerHost } from '../../utils/referrer-host.utils';
 import { PAGE_VIEW_HEADER, PAGE_VIEW_HEADER_VALUE } from '../../utils/page-view.utils';
-import { buildPagesResolvePath, pageFromPayload } from '@selfhelp/shared';
+import { buildPagesResolvePath, pageFromPayload, type ISystemTextsResponse } from '@selfhelp/shared';
 import type { IGetPageResponse, IPageContent, ILanguage, INavigationPayload } from '../../shared';
 
 /** SSR cache lifetime for `/languages` in seconds. */
@@ -234,6 +234,15 @@ export const getFrontendPagesSSR = cache(async (languageId: number): Promise<unk
  */
 export const getNavigationSSR = cache(async (languageId: number): Promise<INavigationPayload | null> => {
     const envelope = await fetchJson<{ data?: INavigationPayload }>(`/navigation?language_id=${languageId}`);
+    return envelope?.data ?? null;
+});
+
+/**
+ * The system texts of the web audience in one language (`GET /texts/web`), for the
+ * `SYSTEM_TEXTS(languageId)` prefetch of the slug layout.
+ */
+export const getSystemTextsSSR = cache(async (languageId: number): Promise<ISystemTextsResponse | null> => {
+    const envelope = await fetchJson<{ data?: ISystemTextsResponse }>(`/texts/web?language_id=${languageId}`);
     return envelope?.data ?? null;
 });
 
