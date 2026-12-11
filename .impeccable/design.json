@@ -116,7 +116,7 @@
       "Don't stack boxes (title, tools, summary, filters) that push content below the first screen.",
       "Don't add stat cards other than the shared StatusTiles, cards inside cards, eyebrow labels, gradient text or decorative motion.",
       "Don't let content jump while loading: no placeholders with a different number of items or other column widths than the loaded screen.",
-      "Don't hide filters behind a toggle button, or make a list control (rows per page) reachable only by scrolling to the bottom.",
+      "Don't make a list control (rows per page) reachable only by scrolling to the bottom, or add a second filter toggle next to the shared Filters button.",
       "Don't build filters differently from the shared filter card: no segmented buttons, chips, filters that apply on every change, buttons squeezed onto the line of the fields, or fields without a visible label.",
       "Don't start an expanded row's details at the cell edge or under the icon. They start where the row's text starts (past its icon and indent).",
       "Don't add a second style of something shared: another back link, a raw Modal, a one-off table or empty message.",

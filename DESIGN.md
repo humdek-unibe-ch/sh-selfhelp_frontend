@@ -169,7 +169,8 @@ Use the shared parts; do not copy them (paths under `src/app/components/`).
 `FilterCard` with `FilterActions` (`shared/common/FilterControls.tsx`) on every list screen.
 - Every field has a visible label. The fields sit side by side and wrap; the search takes the free width (`flex: '1 1 280px'`).
 - Apply Filters, Reset and Refresh sit on a line of their own at the right, so fields and buttons never share a half-filled line.
-- Always shown, never behind a "Filters" button. Rows per page (10/20/50/100, default 20) is one of its fields.
+- Starts hidden: the **Filters** button in the page header (`FilterToggleButton`, same `screenId` as the card) opens and closes it. The button shows how many filters are applied, so a hidden card still says the list is filtered, and the choice stays per screen and browser. Exceptions that stay always shown: a screen where the filters choose what to show (Data Management) and filter cards inside a dialog (no `screenId`).
+- Rows per page (10/20/50/100, default 20) is one of its fields.
 - Changes wait as a draft until Apply Filters (dates and rows per page too), which stays disabled until something changed.
 - Two similar filters say what each applies to ("Deleted tables", "Deleted rows").
 - Reference: Assets, Users.
@@ -220,7 +221,7 @@ Common mistakes in admin screens; check for them before finishing.
 - **Don't** stack boxes (title, tools, summary, filters) that push content below the first screen.
 - **Don't** add stat cards other than the shared `StatusTiles`, cards inside cards, eyebrow labels, gradient text or decorative motion.
 - **Don't** let content jump while loading: no placeholders with a different number of items or other column widths than the loaded screen.
-- **Don't** hide filters behind a toggle button, or make a list control (rows per page) reachable only by scrolling to the bottom.
+- **Don't** make a list control (rows per page) reachable only by scrolling to the bottom, or add a second filter toggle next to the shared Filters button.
 - **Don't** build filters differently from the shared filter card: no segmented buttons, chips, filters that apply on every change, buttons squeezed onto the line of the fields, or fields without a visible label.
 - **Don't** start an expanded row's details at the cell edge or under the icon. They start where the row's text starts (past its icon and indent).
 - **Don't** add a second style of something shared: another back link, a raw `Modal`, a one-off table or empty message.
