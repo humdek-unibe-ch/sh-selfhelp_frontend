@@ -27,8 +27,6 @@ import {
 
     Text,
 
-    TextInput,
-
     Title,
 
 } from '@mantine/core';
@@ -39,6 +37,10 @@ import { useAssets } from '../../../../hooks/useAssets';
 
 import { getAssetUrl } from '../../../../utils/asset-url.utils';
 import { assetFileLabel } from '../assets/assets.utils';
+import { usePublicLanguages } from '../../../../hooks/useLanguages';
+import { LocaleTabBadges } from '../shared/locale-tabs/LocaleTabBadges';
+import { TextEntryInput, textField } from '../shared/text-entry/TextEntryInput';
+import { HistoryActionIcon, RevisionHistoryModal } from '../../shared/history';
 
 
 
@@ -73,7 +75,8 @@ interface INavigationSettingsFormState {
 
     logo_asset_path: string | null;
 
-    logo_alt: string | null;
+    /** The logo alt text per language id (`translations[].logo_alt` of the settings). */
+    logo_alt: Record<number, string>;
 
     logo_link_page_id: number | null;
 
@@ -84,6 +87,17 @@ interface INavigationSettingsFormState {
 }
 
 
+
+/** The logo alt texts of the settings answer, by language id; a language without a text is left out. */
+export function logoAltFromTranslations(translations: unknown): Record<number, string> {
+    const result: Record<number, string> = {};
+    for (const row of Array.isArray(translations) ? translations : []) {
+        if (row && typeof row === 'object' && typeof row.language_id === 'number' && typeof row.logo_alt === 'string' && row.logo_alt !== '') {
+            result[row.language_id] = row.logo_alt;
+        }
+    }
+    return result;
+}
 
 function settingsToFormState(settings: Record<string, unknown>): INavigationSettingsFormState {
 
@@ -117,7 +131,7 @@ function settingsToFormState(settings: Record<string, unknown>): INavigationSett
 
         logo_asset_path: typeof settings.logo_asset_path === 'string' && settings.logo_asset_path !== '' ? settings.logo_asset_path : null,
 
-        logo_alt: typeof settings.logo_alt === 'string' && settings.logo_alt !== '' ? settings.logo_alt : null,
+        logo_alt: logoAltFromTranslations(settings.translations),
 
         logo_link_page_id: settings.logo_link_page_id ? Number(settings.logo_link_page_id) : null,
 
@@ -163,7 +177,9 @@ function formStateToPayload(state: INavigationSettingsFormState): Record<string,
 
         logo_asset_path: state.logo_asset_path,
 
-        logo_alt: state.logo_alt,
+        translations: Object.entries(state.logo_alt)
+            .filter(([, text]) => text.trim() !== '')
+            .map(([languageId, text]) => ({ language_id: Number(languageId), logo_alt: text.trim() })),
 
         logo_link_page_id: state.logo_link_page_id,
 
@@ -279,6 +295,21 @@ function NavigationSettingsForm({
 
     };
 
+    // The logo alt is a text per language: one language switch, the default language shown greyed while one has none
+    const { languages, defaultLanguage: defaultAltLanguage } = usePublicLanguages();
+    const [altLanguageId, setAltLanguageId] = useState('');
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const altLanguage = languages.find((language) => String(language.id) === altLanguageId) ?? languages[0];
+    const setAlt = (languageId: number, text: string): void => {
+        const next = { ...formState.logo_alt };
+        if (text === '') {
+            delete next[languageId];
+        } else {
+            next[languageId] = text;
+        }
+        update('logo_alt', next);
+    };
+
 
 
     return (
@@ -289,7 +320,17 @@ function NavigationSettingsForm({
 
                 <div>
 
-                    <Title order={4}>Navigation settings</Title>
+                    <Group gap={4}>
+                        <Title order={4}>Navigation settings</Title>
+                        <HistoryActionIcon onOpen={() => setHistoryOpen(true)} />
+                    </Group>
+                    <RevisionHistoryModal
+                        opened={historyOpen}
+                        onClose={() => setHistoryOpen(false)}
+                        kind="navigation_settings"
+                        itemId={null}
+                        title="History · navigation settings"
+                    />
 
                     <Text size="sm" c="dimmed" mt={4}>
 
@@ -389,7 +430,7 @@ function NavigationSettingsForm({
 
                                     src={getAssetUrl(formState.logo_asset_path)}
 
-                                    alt={formState.logo_alt ?? 'Logo preview'}
+                                    alt={(altLanguage ? formState.logo_alt[altLanguage.id] : undefined) || 'Logo preview'}
 
                                     fit="contain"
 
@@ -431,19 +472,35 @@ function NavigationSettingsForm({
 
                             <Group grow align="flex-start">
 
-                                <TextInput
-
-                                    label="Logo alt text"
-
-                                    description="Accessible name, also used as the text logo."
-
-                                    value={formState.logo_alt ?? ''}
-
-                                    onChange={(event) => update('logo_alt', event.currentTarget.value === '' ? null : event.currentTarget.value)}
-
-                                    disabled={readOnly}
-
-                                />
+                                <Stack gap={4}>
+                                    {languages.length > 1 && (
+                                        <LocaleTabBadges
+                                            languages={languages.map((language) => ({
+                                                id: language.id,
+                                                language: language.language,
+                                                locale: language.locale,
+                                                hasTranslation: (formState.logo_alt[language.id] ?? '').trim() !== '',
+                                            }))}
+                                            activeLanguageId={altLanguage ? String(altLanguage.id) : ''}
+                                            onActiveLanguageChange={setAltLanguageId}
+                                        />
+                                    )}
+                                    {altLanguage ? (
+                                        <TextEntryInput
+                                            field={textField('logo_alt', 'Logo alt text', undefined, 'text', 'Accessible name, also used as the text logo.')}
+                                            language={altLanguage}
+                                            value={formState.logo_alt[altLanguage.id] ?? ''}
+                                            onChange={(next) => setAlt(altLanguage.id, next)}
+                                            inherited={defaultAltLanguage && defaultAltLanguage.id !== altLanguage.id
+                                                ? { language: defaultAltLanguage, value: formState.logo_alt[defaultAltLanguage.id] ?? '' }
+                                                : null}
+                                            onReset={defaultAltLanguage && defaultAltLanguage.id !== altLanguage.id
+                                                ? () => setAlt(altLanguage.id, '')
+                                                : undefined}
+                                            disabled={readOnly}
+                                        />
+                                    ) : null}
+                                </Stack>
 
                                 <Select
 

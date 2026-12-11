@@ -5,9 +5,10 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useState } from 'react';
-import { Badge, Group, Stack, Text, TextInput, Textarea } from '@mantine/core';
+import { Badge, Group, Stack, Text } from '@mantine/core';
 import { usePublicLanguages } from '../../../../hooks/useLanguages';
 import type { IAdminNavigationMenuItemTranslation } from '../../../../api/admin/navigation.api';
+import { TextEntryInput, textField, type ITextEntryInheritedText } from '../shared/text-entry/TextEntryInput';
 
 export interface IMenuItemTranslationDraft {
     label: string;
@@ -46,7 +47,7 @@ export function MenuItemLabelTranslationsField({
     withPresentationFields = true,
     withLabelField = true,
 }: IMenuItemLabelTranslationsFieldProps): React.ReactElement {
-    const { languages: languagesData } = usePublicLanguages();
+    const { languages: languagesData, defaultLanguage } = usePublicLanguages();
     const [activeLanguage, setActiveLanguage] = useState<string>('');
 
     const languagesWithStatus = (languagesData ?? []).map((language) => {
@@ -88,6 +89,15 @@ export function MenuItemLabelTranslationsField({
     const missingCount = languagesWithStatus.filter((entry) => !entry.hasTranslation).length;
     const hasAnyLabel = hasAnyMenuItemLabel(value);
     const activeDraft = activeLanguageData ? value[activeLanguageData.id] ?? EMPTY_DRAFT : EMPTY_DRAFT;
+    // The language visitors fall back to: shown greyed while the editing language has no text of its own
+    const fallback = defaultLanguage ?? languagesData[0] ?? null;
+    const isFallbackActive = fallback === null || activeLanguageData === undefined || fallback.id === activeLanguageData.id;
+    const inheritedOf = (field: keyof IMenuItemTranslationDraft): ITextEntryInheritedText | null =>
+        isFallbackActive || fallback === null
+            ? null
+            : { language: fallback, value: value[fallback.id]?.[field] ?? '' };
+    const resetOf = (field: keyof IMenuItemTranslationDraft): (() => void) | undefined =>
+        isFallbackActive ? undefined : () => handleFieldChange(field, '');
 
     return (
         <Stack gap="xs">
@@ -128,34 +138,32 @@ export function MenuItemLabelTranslationsField({
             {activeLanguageData ? (
                 <>
                     {withLabelField ? (
-                        <TextInput
-                            label="Label"
+                        <TextEntryInput
+                            field={textField('label', 'Label', placeholder ?? `Enter label for ${activeLanguageData.language}`)}
+                            language={activeLanguageData}
                             value={activeDraft.label}
-                            onChange={(event) => handleFieldChange('label', event.currentTarget.value)}
-                            placeholder={
-                                placeholder
-                                ?? `Enter label for ${activeLanguageData.language}`
-                            }
-                            required={required}
-                            error={required && !hasAnyLabel ? 'Label is required' : undefined}
+                            onChange={(next) => handleFieldChange('label', next)}
+                            inherited={inheritedOf('label')}
+                            onReset={resetOf('label')}
                         />
                     ) : null}
                     {withPresentationFields ? (
                         <>
-                            <Textarea
-                                label="Description"
-                                autosize
-                                minRows={1}
-                                maxRows={3}
+                            <TextEntryInput
+                                field={textField('description', 'Description', 'Optional — shown under mega-menu entries and footer column headings')}
+                                language={activeLanguageData}
                                 value={activeDraft.description}
-                                onChange={(event) => handleFieldChange('description', event.currentTarget.value)}
-                                placeholder="Optional — shown under mega-menu entries and footer column headings"
+                                onChange={(next) => handleFieldChange('description', next)}
+                                inherited={inheritedOf('description')}
+                                onReset={resetOf('description')}
                             />
-                            <TextInput
-                                label="ARIA label"
+                            <TextEntryInput
+                                field={textField('aria_label', 'ARIA label', 'Optional — screen-reader text when the label alone is not descriptive')}
+                                language={activeLanguageData}
                                 value={activeDraft.aria_label}
-                                onChange={(event) => handleFieldChange('aria_label', event.currentTarget.value)}
-                                placeholder="Optional — screen-reader text when the label alone is not descriptive"
+                                onChange={(next) => handleFieldChange('aria_label', next)}
+                                inherited={inheritedOf('aria_label')}
+                                onReset={resetOf('aria_label')}
                             />
                         </>
                     ) : null}

@@ -13,7 +13,7 @@ import {
 
 const sampleBundle: INavigationBundle = {
     format: 'selfhelp/navigation-bundle',
-    version: '2.0',
+    version: '3.0',
     menus: {
         web_header: {
             items: [
@@ -31,10 +31,11 @@ const sampleBundle: INavigationBundle = {
 };
 
 describe('navigation-export-import.utils', () => {
-    it('detects strict v2.0 navigation bundles only', () => {
+    it('detects strict v3.0 navigation bundles only', () => {
         expect(isNavigationBundle(sampleBundle)).toBe(true);
         expect(isNavigationBundle({ pages: [] })).toBe(false);
         expect(isNavigationBundle({ ...sampleBundle, version: '1.0' })).toBe(false);
+        expect(isNavigationBundle({ ...sampleBundle, version: '2.0' })).toBe(false);
         expect(isNavigationBundle({ ...sampleBundle, format: 'other' })).toBe(false);
     });
 

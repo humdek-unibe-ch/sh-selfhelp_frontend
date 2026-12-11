@@ -7,7 +7,7 @@ import type { TNavigationMenuKey } from '@selfhelp/shared';
 
 export type { TNavigationMenuKey };
 
-/** Strict `selfhelp/navigation-bundle` v2.0 contract (shared with mobile). */
+/** Strict `selfhelp/navigation-bundle` v3.0 contract (shared with mobile). */
 export type {
     INavigationBundle,
     INavigationBundleItem as INavigationBundleMenuItem,
@@ -15,7 +15,7 @@ export type {
 } from '@selfhelp/shared';
 
 export type TNavigationExportMode = 'full_snapshot' | 'branch';
-export type TNavigationMissingPagesMode = 'strict' | 'skip_missing' | 'create_stubs';
+export type TNavigationMissingPagesMode = 'strict' | 'create_stubs';
 export type TNavigationMenuPolicy = 'replace' | 'merge' | 'append';
 
 /** Frontend-facing export options (mapped to snake_case in the API client). */

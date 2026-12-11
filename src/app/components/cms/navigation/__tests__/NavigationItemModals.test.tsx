@@ -61,6 +61,13 @@ vi.mock('../../../shared/common/SelectIconField', () => ({
     SelectIconField: () => null,
 }));
 
+// The text control (a rich mention editor in the app, which needs a browser) is stood in by a plain input
+vi.mock('../../shared/field-renderer/FieldRenderer', () => ({
+    FieldRenderer: ({ field, value, onChange }: { field: { name: string; title: string | null }; value: string; onChange: (value: string) => void }) => (
+        <input aria-label={field.title ?? field.name} value={value} onChange={(event) => onChange(event.target.value)} />
+    ),
+}));
+
 vi.mock('../../../../../hooks/useLanguages', () => ({
     usePublicLanguages: () => ({
         languages: [

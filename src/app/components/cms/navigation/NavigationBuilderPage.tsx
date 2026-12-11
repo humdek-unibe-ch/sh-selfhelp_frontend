@@ -62,6 +62,7 @@ import { NavigationExportImportPanel } from './NavigationExportImportPanel';
 import { NavigationMenuItemsList } from './NavigationMenuItemsList';
 import { NavigationStructuralPreview } from './NavigationStructuralPreview';
 import { AddMenuItemModal, EditMenuItemModal } from './NavigationItemModals';
+import { HistoryActionIcon, RevisionHistoryModal } from '../../shared/history';
 
 /** Option shape shared by both preset catalogs (label + explanatory blurb). */
 interface IPresetSelectOption {
@@ -194,6 +195,7 @@ export function NavigationBuilderPage(): React.ReactElement {
     const [addParentItemId, setAddParentItemId] = useState<number | null>(null);
     const [addParentItemLabel, setAddParentItemLabel] = useState<string | null>(null);
     const [manualEditItem, setManualEditItem] = useState<IAdminNavigationMenuItem | null>(null);
+    const [menuHistoryOf, setMenuHistoryOf] = useState<{ key: string; label: string } | null>(null);
     const [createPageOpen, setCreatePageOpen] = useState(false);
     const [createPrefill, setCreatePrefill] = useState<INavigationPrefill | null>(null);
 
@@ -481,7 +483,10 @@ export function NavigationBuilderPage(): React.ReactElement {
                                 <Paper withBorder radius="md" p="md">
                                     <Group justify="space-between" align="flex-start" wrap="wrap">
                                         <div>
-                                            <Text fw={600}>{tab.label}</Text>
+                                            <Group gap={4}>
+                                                <Text fw={600}>{tab.label}</Text>
+                                                <HistoryActionIcon onOpen={() => setMenuHistoryOf({ key: tab.key, label: tab.label })} />
+                                            </Group>
                                             <Group gap="xs">
                                                 <Text size="sm" c="dimmed">
                                                     {tabItems.length} stored item{tabItems.length === 1 ? '' : 's'}
@@ -671,6 +676,14 @@ export function NavigationBuilderPage(): React.ReactElement {
                     </Tabs.Panel>
                 ) : null}
             </Tabs>
+
+            <RevisionHistoryModal
+                opened={menuHistoryOf !== null}
+                onClose={() => setMenuHistoryOf(null)}
+                kind="navigation_menu"
+                itemId={menuHistoryOf?.key ?? null}
+                title={menuHistoryOf ? `History · menu ${menuHistoryOf.label}` : 'History'}
+            />
 
             <AddMenuItemModal
                 menuKey={activeMenu}
