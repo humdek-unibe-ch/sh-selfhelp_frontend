@@ -58,6 +58,13 @@
       "read_permission": "admin.data.read"
     },
     {
+      "id": "global-values",
+      "label": "Global values",
+      "path": "/admin/global-values",
+      "group": "system",
+      "read_permission": "admin.text.read"
+    },
+    {
       "id": "groups",
       "label": "Groups",
       "path": "/admin/groups",

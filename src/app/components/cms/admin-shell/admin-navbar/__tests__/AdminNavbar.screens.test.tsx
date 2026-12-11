@@ -151,15 +151,17 @@ describe('AdminNavbar static screens from the registry', () => {
         expect(labels).not.toContain('Actions');
     });
 
-    it('shows Translations and System texts, not Languages, for a role with only the text read right', async () => {
+    it('shows Translations, System texts and Global values, not Languages, for a role with only the text read right', async () => {
         const { container } = renderAs(PERMISSIONS.ADMIN_ACCESS, PERMISSIONS.ADMIN_TEXT_READ);
 
         const labels = menuLabels(container);
         expect(labels).toContain('Translations');
         expect(labels).toContain('System texts');
+        expect(labels).toContain('Global values');
         expect(labels).not.toContain('Languages');
 
         expect((await searchLabels('system texts')).some((l) => l.includes('System texts'))).toBe(true);
+        expect((await searchLabels('global')).some((l) => l.includes('Global values'))).toBe(true);
         expect((await searchLabels('translations')).some((l) => l.includes('Translations'))).toBe(true);
     });
 
@@ -189,6 +191,7 @@ describe('AdminNavbar static screens from the registry', () => {
             'nav:languages Languages',
             'nav:translations Translations',
             'nav:system-texts System texts',
+            'nav:global-values Global values',
             'nav:data-browser Data Browser',
             'nav:audit-logs Audit Logs',
             'nav:cache Cache Management',

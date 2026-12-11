@@ -18,7 +18,7 @@ import {
     VisuallyHidden
 } from '@mantine/core';
 import { useClickOutside } from '@mantine/hooks';
-import { IconSearch, IconX, IconFile, IconSettings, IconUsers, IconDatabase, IconPhoto, IconPlayerPlay, IconFileText, IconLanguage, IconPuzzle, IconCalendar, IconApps, IconMenu2, IconAlertTriangle, IconTool } from '@tabler/icons-react';
+import { IconSearch, IconX, IconFile, IconSettings, IconUsers, IconDatabase, IconPhoto, IconPlayerPlay, IconFileText, IconLanguage, IconPuzzle, IconCalendar, IconApps, IconMenu2, IconAlertTriangle, IconTool, IconVariable } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from './NavigationSearch.module.css';
@@ -102,6 +102,7 @@ const SEARCH_SCREENS: Record<TAdminMenuScreenId, ISearchScreenEntry> = {
     languages: { icon: <IconLanguage size={16} />, category: 'System Tools', keywords: ['languages', 'locale', 'i18n'] },
     translations: { icon: <IconLanguage size={16} />, category: 'System Tools', keywords: ['translations', 'translation', 'translate', 'missing', 'export', 'import', 'xliff', 'csv', 'i18n'] },
     'system-texts': { icon: <IconFileText size={16} />, category: 'System Tools', keywords: ['system texts', 'texts', 'labels', 'mail texts', 'app texts', 'buttons', 'wording', 'override', 'i18n'] },
+    'global-values': { icon: <IconVariable size={16} />, category: 'System Tools', keywords: ['global values', 'globals', 'variables', 'global texts', 'history', 'i18n'] },
     'data-browser': { icon: <IconDatabase size={16} />, category: 'Data Management', keywords: ['data', 'database', 'tables', 'browse'] },
     'audit-logs': { icon: <IconDatabase size={16} />, category: 'System Tools', keywords: ['audit', 'logs', 'security', 'access', 'monitoring', 'data access'] },
     cache: { icon: <IconDatabase size={16} />, category: 'Configuration', keywords: ['cache', 'performance', 'memory'] },

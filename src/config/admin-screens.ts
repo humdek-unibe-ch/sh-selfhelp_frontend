@@ -103,6 +103,7 @@ export const ADMIN_SCREENS = [
     { id: 'languages', label: 'Languages', path: '/admin/languages', group: 'system', read_permission: PERMISSIONS.ADMIN_LANGUAGE_READ, in_menu: true },
     { id: 'translations', label: 'Translations', path: '/admin/translations', group: 'system', read_permission: PERMISSIONS.ADMIN_LANGUAGE_READ, read_permissions: TRANSLATIONS_READ_PERMISSIONS, in_menu: true },
     { id: 'system-texts', label: 'System texts', path: '/admin/system-texts', group: 'system', read_permission: PERMISSIONS.ADMIN_TEXT_READ, in_menu: true },
+    { id: 'global-values', label: 'Global values', path: '/admin/global-values', group: 'system', read_permission: PERMISSIONS.ADMIN_TEXT_READ, in_menu: true },
     { id: 'data-browser', label: 'Data Browser', path: '/admin/data', group: 'system', read_permission: PERMISSIONS.ADMIN_DATA_READ, in_menu: true },
     { id: 'audit-logs', label: 'Audit Logs', path: '/admin/data-access', group: 'system', read_permission: PERMISSIONS.ADMIN_AUDIT_READ, in_menu: true },
     { id: 'cache', label: 'Cache Management', path: '/admin/cache', group: 'system', read_permission: PERMISSIONS.ADMIN_CACHE_READ, in_menu: true },
