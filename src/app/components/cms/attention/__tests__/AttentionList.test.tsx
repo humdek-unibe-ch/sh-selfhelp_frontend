@@ -143,4 +143,23 @@ describe('AttentionList', () => {
     renderWithProviders(<AttentionList />);
     expect(screen.queryByRole('button', { name: 'Mark as handled' })).not.toBeInTheDocument();
   });
+
+  it('changes rows per page only when Apply is pressed', async () => {
+    renderWithProviders(<AttentionList />);
+    expect(params.last?.page_size).toBe(20);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    await userEvent.click(await screen.findByRole('option', { name: '50', hidden: true }));
+    expect(params.last?.page_size).toBe(20);
+    await userEvent.click(screen.getByRole('button', { name: /apply/i }));
+    expect(params.last?.page_size).toBe(50);
+  });
+
+  it('shows the Actions column on open items and the Resolution column on resolved ones', async () => {
+    renderWithProviders(<AttentionList />);
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Resolution' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Resolved' }));
+    expect(screen.getByRole('columnheader', { name: 'Resolution' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument();
+  });
 });
