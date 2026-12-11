@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { notifications } from '@mantine/notifications';
@@ -124,6 +125,8 @@ import { ActionsPage } from '../ActionsPage';
 import { useResumeActionFromList } from '../../action-state/useResumeActionFromList';
 
 describe('ActionsPage lifecycle', () => {
+    beforeEach(() => openFilterCards('actions'));
+
     beforeEach(() => {
         vi.clearAllMocks();
         state.held = new Set([
@@ -171,13 +174,26 @@ describe('ActionsPage lifecycle', () => {
         expect(screen.getAllByText('Deleted').length).toBeGreaterThan(0);
     });
 
-    it('hides edit and pause when can_update is false', () => {
+    it('hides edit and pause when can_update is false', async () => {
         renderWithProviders(<ActionsPage />);
         const row = screen.getByText('Frozen').closest('tr');
         expect(row).toBeTruthy();
         expect(within(row!).queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
-        expect(within(row!).queryByRole('button', { name: /^Pause / })).not.toBeInTheDocument();
-        expect(within(row!).getByRole('button', { name: 'Dry run Frozen' })).toBeInTheDocument();
+        await userEvent.click(within(row!).getByRole('button', { name: 'More actions for Frozen' }));
+        // jsdom has no layout, so the menu's popover may count its button as scrolled away and hide the menu:
+        // look for the items whether shown or not.
+        expect(await screen.findByRole('menuitem', { name: 'Dry run', hidden: true })).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: /Pause action|Resume action/, hidden: true })).not.toBeInTheDocument();
+    });
+
+    it('keeps view, edit and history inline and puts the rest in the menu, delete last', async () => {
+        renderWithProviders(<ActionsPage />);
+        const row = screen.getByText('Live').closest('tr')!;
+        const inline = within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+        expect(inline).toEqual(['Trigger log of Live', 'Edit Live', 'Versions of Live', 'More actions for Live']);
+        await userEvent.click(within(row).getByRole('button', { name: 'More actions for Live' }));
+        const items = (await screen.findAllByRole('menuitem', { hidden: true })).map((item) => item.textContent);
+        expect(items).toEqual(['Dry run', 'Resume action', 'Delete action']);
     });
 
     it('shows Show deleted only for delete holders and sends deleted=include', async () => {

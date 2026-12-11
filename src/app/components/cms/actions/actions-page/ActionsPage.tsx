@@ -5,21 +5,22 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useCallback, useMemo, useState } from 'react';
+import { getCoreRowModel, useReactTable, type ColumnDef, type OnChangeFn, type SortingState } from '@tanstack/react-table';
 import {
     ActionIcon,
     Badge,
     Box,
     Button,
     Group,
-    Paper,
+    Menu,
     Select,
     Stack,
-    Table,
     Text,
     TextInput,
     Tooltip,
 } from '@mantine/core';
 import {
+    IconDots,
     IconEdit,
     IconFlask,
     IconHistory,
@@ -45,10 +46,11 @@ import { ActionOverdueResumeDialog } from '../action-state/ActionOverdueResumeDi
 import { useResumeActionFromList } from '../action-state/useResumeActionFromList';
 import { useDataTables } from '../../../../../hooks/useData';
 import { useLookupsByType } from '../../../../../hooks/useLookups';
-import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { AdminTableFooter, AdminTableSkeletonRows, adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { AdminDataTable, SortHeader, adminTableClasses as tableStyles } from '../../shared/admin-table';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import {
     DeletedBadge,
     DELETED_ROW_STYLE,
@@ -189,28 +191,59 @@ export function ActionsPage() {
         [restoreMutation],
     );
 
-    const rows = useMemo(() => {
-        if (!data) return null;
-        return data.actions.map((action) => {
-            const deleted = isMarkedDeleted(action);
-            const editBlinded = action.randomized === true && !canSeeArms;
-            const showTable = actionUsesDataTable(action);
-            return (
-                <Table.Tr key={action.id} style={deleted ? DELETED_ROW_STYLE : undefined}>
-                    <Table.Td className={tableStyles.tableCell}>
-                        <Group gap={6} wrap="nowrap">
-                            <Text size="sm">{action.name}</Text>
-                            {deleted && action.deleted_at && <DeletedBadge deletedAt={action.deleted_at} />}
-                        </Group>
-                    </Table.Td>
-                    <Table.Td className={tableStyles.tableCell}>{actionTriggerWords(action)}</Table.Td>
-                    <Table.Td className={tableStyles.tableCell}>
-                        {showTable ? action.data_table?.displayName || action.data_table?.name || '—' : '—'}
-                    </Table.Td>
-                    <Table.Td className={tableStyles.tableCell}>
-                        <Text size="sm">{action.version ?? '—'}</Text>
-                    </Table.Td>
-                    <Table.Td className={tableStyles.tableCell}>
+    const columns = useMemo<ColumnDef<IActionDetails>[]>(
+        () => [
+            {
+                accessorKey: 'name',
+                meta: { label: 'Name', pinned: true },
+                enableHiding: false,
+                header: ({ column }) => <SortHeader label="Name" column={column} />,
+                cell: ({ row }) => (
+                    <Group gap={6} wrap="nowrap">
+                        <Text size="sm" fw={600} truncate>
+                            {row.original.name}
+                        </Text>
+                        {isMarkedDeleted(row.original) && row.original.deleted_at && (
+                            <DeletedBadge deletedAt={row.original.deleted_at} />
+                        )}
+                    </Group>
+                ),
+            },
+            {
+                id: 'trigger',
+                meta: { label: 'Trigger', width: 140 },
+                header: () => <span className={tableStyles.colHeader}>Trigger</span>,
+                cell: ({ row }) => <Text size="sm">{actionTriggerWords(row.original)}</Text>,
+            },
+            {
+                id: 'table',
+                meta: { label: 'Table', width: 140 },
+                header: () => <span className={tableStyles.colHeader}>Table</span>,
+                cell: ({ row }) => {
+                    const action = row.original;
+                    const name = actionUsesDataTable(action)
+                        ? action.data_table?.displayName || action.data_table?.name
+                        : undefined;
+                    return (
+                        <Text size="sm" truncate>
+                            {name || '—'}
+                        </Text>
+                    );
+                },
+            },
+            {
+                id: 'version',
+                meta: { label: 'Version', width: 90 },
+                header: () => <span className={tableStyles.colHeader}>Version</span>,
+                cell: ({ row }) => <Text size="sm">{row.original.version ?? '—'}</Text>,
+            },
+            {
+                id: 'status',
+                meta: { label: 'Status', width: 190 },
+                header: () => <span className={tableStyles.colHeader}>Status</span>,
+                cell: ({ row }) => {
+                    const action = row.original;
+                    return (
                         <Group gap={4}>
                             {action.paused_at && (
                                 <Tooltip label={`Paused since ${formatPausedAt(action.paused_at)}`} withArrow>
@@ -224,14 +257,23 @@ export function ActionsPage() {
                                     Randomized
                                 </Badge>
                             )}
-                            {deleted && (
+                            {isMarkedDeleted(action) && (
                                 <Badge size="sm" color="gray" variant="light">
                                     Deleted
                                 </Badge>
                             )}
                         </Group>
-                    </Table.Td>
-                    <Table.Td className={tableStyles.tableCell}>
+                    );
+                },
+            },
+            {
+                id: 'content',
+                meta: { label: 'Content', width: 200 },
+                header: () => <span className={tableStyles.colHeader}>Content</span>,
+                cell: ({ row }) => {
+                    const action = row.original;
+                    const editBlinded = action.randomized === true && !canSeeArms;
+                    return (
                         <Tooltip
                             label={editBlinded ? ARMS_HIDDEN_EXPLANATION : contentSummary(action)}
                             withArrow
@@ -242,31 +284,22 @@ export function ActionsPage() {
                                 {contentSummary(action)}
                             </Text>
                         </Tooltip>
-                    </Table.Td>
-                    <Table.Td className={tableStyles.tableCell}>
+                    );
+                },
+            },
+            {
+                id: 'actions',
+                meta: { width: 130 },
+                header: () => <span className={tableStyles.colHeader}>Actions</span>,
+                cell: ({ row }) => {
+                    const action = row.original;
+                    const deleted = isMarkedDeleted(action);
+                    const editBlinded = action.randomized === true && !canSeeArms;
+                    const canEdit = !deleted && mayUpdate && action.can_update !== false;
+                    return (
+                        // The order of every admin list (DESIGN.md): view, edit, history inline; the rest in the menu,
+                        // delete last and red. An empty slot keeps the icons of all rows in line.
                         <Group gap={2} wrap="nowrap" justify="flex-end" className={tableStyles.actionsCell}>
-                            <Tooltip label="Dry run" withArrow>
-                                <ActionIcon
-                                    variant="subtle"
-                                    color="gray"
-                                    size="sm"
-                                    aria-label={`Dry run ${action.name}`}
-                                    onClick={() => setDryRunTarget(action)}
-                                >
-                                    <IconFlask size={16} />
-                                </ActionIcon>
-                            </Tooltip>
-                            <Tooltip label="Versions" withArrow>
-                                <ActionIcon
-                                    variant="subtle"
-                                    color="gray"
-                                    size="sm"
-                                    aria-label={`Versions of ${action.name}`}
-                                    onClick={() => setVersionsTarget(action)}
-                                >
-                                    <IconHistory size={16} />
-                                </ActionIcon>
-                            </Tooltip>
                             <Tooltip label="Trigger log" withArrow>
                                 <ActionIcon
                                     variant="subtle"
@@ -278,102 +311,150 @@ export function ActionsPage() {
                                     <IconListDetails size={16} />
                                 </ActionIcon>
                             </Tooltip>
-                            {!deleted && (
-                                <>
-                                    {mayUpdate && action.can_update !== false && (
-                                        <Tooltip
-                                            label={editBlinded ? ARMS_HIDDEN_EXPLANATION : 'Edit action'}
-                                            withArrow
-                                            multiline
-                                            maw={280}
-                                        >
-                                            <ActionIcon
-                                                variant="subtle"
-                                                color="gray"
-                                                size="sm"
-                                                aria-label={`Edit ${action.name}`}
-                                                disabled={editBlinded}
-                                                onClick={() => !editBlinded && setEditAction(action)}
-                                            >
-                                                <IconEdit size={16} />
-                                            </ActionIcon>
-                                        </Tooltip>
-                                    )}
-                                    {rowMayUpdate(action) && (
-                                        <>
-                                            {action.paused_at ? (
-                                                <Tooltip label="Resume action" withArrow>
-                                                    <ActionIcon
-                                                        variant="subtle"
-                                                        color="teal"
-                                                        size="sm"
-                                                        aria-label={`Resume ${action.name}`}
-                                                        loading={overduePrompt?.actionId === action.id}
-                                                        onClick={() => void resume(action.id)}
-                                                    >
-                                                        <IconPlayerPlay size={16} />
-                                                    </ActionIcon>
-                                                </Tooltip>
-                                            ) : (
-                                                <Tooltip label="Pause action" withArrow>
-                                                    <ActionIcon
-                                                        variant="subtle"
-                                                        color="yellow"
-                                                        size="sm"
-                                                        aria-label={`Pause ${action.name}`}
-                                                        loading={pauseMutation.isPending}
-                                                        onClick={() => pauseMutation.mutate(action.id)}
-                                                    >
-                                                        <IconPlayerPause size={16} />
-                                                    </ActionIcon>
-                                                </Tooltip>
-                                            )}
-                                        </>
-                                    )}
-                                    {rowMayDelete(action) && (
-                                        <Tooltip label="Delete action" withArrow>
-                                            <ActionIcon
-                                                variant="subtle"
-                                                color="red"
-                                                size="sm"
-                                                aria-label={`Delete ${action.name}`}
-                                                onClick={() => setDeleteTarget(action)}
-                                            >
-                                                <IconTrash size={16} />
-                                            </ActionIcon>
-                                        </Tooltip>
-                                    )}
-                                </>
+                            {canEdit ? (
+                                <Tooltip
+                                    label={editBlinded ? ARMS_HIDDEN_EXPLANATION : 'Edit action'}
+                                    withArrow
+                                    multiline
+                                    maw={280}
+                                >
+                                    <ActionIcon
+                                        variant="subtle"
+                                        color="gray"
+                                        size="sm"
+                                        aria-label={`Edit ${action.name}`}
+                                        disabled={editBlinded}
+                                        onClick={() => !editBlinded && setEditAction(action)}
+                                    >
+                                        <IconEdit size={16} />
+                                    </ActionIcon>
+                                </Tooltip>
+                            ) : (
+                                <Box w={22} aria-hidden />
                             )}
-                            {rowMayRestore(action) && (
+                            <Tooltip label="Versions" withArrow>
+                                <ActionIcon
+                                    variant="subtle"
+                                    color="gray"
+                                    size="sm"
+                                    aria-label={`Versions of ${action.name}`}
+                                    onClick={() => setVersionsTarget(action)}
+                                >
+                                    <IconHistory size={16} />
+                                </ActionIcon>
+                            </Tooltip>
+                            {rowMayRestore(action) ? (
                                 <RestoreActionIcon
                                     itemLabel="action"
                                     loading={restoreMutation.isPending}
                                     onRestore={() => handleRestore(action.id)}
                                 />
+                            ) : deleted ? (
+                                <Box w={22} aria-hidden />
+                            ) : (
+                                <Menu shadow="md" width={200} position="bottom-end" withArrow>
+                                    <Menu.Target>
+                                        <ActionIcon
+                                            variant="subtle"
+                                            color="gray"
+                                            size="sm"
+                                            aria-label={`More actions for ${action.name}`}
+                                        >
+                                            <IconDots size={16} />
+                                        </ActionIcon>
+                                    </Menu.Target>
+                                    <Menu.Dropdown>
+                                        <Menu.Item
+                                            leftSection={<IconFlask size={14} />}
+                                            onClick={() => setDryRunTarget(action)}
+                                        >
+                                            Dry run
+                                        </Menu.Item>
+                                        {rowMayUpdate(action) &&
+                                            (action.paused_at ? (
+                                                <Menu.Item
+                                                    leftSection={<IconPlayerPlay size={14} />}
+                                                    onClick={() => void resume(action.id)}
+                                                >
+                                                    Resume action
+                                                </Menu.Item>
+                                            ) : (
+                                                <Menu.Item
+                                                    leftSection={<IconPlayerPause size={14} />}
+                                                    onClick={() => pauseMutation.mutate(action.id)}
+                                                >
+                                                    Pause action
+                                                </Menu.Item>
+                                            ))}
+                                        {rowMayDelete(action) && (
+                                            <>
+                                                <Menu.Divider />
+                                                <Menu.Item
+                                                    leftSection={<IconTrash size={14} />}
+                                                    color="red"
+                                                    onClick={() => setDeleteTarget(action)}
+                                                >
+                                                    Delete action
+                                                </Menu.Item>
+                                            </>
+                                        )}
+                                    </Menu.Dropdown>
+                                </Menu>
                             )}
                         </Group>
-                    </Table.Td>
-                </Table.Tr>
-            );
-        });
-    }, [
-        data,
-        canSeeArms,
-        contentSummary,
-        mayUpdate,
-        overduePrompt?.actionId,
-        pauseMutation,
-        resume,
-        restoreMutation.isPending,
-        rowMayDelete,
-        rowMayRestore,
-        rowMayUpdate,
-        handleRestore,
-    ]);
+                    );
+                },
+            },
+        ],
+        [
+            canSeeArms,
+            contentSummary,
+            mayUpdate,
+            pauseMutation,
+            resume,
+            restoreMutation.isPending,
+            rowMayDelete,
+            rowMayRestore,
+            rowMayUpdate,
+            handleRestore,
+        ],
+    );
+
+    const sorting = useMemo<SortingState>(
+        () => [{ id: params.sort ?? 'name', desc: params.sortDirection === 'desc' }],
+        [params.sort, params.sortDirection],
+    );
+    const handleSortingChange = useCallback<OnChangeFn<SortingState>>(
+        (updater) => {
+            const next = typeof updater === 'function' ? updater(sorting) : updater;
+            if (next.length === 0) return;
+            setParams((prev) => ({
+                ...prev,
+                sort: next[0].id as IActionsListParams['sort'],
+                sortDirection: next[0].desc ? 'desc' : 'asc',
+                page: 1,
+            }));
+        },
+        [sorting],
+    );
+
+    const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('actions', ['version']);
+    // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
+    const table = useReactTable({
+        data: data?.actions ?? [],
+        columns,
+        getCoreRowModel: getCoreRowModel(),
+        manualSorting: true,
+        manualPagination: true,
+        state: { sorting, columnVisibility },
+        onSortingChange: handleSortingChange,
+        onColumnVisibilityChange,
+        initialState: { columnVisibility: defaultColumnVisibility },
+        enableSortingRemoval: false,
+    });
 
     return (
-        <Paper p="md" radius="md">
+        <div>
             <Stack gap="md">
                 <PageHeader
                     title="Actions"
@@ -382,6 +463,7 @@ export function ActionsPage() {
                     badgeLoading={data === undefined && isFetching}
                     badgeAriaLabel="actions"
                 >
+                    <FilterToggleButton screenId="actions" appliedCount={appliedFilterCount(params, {})} />
                     {canCreate && (
                         <Button leftSection={<IconPlus size={16} />} onClick={() => setCreateOpen(true)}>
                             New action
@@ -390,6 +472,7 @@ export function ActionsPage() {
                 </PageHeader>
 
                 <FilterCard
+                    screenId="actions"
                     actions={
                         <FilterActions
                             onApply={handleApplyFilters}
@@ -432,7 +515,7 @@ export function ActionsPage() {
                             }))
                         }
                         clearable
-                        w={180}
+                        w={160}
                     />
                     <Select
                         label="Data table"
@@ -447,7 +530,7 @@ export function ActionsPage() {
                             }))
                         }
                         clearable
-                        w={180}
+                        w={160}
                     />
                     {mayDelete && (
                         <ShowDeletedSwitch
@@ -457,72 +540,47 @@ export function ActionsPage() {
                             label="Deleted"
                         />
                     )}
+                    <Select
+                        label="Rows per page"
+                        value={String(filterParams.pageSize ?? 20)}
+                        onChange={(value) =>
+                            setFilterParams((prev) => ({ ...prev, pageSize: Number(value ?? 20), page: 1 }))
+                        }
+                        data={['10', '20', '50', '100']}
+                        withCheckIcon={false}
+                        allowDeselect={false}
+                        w={110}
+                    />
                 </FilterCard>
 
-                <Box className={tableStyles.tableWrapper}>
-                    <Box className={tableStyles.tableScrollContainer}>
-                        <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-                            <Table.Thead>
-                                <Table.Tr>
-                                    <Table.Th className={tableStyles.tableHeader}>
-                                        <span className={tableStyles.colHeader}>Name</span>
-                                    </Table.Th>
-                                    <Table.Th className={tableStyles.tableHeader}>
-                                        <span className={tableStyles.colHeader}>Trigger</span>
-                                    </Table.Th>
-                                    <Table.Th className={tableStyles.tableHeader}>
-                                        <span className={tableStyles.colHeader}>Table</span>
-                                    </Table.Th>
-                                    <Table.Th className={tableStyles.tableHeader}>
-                                        <span className={tableStyles.colHeader}>Version</span>
-                                    </Table.Th>
-                                    <Table.Th className={tableStyles.tableHeader}>
-                                        <span className={tableStyles.colHeader}>Status</span>
-                                    </Table.Th>
-                                    <Table.Th className={tableStyles.tableHeader}>
-                                        <span className={tableStyles.colHeader}>Content</span>
-                                    </Table.Th>
-                                    <Table.Th className={tableStyles.tableHeader} style={{ width: 160 }}>
-                                        <span className={tableStyles.colHeader}>Actions</span>
-                                    </Table.Th>
-                                </Table.Tr>
-                            </Table.Thead>
-                            <Table.Tbody>
-                                {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
-                                {data === undefined && isFetching ? (
-                                    <AdminTableSkeletonRows columns={7} />
-                                ) : data?.actions && data.actions.length > 0 ? (
-                                    rows
-                                ) : (
-                                    <Table.Tr>
-                                        <Table.Td colSpan={7} style={{ textAlign: 'center', padding: '60px 20px' }}>
-                                            <EmptyState
-                                                title="No actions found"
-                                                description={
-                                                    hasAppliedFilters
-                                                        ? 'Try adjusting your search or filter criteria'
-                                                        : 'Create an action to get started'
-                                                }
-                                            />
-                                        </Table.Td>
-                                    </Table.Tr>
-                                )}
-                            </Table.Tbody>
-                        </Table>
-                    </Box>
-                    {data?.pagination && (
-                        <AdminTableFooter
-                            totalCount={data.pagination.totalCount}
-                            itemLabel="actions"
-                            pagination={{
-                                page: params.page ?? 1,
-                                pageSize: params.pageSize ?? 20,
-                                totalPages: data.pagination.totalPages,
-                                onPageChange: (page) => setParams((prev) => ({ ...prev, page })),
-                            }}
+                <AdminDataTable
+                    table={table}
+                    itemLabel="actions"
+                    isFirstLoad={data === undefined && isFetching}
+                    isEmpty={data !== undefined && data.actions.length === 0}
+                    emptyState={
+                        <EmptyState
+                            title="No actions found"
+                            description={
+                                hasAppliedFilters
+                                    ? 'Try adjusting your search or filter criteria'
+                                    : 'Create an action to get started'
+                            }
                         />
-                    )}
-                </Box>
+                    }
+                    pagination={
+                        data?.pagination
+                            ? {
+                                  page: params.page ?? 1,
+                                  pageSize: params.pageSize ?? 20,
+                                  totalPages: data.pagination.totalPages,
+                                  totalCount: data.pagination.totalCount,
+                                  onPageChange: (page) => setParams((prev) => ({ ...prev, page })),
+                              }
+                            : undefined
+                    }
+                    rowStyle={(action) => (isMarkedDeleted(action) ? DELETED_ROW_STYLE : undefined)}
+                />
 
                 <ActionFormModal opened={createOpen} onClose={() => setCreateOpen(false)} mode="create" />
                 {editAction && (
@@ -573,6 +631,6 @@ export function ActionsPage() {
                     onResumed={clearOverduePrompt}
                 />
             </Stack>
-        </Paper>
+        </div>
     );
 }
