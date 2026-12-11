@@ -1,14 +1,13 @@
 {
-    "_comment": "DB-free schema snapshot consumed by scripts/validate-ai-examples.mjs and the AI-examples vitest. Generated from the backend live style catalog (GET /cms-api/v1/admin/ai/section-prompt-template?format=json equivalent). Regenerate with: (backend) scripts/build-style-audit.php then copy via the documented step in docs/reference/ai-prompts/index.md.",
-    "generated_at": "2026-07-06T23:32:13+00:00",
+    "_comment": "DB-free schema snapshot consumed by scripts/validate-ai-examples.mjs and the AI-examples vitest. Generated from the backend live style catalog. Regenerate with: (backend) php scripts/build-style-audit.php, then (frontend) node scripts/refresh-style-schema-snapshot.mjs. A field with scope \"content\" is a text (goes under \"texts\" in a bundle); every other scope is a property (goes under \"properties\").",
+    "generated_at": "2026-12-09T13:18:21+00:00",
     "shared_version_at_generation": "3.0.0",
     "languages": {
         "default": "de-CH",
         "content": [
             "de-CH",
             "en-GB"
-        ],
-        "property": "all"
+        ]
     },
     "styles": {
         "accordion": {
@@ -19,6 +18,31 @@
                     "scope": "common",
                     "type": "select",
                     "default": "default"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "multiple": {
                     "scope": "common",
@@ -71,6 +95,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
@@ -116,6 +165,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "disabled": {
                     "scope": "common",
@@ -188,9 +262,34 @@
                     "type": "color-picker",
                     "default": "blue"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "content": {
                     "scope": "content",
                     "type": "textarea",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "radius": {
@@ -219,6 +318,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "spacing": {
                     "scope": "common",
                     "type": "spacing",
@@ -238,6 +362,31 @@
                 "alt": {
                     "scope": "content",
                     "type": "text",
+                    "default": null
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "has_controls": {
@@ -280,6 +429,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "img_src": {
                     "scope": "content",
@@ -327,6 +501,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "img_src": {
                     "scope": "content",
                     "type": "select-image",
@@ -357,6 +556,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "label": {
                     "scope": "content",
@@ -424,6 +648,31 @@
                     "type": "color-picker",
                     "default": "gray"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "spacing": {
                     "scope": "common",
                     "type": "spacing",
@@ -445,10 +694,35 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "content": {
                     "scope": "content",
                     "type": "textarea",
                     "default": ""
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "spacing": {
                     "scope": "common",
@@ -466,6 +740,11 @@
                     "type": "color-picker",
                     "default": "blue"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "confirmation_continue": {
                     "scope": "content",
                     "type": "text",
@@ -480,6 +759,26 @@
                     "scope": "content",
                     "type": "text",
                     "default": ""
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "disabled": {
                     "scope": "common",
@@ -519,7 +818,7 @@
                 "page_keyword": {
                     "scope": "common",
                     "type": "select-page-keyword",
-                    "default": "#"
+                    "default": ""
                 },
                 "radius": {
                     "scope": "common",
@@ -577,6 +876,31 @@
                     "type": "checkbox",
                     "default": "0"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "img_src": {
                     "scope": "content",
                     "type": "select-image",
@@ -613,6 +937,31 @@
                     "type": "checkbox",
                     "default": "0"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "spacing": {
                     "scope": "common",
                     "type": "spacing",
@@ -629,6 +978,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "drag_free": {
                     "scope": "common",
                     "type": "checkbox",
@@ -730,6 +1104,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "mah": {
                     "scope": "common",
                     "type": "select",
@@ -784,6 +1183,31 @@
                 "color": {
                     "scope": "common",
                     "type": "color-picker",
+                    "default": null
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "description": {
@@ -902,6 +1326,31 @@
                     "type": "color-picker",
                     "default": "blue"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "disabled": {
                     "scope": "common",
                     "type": "checkbox",
@@ -973,9 +1422,34 @@
                     "type": "color-picker",
                     "default": "gray"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "content": {
                     "scope": "content",
                     "type": "textarea",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "radius": {
@@ -994,6 +1468,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
@@ -1085,6 +1584,31 @@
                     "type": "text",
                     "default": "Saturation"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
@@ -1147,9 +1671,34 @@
             "canHaveChildren": false,
             "fields": {
                 "combobox_options": {
-                    "scope": "content",
+                    "scope": "common",
                     "type": "json",
                     "default": "[{\"value\":\"option1\",\"text\":\"Option 1\"},{\"value\":\"option2\",\"text\":\"Option 2\"}]"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "description": {
                     "scope": "content",
@@ -1232,6 +1781,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "size": {
                     "scope": "common",
                     "type": "slider",
@@ -1253,9 +1827,140 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "scope": {
                     "scope": "common",
                     "type": "text",
+                    "default": ""
+                }
+            }
+        },
+        "data-view": {
+            "renderTarget": "both",
+            "canHaveChildren": true,
+            "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "data_table": {
+                    "scope": "common",
+                    "type": "select-data_table",
+                    "default": ""
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
+                "detail_url": {
+                    "scope": "common",
+                    "type": "text",
+                    "default": ""
+                },
+                "label_empty": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Nothing to show yet."
+                },
+                "label_search": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Search"
+                },
+                "list_columns": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "[]"
+                },
+                "list_controls": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "[]"
+                },
+                "list_fixed_filter": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "{\"mode\":\"and\",\"children\":[]}"
+                },
+                "list_key": {
+                    "scope": "common",
+                    "type": "text",
+                    "default": "list"
+                },
+                "list_layout": {
+                    "scope": "common",
+                    "type": "segment",
+                    "default": "table"
+                },
+                "list_row_css": {
+                    "scope": "common",
+                    "type": "text",
+                    "default": ""
+                },
+                "list_sort": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "[{\"field\":\"entry_date\",\"direction\":\"desc\"}]"
+                },
+                "own_entries_only": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
+                "page_size": {
+                    "scope": "common",
+                    "type": "number",
+                    "default": "25"
+                },
+                "spacing": {
+                    "scope": "common",
+                    "type": "spacing",
+                    "default": ""
+                },
+                "title": {
+                    "scope": "content",
+                    "type": "markdown-inline",
                     "default": ""
                 }
             }
@@ -1264,9 +1969,34 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
                 "datepicker_placeholder": {
                     "scope": "content",
                     "type": "text",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "description": {
@@ -1410,6 +2140,31 @@
                     "type": "color-picker",
                     "default": "gray"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "divider_label": {
                     "scope": "content",
                     "type": "text",
@@ -1442,37 +2197,298 @@
                 }
             }
         },
+        "entry-form-list": {
+            "renderTarget": "both",
+            "canHaveChildren": true,
+            "fields": {
+                "alert_error": {
+                    "scope": "content",
+                    "type": "textarea",
+                    "default": "An error occurred while saving the record"
+                },
+                "alert_error_title": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Error"
+                },
+                "alert_success": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": ""
+                },
+                "alert_success_title": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Success"
+                },
+                "allow_create": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "1"
+                },
+                "allow_delete": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "1"
+                },
+                "allow_on_behalf": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
+                "allow_update": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "1"
+                },
+                "btn_cancel_color": {
+                    "scope": "common",
+                    "type": "color-picker",
+                    "default": "gray"
+                },
+                "btn_cancel_label": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Cancel"
+                },
+                "btn_save_color": {
+                    "scope": "common",
+                    "type": "color-picker",
+                    "default": "blue"
+                },
+                "btn_save_label": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Save"
+                },
+                "btn_update_color": {
+                    "scope": "common",
+                    "type": "color-picker",
+                    "default": "orange"
+                },
+                "btn_update_label": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Update"
+                },
+                "buttons_order": {
+                    "scope": "common",
+                    "type": "segment",
+                    "default": "save-cancel"
+                },
+                "buttons_position": {
+                    "scope": "common",
+                    "type": "select",
+                    "default": "space-between"
+                },
+                "buttons_radius": {
+                    "scope": "common",
+                    "type": "slider",
+                    "default": "sm"
+                },
+                "buttons_size": {
+                    "scope": "common",
+                    "type": "slider",
+                    "default": "sm"
+                },
+                "buttons_variant": {
+                    "scope": "common",
+                    "type": "select",
+                    "default": "filled"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "confirm_message": {
+                    "scope": "content",
+                    "type": "textarea",
+                    "default": "Are you sure you want to submit?"
+                },
+                "confirm_submit": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "data_table": {
+                    "scope": "common",
+                    "type": "select-data_table",
+                    "default": ""
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
+                "form_presentation": {
+                    "scope": "common",
+                    "type": "segment",
+                    "default": "modal"
+                },
+                "label_add": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Add entry"
+                },
+                "label_confirm_delete": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Delete this entry?"
+                },
+                "label_empty": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "No entries yet."
+                },
+                "label_search": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Search"
+                },
+                "list_columns": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "[]"
+                },
+                "list_controls": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "[]"
+                },
+                "list_fixed_filter": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "{\"mode\":\"and\",\"children\":[]}"
+                },
+                "list_key": {
+                    "scope": "common",
+                    "type": "text",
+                    "default": "list"
+                },
+                "list_layout": {
+                    "scope": "common",
+                    "type": "segment",
+                    "default": "table"
+                },
+                "list_sort": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "[{\"field\":\"entry_date\",\"direction\":\"desc\"}]"
+                },
+                "name": {
+                    "scope": "common",
+                    "type": "text",
+                    "default": ""
+                },
+                "own_entries_only": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "1"
+                },
+                "page_size": {
+                    "scope": "common",
+                    "type": "number",
+                    "default": "25"
+                },
+                "quick_actions": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "[]"
+                },
+                "redirect_at_end": {
+                    "scope": "common",
+                    "type": "select-page-keyword",
+                    "default": null
+                },
+                "show_history": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
+                "spacing": {
+                    "scope": "common",
+                    "type": "spacing",
+                    "default": ""
+                },
+                "title": {
+                    "scope": "content",
+                    "type": "markdown-inline",
+                    "default": ""
+                }
+            }
+        },
         "entry-list": {
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
                 "data_table": {
-                    "scope": "property",
+                    "scope": "common",
                     "type": "select-data_table",
                     "default": ""
                 },
-                "own_entries_only": {
-                    "scope": "property",
+                "debug": {
+                    "scope": "common",
                     "type": "checkbox",
-                    "default": "1"
+                    "default": null
                 },
                 "filter": {
-                    "scope": "property",
+                    "scope": "common",
                     "type": "entry-filter",
-                    "default": ""
-                },
-                "scope": {
-                    "scope": "property",
-                    "type": "text",
-                    "default": ""
+                    "default": null
                 },
                 "load_as_table": {
-                    "scope": "property",
+                    "scope": "common",
                     "type": "checkbox",
                     "default": "0"
                 },
+                "own_entries_only": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "1"
+                },
+                "scope": {
+                    "scope": "common",
+                    "type": "text",
+                    "default": ""
+                },
                 "selected_columns": {
-                    "scope": "property",
+                    "scope": "common",
                     "type": "select-data_table_columns",
                     "default": ""
                 }
@@ -1482,23 +2498,53 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
                 "data_table": {
-                    "scope": "property",
+                    "scope": "common",
                     "type": "select-data_table",
                     "default": ""
                 },
-                "own_entries_only": {
-                    "scope": "property",
+                "debug": {
+                    "scope": "common",
                     "type": "checkbox",
-                    "default": "1"
+                    "default": null
+                },
+                "fixed_filter": {
+                    "scope": "common",
+                    "type": "json",
+                    "default": "{\"mode\":\"and\",\"children\":[]}"
                 },
                 "load_record_from": {
-                    "scope": "property",
+                    "scope": "common",
                     "type": "text",
                     "default": "record_id"
                 },
+                "own_entries_only": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "1"
+                },
                 "scope": {
-                    "scope": "property",
+                    "scope": "common",
                     "type": "text",
                     "default": ""
                 }
@@ -1508,6 +2554,11 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "confirmation_cancel": {
                     "scope": "content",
                     "type": "markdown-inline",
@@ -1528,6 +2579,26 @@
                     "type": "text",
                     "default": ""
                 },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "label_delete": {
                     "scope": "content",
                     "type": "text",
@@ -1540,6 +2611,172 @@
                 }
             }
         },
+        "entry-record-form": {
+            "renderTarget": "both",
+            "canHaveChildren": true,
+            "fields": {
+                "alert_error": {
+                    "scope": "content",
+                    "type": "textarea",
+                    "default": "An error occurred while saving the record"
+                },
+                "alert_error_title": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Error"
+                },
+                "alert_success": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": ""
+                },
+                "alert_success_title": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Success"
+                },
+                "btn_cancel_color": {
+                    "scope": "common",
+                    "type": "color-picker",
+                    "default": "gray"
+                },
+                "btn_cancel_label": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Cancel"
+                },
+                "btn_cancel_url": {
+                    "scope": "common",
+                    "type": "select-page-keyword",
+                    "default": null
+                },
+                "btn_save_color": {
+                    "scope": "common",
+                    "type": "color-picker",
+                    "default": "blue"
+                },
+                "btn_save_label": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Save"
+                },
+                "btn_update_color": {
+                    "scope": "common",
+                    "type": "color-picker",
+                    "default": "orange"
+                },
+                "btn_update_label": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Update"
+                },
+                "buttons_order": {
+                    "scope": "common",
+                    "type": "segment",
+                    "default": "save-cancel"
+                },
+                "buttons_position": {
+                    "scope": "common",
+                    "type": "select",
+                    "default": "space-between"
+                },
+                "buttons_radius": {
+                    "scope": "common",
+                    "type": "slider",
+                    "default": "sm"
+                },
+                "buttons_size": {
+                    "scope": "common",
+                    "type": "slider",
+                    "default": "sm"
+                },
+                "buttons_variant": {
+                    "scope": "common",
+                    "type": "select",
+                    "default": "filled"
+                },
+                "close_modal_on_save": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "confirm_message": {
+                    "scope": "content",
+                    "type": "textarea",
+                    "default": "Are you sure you want to submit?"
+                },
+                "confirm_submit": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "data_table": {
+                    "scope": "common",
+                    "type": "select-data_table",
+                    "default": ""
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
+                "description": {
+                    "scope": "content",
+                    "type": "textarea",
+                    "default": ""
+                },
+                "load_record_from": {
+                    "scope": "common",
+                    "type": "text",
+                    "default": "record_id"
+                },
+                "own_entries_only": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
+                "redirect_at_end": {
+                    "scope": "common",
+                    "type": "select-page-keyword",
+                    "default": null
+                },
+                "redirect_on_save": {
+                    "scope": "common",
+                    "type": "select-page-keyword",
+                    "default": ""
+                },
+                "spacing": {
+                    "scope": "common",
+                    "type": "spacing",
+                    "default": ""
+                },
+                "title": {
+                    "scope": "content",
+                    "type": "markdown-inline",
+                    "default": ""
+                }
+            }
+        },
         "entry-table": {
             "renderTarget": "both",
             "canHaveChildren": false,
@@ -1549,15 +2786,40 @@
                     "type": "select-page-keyword",
                     "default": ""
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
                 "csv_export": {
                     "scope": "common",
                     "type": "checkbox",
                     "default": "0"
                 },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
                 "data_table": {
                     "scope": "common",
                     "type": "select-data_table",
                     "default": ""
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "delete_entry": {
                     "scope": "common",
@@ -1615,14 +2877,24 @@
                     "default": "No entries found."
                 },
                 "fields_map": {
-                    "scope": "content",
+                    "scope": "common",
                     "type": "fields-map",
+                    "default": ""
+                },
+                "fields_map_labels": {
+                    "scope": "content",
+                    "type": "json",
                     "default": ""
                 },
                 "own_entries_only": {
                     "scope": "common",
                     "type": "checkbox",
                     "default": "1"
+                },
+                "show_language_preview": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
                 },
                 "show_timestamp": {
                     "scope": "common",
@@ -1680,6 +2952,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "disabled": {
                     "scope": "common",
                     "type": "checkbox",
@@ -1726,6 +3023,31 @@
                     "type": "text",
                     "default": null
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "img_src": {
                     "scope": "content",
                     "type": "select-image",
@@ -1742,12 +3064,42 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
                     "default": null
                 },
                 "disabled": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
+                "files_public": {
                     "scope": "common",
                     "type": "checkbox",
                     "default": "0"
@@ -1838,6 +3190,31 @@
                     "type": "select",
                     "default": null
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "direction": {
                     "scope": "common",
                     "type": "segment",
@@ -1899,6 +3276,11 @@
                     "type": "text",
                     "default": "Success"
                 },
+                "allow_on_behalf": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
+                },
                 "btn_cancel_color": {
                     "scope": "common",
                     "type": "color-picker",
@@ -1954,6 +3336,11 @@
                     "type": "checkbox",
                     "default": "0"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "confirm_message": {
                     "scope": "content",
                     "type": "textarea",
@@ -1964,14 +3351,34 @@
                     "type": "checkbox",
                     "default": "0"
                 },
-                "description": {
-                    "scope": "content",
-                    "type": "textarea",
-                    "default": ""
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
                 },
                 "data_table": {
                     "scope": "common",
                     "type": "select-data_table",
+                    "default": ""
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
+                "description": {
+                    "scope": "content",
+                    "type": "textarea",
                     "default": ""
                 },
                 "redirect_at_end": {
@@ -2019,6 +3426,11 @@
                     "scope": "content",
                     "type": "text",
                     "default": "Success"
+                },
+                "allow_on_behalf": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": "0"
                 },
                 "btn_cancel_color": {
                     "scope": "common",
@@ -2085,6 +3497,11 @@
                     "type": "checkbox",
                     "default": "0"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "confirm_message": {
                     "scope": "content",
                     "type": "textarea",
@@ -2095,19 +3512,34 @@
                     "type": "checkbox",
                     "default": "0"
                 },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
                     "default": ""
                 },
-                "load_record_from": {
+                "name": {
                     "scope": "common",
                     "type": "text",
-                    "default": ""
-                },
-                "data_table": {
-                    "scope": "common",
-                    "type": "select-data_table",
                     "default": ""
                 },
                 "own_entries_only": {
@@ -2151,6 +3583,31 @@
                     "type": "slider",
                     "default": "12"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "gap": {
                     "scope": "common",
                     "type": "slider",
@@ -2187,6 +3644,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "grid_grow": {
                     "scope": "common",
                     "type": "checkbox",
@@ -2231,6 +3713,31 @@
                 "align": {
                     "scope": "common",
                     "type": "select",
+                    "default": null
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "gap": {
@@ -2279,6 +3786,31 @@
                     "type": "color-picker",
                     "default": "yellow"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "highlight_highlight": {
                     "scope": "content",
                     "type": "text",
@@ -2300,6 +3832,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "html_tag": {
                     "scope": "common",
                     "type": "select",
@@ -2319,6 +3876,31 @@
                 "alt": {
                     "scope": "content",
                     "type": "text",
+                    "default": null
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "fallback_src": {
@@ -2377,6 +3959,31 @@
                     "type": "color-picker",
                     "default": "red"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "label": {
                     "scope": "content",
                     "type": "markdown-inline",
@@ -2433,6 +4040,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "disabled": {
                     "scope": "common",
                     "type": "checkbox",
@@ -2519,6 +4151,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "label": {
                     "scope": "content",
                     "type": "markdown-inline",
@@ -2538,12 +4195,37 @@
         },
         "link": {
             "renderTarget": "both",
-            "canHaveChildren": true,
+            "canHaveChildren": false,
             "fields": {
                 "color": {
                     "scope": "common",
                     "type": "color-picker",
                     "default": ""
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "label": {
                     "scope": "content",
@@ -2586,6 +4268,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "size": {
                     "scope": "common",
                     "type": "slider",
@@ -2632,6 +4339,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "list_item_content": {
                     "scope": "content",
                     "type": "markdown-inline",
@@ -2658,10 +4390,40 @@
                     "type": "text",
                     "default": null
                 },
+                "alert_rate_limited": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Too many failed attempts. Please try again in {minutes} min."
+                },
                 "color": {
                     "scope": "common",
                     "type": "color-picker",
                     "default": "dark"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "label_login": {
                     "scope": "content",
@@ -2709,10 +4471,40 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "loop": {
                     "scope": "common",
                     "type": "json",
                     "default": null
+                },
+                "scope": {
+                    "scope": "common",
+                    "type": "text",
+                    "default": ""
                 }
             }
         },
@@ -2729,6 +4521,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "gray"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "message": {
                     "scope": "content",
@@ -2775,6 +4592,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "red"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "login_label": {
                     "scope": "content",
@@ -2832,6 +4674,31 @@
                     "type": "color-picker",
                     "default": "gray"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "login_label": {
                     "scope": "content",
                     "type": "text",
@@ -2878,9 +4745,34 @@
                     "type": "color-picker",
                     "default": "blue"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "content": {
                     "scope": "content",
                     "type": "textarea",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "radius": {
@@ -2924,6 +4816,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
@@ -3035,6 +4952,31 @@
                     "type": "checkbox",
                     "default": "0"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "radius": {
                     "scope": "common",
                     "type": "slider",
@@ -3061,6 +5003,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "profile_accordion_default_opened": {
                     "scope": "common",
                     "type": "select",
@@ -3427,6 +5394,31 @@
                     "type": "color-picker",
                     "default": "blue"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "radius": {
                     "scope": "common",
                     "type": "slider",
@@ -3468,6 +5460,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "radius": {
                     "scope": "common",
                     "type": "slider",
@@ -3498,6 +5515,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "label": {
                     "scope": "content",
@@ -3538,12 +5580,37 @@
         },
         "radio": {
             "renderTarget": "both",
-            "canHaveChildren": true,
+            "canHaveChildren": false,
             "fields": {
                 "color": {
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "description": {
                     "scope": "content",
@@ -3581,7 +5648,7 @@
                     "default": "vertical"
                 },
                 "radio_options": {
-                    "scope": "content",
+                    "scope": "common",
                     "type": "json",
                     "default": "[{\"value\":\"option1\",\"text\":\"Option 1\",\"description\":\"First choice description\"},{\"value\":\"option2\",\"text\":\"Option 2\",\"description\":\"Second choice description\"},{\"value\":\"option3\",\"text\":\"Option 3\",\"description\":\"Third choice description\"}]"
                 },
@@ -3640,6 +5707,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "description": {
                     "scope": "content",
@@ -3732,6 +5824,31 @@
                     "type": "color-picker",
                     "default": "yellow"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
@@ -3807,7 +5924,33 @@
         "ref-container": {
             "renderTarget": "both",
             "canHaveChildren": true,
-            "fields": {}
+            "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                }
+            }
         },
         "register": {
             "renderTarget": "both",
@@ -3823,11 +5966,6 @@
                     "type": "text",
                     "default": null
                 },
-                "anonymous_users_registration": {
-                    "scope": "content",
-                    "type": "textarea",
-                    "default": "Please describe the process to the user"
-                },
                 "code_placeholder": {
                     "scope": "content",
                     "type": "text",
@@ -3837,6 +5975,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "success"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "group": {
                     "scope": "common",
@@ -3899,6 +6062,11 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "alert_rate_limited": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Too many reset requests. Please try again in {minutes} min."
+                },
                 "alert_success": {
                     "scope": "content",
                     "type": "text",
@@ -3907,6 +6075,31 @@
                 "color": {
                     "scope": "common",
                     "type": "color-picker",
+                    "default": null
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "label_pw_reset": {
@@ -3990,6 +6183,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
@@ -4061,6 +6279,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "shared_height": {
                     "scope": "common",
                     "type": "select",
@@ -4101,6 +6344,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "description": {
                     "scope": "content",
@@ -4143,7 +6411,7 @@
                     "default": "0"
                 },
                 "segmented_control_data": {
-                    "scope": "content",
+                    "scope": "common",
                     "type": "json",
                     "default": "[{\"value\":\"option1\",\"label\":\"Option 1\"},{\"value\":\"option2\",\"label\":\"Option 2\"},{\"value\":\"option3\",\"label\":\"Option 3\"}]"
                 },
@@ -4177,6 +6445,31 @@
                     "scope": "common",
                     "type": "checkbox",
                     "default": "0"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "disabled": {
                     "scope": "common",
@@ -4219,7 +6512,7 @@
                     "default": null
                 },
                 "options": {
-                    "scope": "content",
+                    "scope": "common",
                     "type": "json",
                     "default": "[{\"value\":\"option1\",\"label\":\"Option 1\"}, {\"value\":\"option2\",\"label\":\"Option 2\"}]"
                 },
@@ -4258,6 +6551,31 @@
                     "scope": "common",
                     "type": "slider",
                     "default": "3"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "gap": {
                     "scope": "common",
@@ -4309,6 +6627,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "description": {
                     "scope": "content",
@@ -4411,6 +6754,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "orientation": {
                     "scope": "common",
                     "type": "segment",
@@ -4436,6 +6804,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": ""
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "spacing": {
                     "scope": "common",
@@ -4466,6 +6859,31 @@
                 "align": {
                     "scope": "common",
                     "type": "select",
+                    "default": null
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "gap": {
@@ -4503,6 +6921,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "description": {
                     "scope": "content",
@@ -4590,6 +7033,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "label": {
                     "scope": "content",
                     "type": "markdown-inline",
@@ -4635,6 +7103,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "orientation": {
                     "scope": "common",
@@ -4696,6 +7189,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": ""
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "size": {
                     "scope": "common",
@@ -4773,6 +7291,31 @@
             "renderTarget": "both",
             "canHaveChildren": false,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "description": {
                     "scope": "content",
                     "type": "textarea",
@@ -4878,6 +7421,31 @@
                     "scope": "common",
                     "type": "checkbox",
                     "default": "1"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "description": {
                     "scope": "content",
@@ -5005,6 +7573,31 @@
                     "type": "color-picker",
                     "default": "blue"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "radius": {
                     "scope": "common",
                     "type": "slider",
@@ -5040,6 +7633,31 @@
                     "scope": "common",
                     "type": "color-picker",
                     "default": "blue"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "spacing": {
                     "scope": "common",
@@ -5077,6 +7695,31 @@
                     "type": "color-picker",
                     "default": "gray"
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "title": {
                     "scope": "content",
                     "type": "markdown-inline",
@@ -5103,9 +7746,34 @@
                     "type": "color-picker",
                     "default": ""
                 },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
                 "content": {
                     "scope": "content",
                     "type": "textarea",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "line_clamp": {
@@ -5144,6 +7812,36 @@
                     "type": "text",
                     "default": "Invalid verification code. Please try again."
                 },
+                "alert_rate_limited": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Too many failed attempts. Please try again in {minutes} min."
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "label_code": {
                     "scope": "content",
                     "type": "text",
@@ -5180,6 +7878,31 @@
             "renderTarget": "both",
             "canHaveChildren": true,
             "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
                 "spacing": {
                     "scope": "common",
                     "type": "spacing",
@@ -5245,6 +7968,31 @@
                     "scope": "common",
                     "type": "select",
                     "default": "filled"
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
                 },
                 "error_heading": {
                     "scope": "content",
@@ -5386,7 +8134,73 @@
         "version": {
             "renderTarget": "both",
             "canHaveChildren": false,
-            "fields": {}
+            "fields": {
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
+                    "default": null
+                },
+                "label_app": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Mobile app"
+                },
+                "label_filter": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Filter"
+                },
+                "label_frameworks": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Frameworks"
+                },
+                "label_libraries": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Libraries"
+                },
+                "label_no_match": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Nothing matches the filter."
+                },
+                "label_plugins": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Plugins"
+                },
+                "label_web": {
+                    "scope": "content",
+                    "type": "text",
+                    "default": "Website"
+                },
+                "title": {
+                    "scope": "content",
+                    "type": "markdown-inline",
+                    "default": "About this platform"
+                }
+            }
         },
         "video": {
             "renderTarget": "both",
@@ -5395,6 +8209,31 @@
                 "alt": {
                     "scope": "content",
                     "type": "text",
+                    "default": null
+                },
+                "condition": {
+                    "scope": "common",
+                    "type": "condition",
+                    "default": null
+                },
+                "css": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "css_mobile": {
+                    "scope": "common",
+                    "type": "select-css",
+                    "default": null
+                },
+                "data_config": {
+                    "scope": "common",
+                    "type": "data-config",
+                    "default": null
+                },
+                "debug": {
+                    "scope": "common",
+                    "type": "checkbox",
                     "default": null
                 },
                 "has_controls": {
