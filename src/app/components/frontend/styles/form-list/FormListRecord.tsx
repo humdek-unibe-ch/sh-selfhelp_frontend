@@ -16,7 +16,7 @@ import { FormListFormProvider, type IFormListFormContext } from './FormListFormC
 import { FormListHistory } from './FormListHistory';
 import { FormListRecordView } from './FormListRecordView';
 import type { TFormListOpenTab } from './FormListRowActions';
-import { FORM_LIST_TEXT } from './form-list.constants';
+import { useSystemText } from '../../../../../hooks/useSystemText';
 import type { TFormListPanel } from './form-list.types';
 import styles from './FormList.module.css';
 
@@ -59,6 +59,7 @@ interface IConflictProps {
  * version on purpose, or load the latest version (discarding their input).
  */
 function Conflict({ conflict, pageId, sectionId, onKeep, onReload }: IConflictProps) {
+    const t = useSystemText();
     const [review, setReview] = useState(false);
     const comparison = useFormListCompare(
         { pageId, sectionId, recordId: conflict.record_id },
@@ -70,30 +71,30 @@ function Conflict({ conflict, pageId, sectionId, onKeep, onReload }: IConflictPr
         <Alert
             color="orange"
             icon={<IconAlertTriangle size={18} aria-hidden="true" />}
-            title={FORM_LIST_TEXT.conflictTitle}
+            title={t('web.form_list.conflict_title')}
             role="alert"
             data-testid="form-list-conflict"
         >
             <Stack gap="sm">
-                <Text size="sm">{FORM_LIST_TEXT.conflictBody}</Text>
+                <Text size="sm">{t('web.form_list.conflict_body')}</Text>
                 <Text size="xs" c="dimmed">
                     You started from version {conflict.expected_version}; the entry is now at version {conflict.current_version}.
                 </Text>
                 <Group gap="xs" wrap="wrap">
                     <Button size="compact-sm" variant="light" onClick={() => setReview((value) => !value)} aria-expanded={review}>
-                        {FORM_LIST_TEXT.conflictReview}
+                        {t('web.form_list.conflict_review')}
                     </Button>
                     <Button size="compact-sm" variant="light" color="orange" onClick={onKeep}>
-                        {FORM_LIST_TEXT.conflictKeep}
+                        {t('web.form_list.conflict_keep')}
                     </Button>
                     <Button size="compact-sm" variant="default" onClick={onReload}>
-                        {FORM_LIST_TEXT.conflictReload}
+                        {t('web.form_list.conflict_reload')}
                     </Button>
                 </Group>
                 {review && (
                     <div>
-                        {comparison.isLoading && <Loader size="sm" aria-label={FORM_LIST_TEXT.loading} />}
-                        {comparison.error ? <Text size="sm" c="red">{FORM_LIST_TEXT.historyDenied}</Text> : null}
+                        {comparison.isLoading && <Loader size="sm" aria-label={t('web.form_list.loading')} />}
+                        {comparison.error ? <Text size="sm" c="red">{t('web.form_list.history_denied')}</Text> : null}
                         {comparison.data && <FormListChanges changes={comparison.data.changes} />}
                     </div>
                 )}
@@ -125,10 +126,11 @@ export function FormListRecord({
     onRestored,
     onBack,
 }: IFormListRecordProps) {
+    const t = useSystemText();
     const back = onBack !== null ? (
         <div>
             <Button variant="subtle" size="compact-sm" leftSection={<IconArrowLeft size={14} aria-hidden="true" />} onClick={onBack}>
-                {FORM_LIST_TEXT.backToList}
+                {t('web.form_list.back_to_list')}
             </Button>
         </div>
     ) : null;
@@ -137,7 +139,7 @@ export function FormListRecord({
         return (
             <Stack gap="sm" className={styles.record}>
                 {back}
-                <Loader size="sm" aria-label={FORM_LIST_TEXT.loading} />
+                <Loader size="sm" aria-label={t('web.form_list.loading')} />
             </Stack>
         );
     }
@@ -146,7 +148,7 @@ export function FormListRecord({
         return (
             <Stack gap="sm" className={styles.record}>
                 {back}
-                <Alert color="red" role="alert">{FORM_LIST_TEXT.notFound}</Alert>
+                <Alert color="red" role="alert">{t('web.form_list.not_found')}</Alert>
             </Stack>
         );
     }
@@ -156,7 +158,7 @@ export function FormListRecord({
         return (
             <Stack gap="md" className={styles.record} data-testid="form-list-record-form">
                 {back}
-                {cannotEdit && <Alert color="yellow" role="alert">{FORM_LIST_TEXT.cannotEdit}</Alert>}
+                {cannotEdit && <Alert color="yellow" role="alert">{t('web.form_list.cannot_edit')}</Alert>}
                 {!cannotEdit && conflict !== null && (
                     <Conflict
                         conflict={conflict}
@@ -166,7 +168,7 @@ export function FormListRecord({
                         onReload={onConflictReload}
                     />
                 )}
-                {!cannotEdit && formChild === null && <Alert color="red" role="alert">{FORM_LIST_TEXT.noForm}</Alert>}
+                {!cannotEdit && formChild === null && <Alert color="red" role="alert">{t('web.form_list.no_form')}</Alert>}
                 {!cannotEdit && formChild !== null && formContext !== null && (
                     <FormListFormProvider key={formKey} value={formContext}>
                         <BasicStyle style={formChild} />
@@ -183,10 +185,10 @@ export function FormListRecord({
             <FormListRecordView columns={state.columns} selected={selected} />
             <Group gap="xs">
                 {selected.can_update && formChild !== null && (
-                    <Button size="compact-sm" onClick={onEdit}>{FORM_LIST_TEXT.edit}</Button>
+                    <Button size="compact-sm" onClick={onEdit}>{t('web.form_list.edit')}</Button>
                 )}
                 {selected.can_delete && (
-                    <Button size="compact-sm" color="red" variant="light" onClick={onDelete}>{FORM_LIST_TEXT.delete}</Button>
+                    <Button size="compact-sm" color="red" variant="light" onClick={onDelete}>{t('web.form_list.delete')}</Button>
                 )}
             </Group>
         </Stack>
@@ -198,8 +200,8 @@ export function FormListRecord({
             {showHistory ? (
                 <Tabs value={tab} onChange={(value) => onTab(value === 'history' ? 'history' : 'details')}>
                     <Tabs.List>
-                        <Tabs.Tab value="details">{FORM_LIST_TEXT.details}</Tabs.Tab>
-                        <Tabs.Tab value="history">{FORM_LIST_TEXT.history}</Tabs.Tab>
+                        <Tabs.Tab value="details">{t('web.form_list.details')}</Tabs.Tab>
+                        <Tabs.Tab value="history">{t('web.form_list.history')}</Tabs.Tab>
                     </Tabs.List>
                     <Tabs.Panel value="details" pt="md">{details}</Tabs.Panel>
                     <Tabs.Panel value="history" pt="md">

@@ -5,17 +5,16 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { Anchor, Badge, Group, Image, Stack, Text } from '@mantine/core';
-import { isLanguageIndependent } from '@selfhelp/shared';
 import type {
     IFormListHistoricalFile,
     TFormListChange,
 } from '../../../../../shared';
-import { FORM_LIST_TEXT } from './form-list.constants';
+import { useSystemText } from '../../../../../hooks/useSystemText';
 import styles from './FormList.module.css';
 
-/** The language of a cell is worth naming only when it is a real language. */
+/** The language of a cell is worth naming only when it has one (id 0: a cell without a language). */
 function languageBadge(languageId: number) {
-    return !isLanguageIndependent(languageId)
+    return languageId > 0
         ? <Badge size="xs" variant="outline">language {languageId}</Badge>
         : null;
 }
@@ -33,6 +32,7 @@ function looksLikeImage(file: IFormListHistoricalFile): boolean {
 }
 
 function FileNames({ files, hrefOf }: { files: readonly IFormListHistoricalFile[]; hrefOf?: (file: IFormListHistoricalFile) => string }) {
+    const t = useSystemText();
     if (files.length === 0) {
         return <Text span c="dimmed">no file</Text>;
     }
@@ -66,7 +66,7 @@ function FileNames({ files, hrefOf }: { files: readonly IFormListHistoricalFile[
                         {href ? (
                             <Anchor href={href} target="_blank" rel="noopener noreferrer" size="sm">{file.name}</Anchor>
                         ) : (
-                            <>{file.name}{!file.available ? <Text span c="dimmed"> ({FORM_LIST_TEXT.historyAvailableNo})</Text> : null}</>
+                            <>{file.name}{!file.available ? <Text span c="dimmed"> ({t('web.form_list.history_available_no')})</Text> : null}</>
                         )}
                     </span>
                 );

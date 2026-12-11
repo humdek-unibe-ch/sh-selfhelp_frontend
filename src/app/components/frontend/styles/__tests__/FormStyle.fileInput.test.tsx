@@ -139,7 +139,7 @@ describe('FormStyle when the server refuses the save', () => {
     });
 
     it('keeps what was typed and the picked file, and the next try sends them again', async () => {
-        submitFormMock.mockRejectedValueOnce({ response: { data: { error: 'The name is not allowed.' } } });
+        submitFormMock.mockRejectedValueOnce({ response: { status: 400, data: { error: 'bad_request', message: 'The name is not allowed.' } } });
         submitFormMock.mockResolvedValueOnce({ data: {} });
         const { container } = renderWithProviders(<FormStyle style={refusedStyle} styleProps={{}} cssClass="" />);
         const file = new File(['<svg/>'], 'pic.svg', { type: 'image/svg+xml' });

@@ -23,6 +23,7 @@ export function isOnBehalfPickerVisible(
 
 /** Refusal codes from `403 user_not_managed` / `400 invalid_on_behalf_of_user_id` (C6). */
 export const ON_BEHALF_REFUSAL_CODES = new Set([
+    'user_not_managed',
     'on_behalf_not_allowed',
     'on_behalf_not_permitted',
     'not_managed',

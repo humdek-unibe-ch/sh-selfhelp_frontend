@@ -12,6 +12,7 @@ import { type INotFoundStyle } from '../../../../shared';
 import { ROUTES } from '../../../../config/routes.config';
 import { stripHtmlTags } from '../../../../utils/html-sanitizer.utils';
 import { withRedirectTo } from '../../../../utils/login-redirect.utils';
+import { useSystemText } from '../../../../hooks/useSystemText';
 
 
 interface INotFoundStyleProps {
@@ -27,10 +28,11 @@ interface INotFoundStyleProps {
 }
 
 const NotFoundStyle: React.FC<INotFoundStyleProps> = ({ style, styleProps, cssClass, isAuthenticated = false }) => {
-    const title = style.title?.content || 'Page not found';
-    const message = style.message?.content || 'The page you are looking for does not exist or has been moved.';
-    const buttonLabel = stripHtmlTags(style.button_label?.content || 'Back to home');
-    const loginLabel = stripHtmlTags(style.login_label?.content || 'Sign in');
+    const t = useSystemText();
+    const title = style.title?.content || t('web.not_found_style.title');
+    const message = style.message?.content || t('web.not_found_style.message');
+    const buttonLabel = stripHtmlTags(style.button_label?.content || t('web.not_found_style.button_label'));
+    const loginLabel = stripHtmlTags(style.login_label?.content || t('web.not_found_style.login_label'));
     const color = style.color?.content || 'gray';
     const radius = style.radius?.content || 'md';
     const shadow = style.web_shadow?.content || undefined;

@@ -38,11 +38,11 @@ import { FormListCards, FormListCustom, FormListTable } from './FormListRows';
 import { FormListRowActions, rowHasActions, type TFormListOpenTab } from './FormListRowActions';
 import { useFormListSeed } from './FormListSsrContext';
 import { FormListToolbar } from './FormListToolbar';
-import { FORM_LIST_COMPACT_QUERY, FORM_LIST_TEXT } from './form-list.constants';
+import { FORM_LIST_COMPACT_QUERY } from './form-list.constants';
+import { useSystemText } from '../../../../../hooks/useSystemText';
 import type { TFormListPanel } from './form-list.types';
 import styles from './FormList.module.css';
 import { onBehalfUserIdForWrite } from '../../../../../utils/form-write.utils';
-import { ON_BEHALF_TEXT } from '../shared/on-behalf/on-behalf.constants';
 import type { IOnBehalfParticipant } from '../shared/on-behalf/OnBehalfWriteContext';
 
 interface IFormListStyleProps {
@@ -92,6 +92,7 @@ interface IQuickTarget {
  * the form (when `form_section_id` is the list id) through FormStyle.
  */
 const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
+    const t = useSystemText();
     const queryClient = useQueryClient();
     const pageContent = usePageContentValue();
     const { currentLanguageId } = useLanguageContext();
@@ -247,15 +248,15 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
     const handleSaved = useCallback((result: IFormListFormSaved) => {
         const message =
             result.onBehalfLabel !== undefined && result.onBehalfLabel !== null && result.onBehalfLabel !== ''
-                ? ON_BEHALF_TEXT.savedFor(result.onBehalfLabel)
+                ? t('web.on_behalf.saved_for', { name: result.onBehalfLabel })
                 : result.created
-                  ? FORM_LIST_TEXT.created
-                  : FORM_LIST_TEXT.saved;
+                  ? t('web.form_list.created')
+                  : t('web.form_list.saved');
         announce(message);
         notifications.show({ title: message, message: '', color: 'green' });
         void invalidateFormList(queryClient);
         closeRecord();
-    }, [announce, closeRecord, queryClient]);
+    }, [announce, closeRecord, queryClient, t]);
 
     const reloadLatest = useCallback(() => {
         leave(() => {
@@ -275,9 +276,9 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
         }
         setVersionOverride(conflict.current_version);
         setConflict(null);
-        announce(FORM_LIST_TEXT.conflictKeepHint);
-        notifications.show({ message: FORM_LIST_TEXT.conflictKeepHint, color: 'orange' });
-    }, [conflict, announce]);
+        announce(t('web.form_list.conflict_keep_hint'));
+        notifications.show({ message: t('web.form_list.conflict_keep_hint'), color: 'orange' });
+    }, [conflict, announce, t]);
 
     const editing = panel?.kind === 'edit' ? panel.selected : null;
     const formContext = useMemo<IFormListFormContext | null>(() => {
@@ -356,8 +357,8 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
             {
                 onSuccess: () => {
                     closeDelete();
-                    announce(FORM_LIST_TEXT.deleted);
-                    notifications.show({ message: FORM_LIST_TEXT.deleted, color: 'green' });
+                    announce(t('web.form_list.deleted'));
+                    notifications.show({ message: t('web.form_list.deleted'), color: 'green' });
                     if (openRecord === target.recordId) {
                         closeRecord();
                     }
@@ -367,7 +368,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                 },
             },
         );
-    }, [deleteTarget, deleteMutation, closeDelete, announce, openRecord, closeRecord, onBehalfParticipant]);
+    }, [deleteTarget, deleteMutation, closeDelete, announce, openRecord, closeRecord, onBehalfParticipant, t]);
 
     const quickMutation = useFormListQuickActionMutation(pageId, sectionId);
     const [quickTarget, setQuickTarget] = useState<IQuickTarget | null>(null);
@@ -378,19 +379,19 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
             {
                 onSuccess: () => {
                     setQuickTarget(null);
-                    const message = `${target.action.label}: ${FORM_LIST_TEXT.actionDone}`;
+                    const message = `${target.action.label}: ${t('web.form_list.action_done')}`;
                     announce(message);
                     notifications.show({ message, color: 'green' });
                 },
                 onError: (error) => {
                     setQuickTarget(null);
                     setNotice(getFormStaleVersion(error) !== null
-                        ? { tone: 'conflict', message: FORM_LIST_TEXT.conflictDeleteBody }
-                        : { tone: 'error', message: FORM_LIST_TEXT.loadFailed });
+                        ? { tone: 'conflict', message: t('web.form_list.conflict_delete_body') }
+                        : { tone: 'error', message: t('web.form_list.load_failed') });
                 },
             },
         );
-    }, [quickMutation, announce]);
+    }, [quickMutation, announce, t]);
 
     const startQuickAction = useCallback((action: IFormListQuickActionInfo, row: IFormListRow, label: string) => {
         setNotice(null);
@@ -414,7 +415,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
 
     // -- drawing ------------------------------------------------------------------------
     if (listKey === '') {
-        return <Alert color="yellow" className={cssClass}>{FORM_LIST_TEXT.notConfigured}</Alert>;
+        return <Alert color="yellow" className={cssClass}>{t('web.form_list.not_configured')}</Alert>;
     }
 
     const rootProps = { ref: rootRef, tabIndex: -1, className: `${styles.root} ${cssClass ?? ''}`.trim(), 'data-form-list': listKey, 'data-form-list-style': style.style_name, style: { outline: 'none' } } as const;
@@ -435,7 +436,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
         return (
             <div {...rootProps} aria-busy="true">
                 {heading && <Title order={3} mb="sm">{heading}</Title>}
-                <VisuallyHidden role="status">{FORM_LIST_TEXT.loading}</VisuallyHidden>
+                <VisuallyHidden role="status">{t('web.form_list.loading')}</VisuallyHidden>
                 <Stack gap="xs" data-testid="form-list-loading">
                     <Skeleton height={36} />
                     <Skeleton height={28} />
@@ -447,17 +448,17 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
     }
 
     const labels = state.list.labels;
-    const addLabel = labels.add ?? FORM_LIST_TEXT.add;
-    const searchLabel = labels.search ?? FORM_LIST_TEXT.search;
-    const emptyLabel = labels.empty ?? FORM_LIST_TEXT.empty;
-    const deleteQuestion = labels.confirm_delete ?? FORM_LIST_TEXT.confirmDelete;
+    const addLabel = labels.add ?? t('web.form_list.add');
+    const searchLabel = labels.search ?? t('web.form_list.search');
+    const emptyLabel = labels.empty ?? t('web.form_list.empty');
+    const deleteQuestion = labels.confirm_delete ?? t('web.form_list.confirm_delete');
     const canCreate = isEntryList && state.capabilities.create;
     const narrowed = urlState.q !== null || Object.keys(urlState.filters).length > 0;
     const pagination = state.pagination;
     const from = pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.page_size + 1;
     const to = from === 0 ? 0 : from + state.rows.length - 1;
     const resultsText = pagination.total === 0
-        ? 'No entries.'
+        ? t('web.form_list_style.no_entries')
         : `${pagination.total} ${pagination.total === 1 ? 'entry' : 'entries'}, page ${pagination.page} of ${pagination.total_pages}.`;
     const hasActions = state.rows.some((row) => rowHasActions(row, isEntryList ? 'entry-form-list' : 'data-view'));
     const busy = list.isFetching;
@@ -486,11 +487,11 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
             case 'create':
                 return addLabel;
             case 'edit':
-                return `${FORM_LIST_TEXT.editTitle}: ${rowLabel(panel.selected, state.columns)}`;
+                return `${t('web.form_list.edit_title')}: ${rowLabel(panel.selected, state.columns)}`;
             case 'view':
                 return rowLabel(panel.selected, state.columns);
             default:
-                return FORM_LIST_TEXT.entry;
+                return t('web.form_list.entry');
         }
     })();
 
@@ -521,7 +522,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                 }
             }}
             onRestored={() => {
-                announce('Version restored.');
+                announce(t('web.form_list_style.version_restored'));
                 void invalidateFormList(queryClient);
             }}
             onBack={presentation === 'page' ? requestClose : null}
@@ -556,7 +557,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                                 <span>{notice.message}</span>
                                 {notice.tone === 'conflict' && (
                                     <Button size="compact-sm" variant="light" onClick={() => { setNotice(null); void invalidateFormList(queryClient); }}>
-                                        {FORM_LIST_TEXT.conflictReloadList}
+                                        {t('web.form_list.conflict_reload_list')}
                                     </Button>
                                 )}
                             </Group>
@@ -566,8 +567,8 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                     {list.refreshFailure !== null && (
                         <Alert color="yellow" role="alert">
                             <Group justify="space-between" wrap="wrap" gap="sm">
-                                <span>{FORM_LIST_TEXT.refreshFailed}</span>
-                                <Button size="compact-sm" variant="light" onClick={list.retry}>{FORM_LIST_TEXT.retry}</Button>
+                                <span>{t('web.form_list.refresh_failed')}</span>
+                                <Button size="compact-sm" variant="light" onClick={list.retry}>{t('web.form_list.retry')}</Button>
                             </Group>
                         </Alert>
                     )}
@@ -584,10 +585,10 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
 
                     {state.rows.length === 0 ? (
                         <Stack gap="xs" align="flex-start" data-testid="form-list-empty">
-                            <Text c="dimmed">{narrowed ? FORM_LIST_TEXT.emptyFiltered : emptyLabel}</Text>
+                            <Text c="dimmed">{narrowed ? t('web.form_list.empty_filtered') : emptyLabel}</Text>
                             {narrowed && (
                                 <Button variant="light" size="compact-sm" onClick={() => navigate({ type: 'reset' })}>
-                                    {FORM_LIST_TEXT.resetFilters}
+                                    {t('web.form_list.reset_filters')}
                                 </Button>
                             )}
                         </Stack>
@@ -602,7 +603,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                             renderActions={renderActions}
                             hasActions={hasActions}
                             busy={busy}
-                            caption={heading ?? `${FORM_LIST_TEXT.entry}s`}
+                            caption={heading ?? `${t('web.form_list.entry')}s`}
                             onSort={(field) => navigate({ type: 'sort', sort: nextSortOnHeaderClick(state.state.sort, field) })}
                         />
                     )}
@@ -614,9 +615,14 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                                 total={pagination.total_pages}
                                 value={pagination.page}
                                 onChange={(page) => navigate({ type: 'page', page })}
-                                getItemProps={(page) => ({ 'aria-label': `Page ${page}` })}
+                                getItemProps={(page) => ({ 'aria-label': t('web.form_list_style.page', { page }) })}
                                 getControlProps={(control) => ({
-                                    'aria-label': ({ first: 'First page', previous: FORM_LIST_TEXT.previous, next: FORM_LIST_TEXT.next, last: 'Last page' } as const)[control],
+                                    'aria-label': ({
+                                        first: t('web.form_list_style.first_page'),
+                                        previous: t('web.form_list.previous'),
+                                        next: t('web.form_list.next'),
+                                        last: t('web.form_list_style.last_page'),
+                                    } as const)[control],
                                 })}
                                 size={compact ? 'sm' : 'md'}
                             />
@@ -647,9 +653,9 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
 
             <FormListConfirmDialog
                 opened={deleteTarget !== null}
-                title={FORM_LIST_TEXT.delete}
-                confirmLabel={FORM_LIST_TEXT.delete}
-                cancelLabel={deleteNotice === 'conflict' ? FORM_LIST_TEXT.close : FORM_LIST_TEXT.cancel}
+                title={t('web.form_list.delete')}
+                confirmLabel={t('web.form_list.delete')}
+                cancelLabel={deleteNotice === 'conflict' ? t('web.form_list.close') : t('web.form_list.cancel')}
                 busy={deleteMutation.isPending}
                 hideConfirm={deleteNotice === 'conflict'}
                 onConfirm={confirmDelete}
@@ -663,7 +669,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                 notice={
                     deleteNotice === null ? null : (
                         <Alert color={deleteNotice === 'conflict' ? 'orange' : 'red'} role="alert">
-                            {deleteNotice === 'conflict' ? FORM_LIST_TEXT.conflictDeleteBody : FORM_LIST_TEXT.loadFailed}
+                            {deleteNotice === 'conflict' ? t('web.form_list.conflict_delete_body') : t('web.form_list.load_failed')}
                         </Alert>
                     )
                 }
@@ -675,7 +681,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                 opened={quickTarget !== null}
                 title={quickTarget?.action.label ?? ''}
                 confirmLabel={quickTarget?.action.label ?? ''}
-                cancelLabel={FORM_LIST_TEXT.cancel}
+                cancelLabel={t('web.form_list.cancel')}
                 confirmColor="blue"
                 busy={quickMutation.isPending}
                 onConfirm={() => quickTarget !== null && runQuickAction(quickTarget)}
@@ -686,9 +692,9 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
 
             <FormListConfirmDialog
                 opened={discard !== null}
-                title={FORM_LIST_TEXT.discardTitle}
-                confirmLabel={FORM_LIST_TEXT.discardConfirm}
-                cancelLabel={FORM_LIST_TEXT.keepEditing}
+                title={t('web.form_list.discard_title')}
+                confirmLabel={t('web.form_list.discard_confirm')}
+                cancelLabel={t('web.form_list.keep_editing')}
                 onConfirm={() => {
                     const pending = discard;
                     dirtyCheckRef.current = null;
@@ -697,7 +703,7 @@ const FormListStyle: FC<IFormListStyleProps> = ({ style, cssClass }) => {
                 }}
                 onCancel={() => setDiscard(null)}
             >
-                <Text>{FORM_LIST_TEXT.discardBody}</Text>
+                <Text>{t('web.form_list.discard_body')}</Text>
             </FormListConfirmDialog>
         </div>
     );

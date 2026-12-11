@@ -43,7 +43,7 @@ describe('FormStyle public API error text', () => {
 
     it('shows the style alertError when the envelope has only an HTTP message', async () => {
         submitFormMock.mockRejectedValueOnce({
-            response: { status: 400, data: { error: null, message: 'Bad Request' } },
+            response: { status: 400, data: { error: 'form_invalid', message: 'Bad Request' } },
         });
 
         const { container } = renderWithProviders(<FormStyle style={formStyle} styleProps={{}} cssClass="" />);
@@ -58,9 +58,9 @@ describe('FormStyle public API error text', () => {
         expect(screen.queryByText('Bad Request')).not.toBeInTheDocument();
     });
 
-    it('shows data.error when the envelope carries an intended error text', async () => {
+    it('shows data.message when the envelope carries a text, never the code in data.error', async () => {
         submitFormMock.mockRejectedValueOnce({
-            response: { status: 400, data: { error: 'Field x is required', message: 'Bad Request' } },
+            response: { status: 400, data: { error: 'field_required', message: 'Field x is required' } },
         });
 
         const { container } = renderWithProviders(<FormStyle style={formStyle} styleProps={{}} cssClass="" />);
@@ -72,6 +72,6 @@ describe('FormStyle public API error text', () => {
         await waitFor(() => {
             expect(screen.getByText('Field x is required')).toBeInTheDocument();
         });
-        expect(screen.queryByText('Bad Request')).not.toBeInTheDocument();
+        expect(screen.queryByText('field_required')).not.toBeInTheDocument();
     });
 });

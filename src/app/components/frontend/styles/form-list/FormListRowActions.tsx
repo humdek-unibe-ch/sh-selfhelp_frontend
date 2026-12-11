@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { ActionIcon, Button, Tooltip } from '@mantine/core';
 import { IconEye, IconHistory, IconPencil, IconTrash } from '@tabler/icons-react';
 import type { IFormListQuickActionInfo, IFormListRow } from '../../../../../shared';
-import { FORM_LIST_TEXT } from './form-list.constants';
+import { useSystemText } from '../../../../../hooks/useSystemText';
 
 export type TFormListOpenTab = 'details' | 'history';
 
@@ -51,6 +51,7 @@ export function FormListRowActions({
     onDelete,
     onQuickAction,
 }: IFormListRowActionsProps) {
+    const t = useSystemText();
     if (kind === 'data-view') {
         if (row.detail_url === null) {
             return null;
@@ -61,9 +62,9 @@ export function FormListRowActions({
                 href={row.detail_url}
                 size="compact-sm"
                 variant="light"
-                aria-label={`${FORM_LIST_TEXT.view} ${label}`}
+                aria-label={`${t('web.form_list.view')} ${label}`}
             >
-                {FORM_LIST_TEXT.view}
+                {t('web.form_list.view')}
             </Button>
         );
     }
@@ -72,20 +73,20 @@ export function FormListRowActions({
 
     return (
         <>
-            <Tooltip label={FORM_LIST_TEXT.view} withArrow>
+            <Tooltip label={t('web.form_list.view')} withArrow>
                 <ActionIcon
                     variant="subtle"
-                    aria-label={`${FORM_LIST_TEXT.view} ${label}`}
+                    aria-label={`${t('web.form_list.view')} ${label}`}
                     onClick={() => onOpen('view', 'details')}
                 >
                     <IconEye size={16} aria-hidden="true" />
                 </ActionIcon>
             </Tooltip>
             {row.can_update && (
-                <Tooltip label={FORM_LIST_TEXT.edit} withArrow>
+                <Tooltip label={t('web.form_list.edit')} withArrow>
                     <ActionIcon
                         variant="subtle"
-                        aria-label={`${FORM_LIST_TEXT.edit} ${label}`}
+                        aria-label={`${t('web.form_list.edit')} ${label}`}
                         onClick={() => onOpen('edit', 'details')}
                     >
                         <IconPencil size={16} aria-hidden="true" />
@@ -93,10 +94,10 @@ export function FormListRowActions({
                 </Tooltip>
             )}
             {historyOffered && row.can_view_history && (
-                <Tooltip label={FORM_LIST_TEXT.history} withArrow>
+                <Tooltip label={t('web.form_list.history')} withArrow>
                     <ActionIcon
                         variant="subtle"
-                        aria-label={`${FORM_LIST_TEXT.history} ${label}`}
+                        aria-label={`${t('web.form_list.history')} ${label}`}
                         onClick={() => onOpen('view', 'history')}
                     >
                         <IconHistory size={16} aria-hidden="true" />
@@ -115,11 +116,11 @@ export function FormListRowActions({
                 </Button>
             ))}
             {row.can_delete && (
-                <Tooltip label={FORM_LIST_TEXT.delete} withArrow>
+                <Tooltip label={t('web.form_list.delete')} withArrow>
                     <ActionIcon
                         variant="subtle"
                         color="red"
-                        aria-label={`${FORM_LIST_TEXT.delete} ${label}`}
+                        aria-label={`${t('web.form_list.delete')} ${label}`}
                         onClick={onDelete}
                     >
                         <IconTrash size={16} aria-hidden="true" />

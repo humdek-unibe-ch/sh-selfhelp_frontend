@@ -11,7 +11,7 @@ import type { IFormListColumn, IFormListRow, IFormListState } from '../../../../
 import { cellOf, rowLabel } from '../../../../../utils/form-list.utils';
 import BasicStyle from '../BasicStyle';
 import { FormListCell } from './FormListCell';
-import { FORM_LIST_TEXT } from './form-list.constants';
+import { useSystemText } from '../../../../../hooks/useSystemText';
 import styles from './FormList.module.css';
 
 interface IRowsBaseProps {
@@ -47,6 +47,7 @@ function ariaSortOf(column: IFormListColumn, state: IFormListState): 'ascending'
  * wider than the screen, so the page itself never gets a horizontal scrollbar.
  */
 export function FormListTable({ state, renderActions, hasActions, busy, onSort, caption }: IFormListTableProps) {
+    const t = useSystemText();
     return (
         <Table.ScrollContainer minWidth={Math.min(320 + state.columns.length * 120, 960)} type="native" className={styles.scroller}>
             <Table
@@ -70,7 +71,7 @@ export function FormListTable({ state, renderActions, hasActions, busy, onSort, 
                                         <UnstyledButton
                                             className={styles.headButton}
                                             onClick={() => onSort(column.field)}
-                                            aria-label={`${FORM_LIST_TEXT.sortBy} ${column.label}`}
+                                            aria-label={`${t('web.form_list.sort_by')} ${column.label}`}
                                         >
                                             <span>{column.label}</span>
                                             {active

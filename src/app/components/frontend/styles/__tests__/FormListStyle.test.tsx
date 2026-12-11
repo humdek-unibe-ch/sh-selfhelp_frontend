@@ -784,6 +784,47 @@ describe('quick actions', () => {
         await waitFor(() => expect(api.runQuickAction).toHaveBeenCalledWith(21, 1, 'done', { page_id: 11, expected_version: 1 }));
     });
 
+    it('draws the filled labels of controls and quick actions', async () => {
+        // The list state of the contract in German: every label comes filled; the renderer reads no locale map.
+        renderList({
+            url: '/events?news.f.status=done',
+            seed: listState({
+                controls: [{
+                    id: 'status',
+                    type: 'select',
+                    field: 'section_4948',
+                    label: 'Status',
+                    options: [
+                        { value: 'open', label: 'Offen', count: null },
+                        { value: 'done', label: 'Erledigt', count: null },
+                    ],
+                }],
+                capabilities: {
+                    create: true,
+                    search: true,
+                    history: false,
+                    quick_actions: [{ id: 'approve', label: 'Freigeben', confirm: 'Wirklich freigeben?' }],
+                },
+                state: {
+                    page: 1,
+                    page_size: 25,
+                    q: null,
+                    sort: [],
+                    filters: { status: 'done' },
+                    record: null,
+                    mode: null,
+                    query: { 'news.f.status': 'done' },
+                },
+                rows: [row(1, 'Write report', 'done', { quick_actions: ['approve'] })],
+            }),
+        });
+
+        expect(screen.getByRole('combobox', { name: 'Status' })).toHaveValue('Erledigt');
+        await userEvent.click(screen.getByRole('button', { name: 'Freigeben Write report' }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText(/Wirklich freigeben\?/)).toBeInTheDocument();
+    });
+
     it('runs an action once when the confirm button is pressed again while the request is on its way', async () => {
         let answer: (value: unknown) => void = () => undefined;
         api.runQuickAction.mockReturnValue(new Promise((resolve) => { answer = resolve; }));

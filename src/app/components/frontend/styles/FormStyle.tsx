@@ -12,7 +12,6 @@ import {
     asFilesCell,
     getFormInvalidData,
     getFormStaleVersion,
-    LANGUAGE_INDEPENDENT_ID,
     parseFormRecordPrefill,
     type IFormFileFieldOp,
     type TFormRecordPrefillFieldValue,
@@ -35,7 +34,7 @@ import {
 import { useFormListForm } from './form-list/FormListFormContext';
 import { OnBehalfPicker } from './shared/on-behalf/OnBehalfPicker';
 import { isOnBehalfPickerVisible, ON_BEHALF_REFUSAL_CODES } from './shared/on-behalf/on-behalf.utils';
-import { ON_BEHALF_TEXT } from './shared/on-behalf/on-behalf.constants';
+import { useSystemText } from '../../../../hooks/useSystemText';
 import type { IOnBehalfParticipant } from './shared/on-behalf/OnBehalfWriteContext';
 import parse from 'html-react-parser';
 
@@ -66,6 +65,7 @@ const FormFieldValueContext = React.createContext<{
 export { FileInputRegistrationContext, FormFieldValueContext };
 
 const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
+    const t = useSystemText();
     const pageContent = usePageContentValue();
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -107,18 +107,18 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
     const formDescription = style.description?.content;
     const alertSuccess = style.alert_success?.content;
     const alertError = style.alert_error?.content;
-    const alertSuccessTitle = style.alert_success_title?.content || 'Success';
-    const alertErrorTitle = style.alert_error_title?.content || 'Error';
+    const alertSuccessTitle = style.alert_success_title?.content || t('web.form_style.alert_success_title');
+    const alertErrorTitle = style.alert_error_title?.content || t('web.form_style.alert_error_title');
     const confirmSubmit = style.confirm_submit?.content === '1';
-    const confirmMessage = style.confirm_message?.content || 'Are you sure you want to submit?';
+    const confirmMessage = style.confirm_message?.content || t('web.form_style.confirm_message');
     // CMS-in-CMS modal flow (web-only): close the surrounding modal and/or
     // redirect after a successful save. Both come from form section fields.
     const closeModalOnSave = style.close_modal_on_save?.content === '1';
     const redirectOnSave = style.redirect_on_save?.content?.trim() || '';
 
     // Extract button configuration (btn_update_label/btn_update_color are record-only)
-    const saveLabel = style.btn_save_label?.content || 'Save';
-    const updateLabel = recordStyle.btn_update_label?.content || saveLabel || 'Update';
+    const saveLabel = style.btn_save_label?.content || t('web.form_style.save');
+    const updateLabel = recordStyle.btn_update_label?.content || saveLabel || t('web.form_style.update');
     const cancelLabel = style.btn_cancel_label?.content;
     const cancelUrl = style.btn_cancel_url?.content;
 
@@ -166,7 +166,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
             const sectionData = Array.isArray(listPrefill)
                 ? listPrefill
                 : listPrefill && typeof listPrefill === 'object'
-                  ? [{ record_id: listRecordId, id_languages: LANGUAGE_INDEPENDENT_ID, ...(listPrefill as Record<string, unknown>) }]
+                  ? [{ record_id: listRecordId, id_languages: null, ...(listPrefill as Record<string, unknown>) }]
                   : [];
             const prefill = parseFormRecordPrefill({
                 section_data: sectionData,
@@ -356,7 +356,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
             if (!input.value.trim()) {
                 // Prefer the visible label (minus the required asterisk) over a placeholder.
                 const labelText = input.labels?.[0]?.textContent?.replace(/\s*\*\s*$/, '').trim();
-                const label = labelText || input.getAttribute('placeholder') || input.name || 'Field';
+                const label = labelText || input.getAttribute('placeholder') || input.name || t('web.form_style.field');
                 missingFields.push(label);
             }
         });
@@ -373,7 +373,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
         });
 
         if (missingFields.length > 0) {
-            return `Please fill in the following required fields: ${missingFields.join(', ')}`;
+            return t('web.form_style.missing_required', { fields: missingFields.join(', ') });
         }
 
         // Additional validation for email fields
@@ -389,11 +389,11 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
         });
 
         if (invalidEmails.length > 0) {
-            return `Please enter valid email addresses for: ${invalidEmails.join(', ')}`;
+            return t('web.form_style.invalid_emails', { fields: invalidEmails.join(', ') });
         }
 
         return null;
-    }, []);
+    }, [t]);
 
     const handleSubmit = useCallback(async (e: React.FormEvent) => {
         e.preventDefault();
@@ -422,7 +422,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
         }
         
         if (!pageId) {
-            setSubmitError('Page ID is required for form submission');
+            setSubmitError(t('web.form_style.page_id_required'));
             return;
         }
 
@@ -552,7 +552,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                 // The server refuses an update that names no version. A page that offered none (an
                 // older server) cannot be saved from: say so instead of sending a request that fails.
                 if (expectedVersion === null) {
-                    setSubmitError('This entry cannot be saved because the page did not say which version of it you are editing. Reload the page and try again.');
+                    setSubmitError(t('web.form_style.version_missing'));
                     return;
                 }
 
@@ -633,7 +633,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
 
             setSubmitSuccess(true);
             if (onBehalfParticipant !== null) {
-                setSuccessLine(ON_BEHALF_TEXT.savedFor(onBehalfParticipant.label));
+                setSuccessLine(t('web.on_behalf.saved_for', { name: onBehalfParticipant.label }));
             }
             
             // Reset form for log types, keep data for record types
@@ -684,18 +684,15 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
 
             const refusalCode = getApiErrorCode(error);
             if (refusalCode !== undefined && ON_BEHALF_REFUSAL_CODES.has(refusalCode)) {
-                setSubmitError(describeApiError(error, 'The participant could not be saved.'));
+                setSubmitError(describeApiError(error, t('web.form_style.participant_not_saved')));
                 if (pickerVisible) {
                     requestOnBehalfChooseAgain();
                 }
                 return;
             }
 
-            // Backend envelope `error` only — never HTTP reason phrases in `message`.
-            const errorMessage =
-                getApiErrorText(error) ??
-                alertError ??
-                'Failed to submit form. Please try again.';
+            // The envelope's `message` when it is a text of its own, never a bare HTTP reason phrase.
+            const errorMessage = getApiErrorText(error) ?? alertError ?? t('web.form_style.submit_failed');
 
             setSubmitError(errorMessage);
         } finally {
@@ -725,7 +722,8 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
         inModal,
         closeModal,
         router,
-        queryClient
+        queryClient,
+        t,
     ]);
 
     const handleCancel = useCallback(() => {
@@ -759,7 +757,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                 color={cancelColor}
                 disabled={isSubmitting}
             >
-                {cancelLabel || 'Cancel'}
+                {cancelLabel || t('web.form_style.cancel')}
             </Button>
         ) : null;
 
@@ -786,7 +784,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
     }, [
         buttonSize, buttonRadius, buttonVariant, cancelColor, saveColor, updateColor,
         isSubmitting, pageId, effectiveIsUpdate, insideList, handleCancel, cancelLabel, cancelUrl,
-        updateLabel, saveLabel, buttonsOrder
+        updateLabel, saveLabel, buttonsOrder, t,
     ]);
 
     // Function to get field value from existing form data
@@ -1017,7 +1015,7 @@ const FormStyle: React.FC<FormStyleProps> = ({ style, cssClass }) => {
                     <Text>{stripHtmlTags(confirmMessage)}</Text>
                     <Group justify="flex-end">
                         <Button variant="default" onClick={() => setConfirmOpen(false)}>
-                            {cancelLabel || 'Cancel'}
+                            {cancelLabel || t('web.form_style.cancel')}
                         </Button>
                         <Button
                             color={effectiveIsUpdate ? updateColor : saveColor}

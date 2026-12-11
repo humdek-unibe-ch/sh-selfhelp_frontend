@@ -42,7 +42,7 @@ import { formatContentRef } from '../../../../../utils/content-ref.utils';
 import { describeRevision } from '../../../../../utils/revision-words';
 import { FormListChanges } from './FormListChanges';
 import { FormListConfirmDialog } from './FormListConfirmDialog';
-import { FORM_LIST_TEXT } from './form-list.constants';
+import { useSystemText } from '../../../../../hooks/useSystemText';
 import styles from './FormList.module.css';
 import { RestoreBlockers, RestoreChanges, restorableFieldKeys } from '../../../shared/history';
 
@@ -65,6 +65,7 @@ interface IFormListHistoryProps {
  * A restore never rewinds history; it is a new version.
  */
 export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRestored }: IFormListHistoryProps) {
+    const t = useSystemText();
     const target = { pageId, sectionId, recordId };
     // A historical file is read on the page version the history itself was read on.
     const { isPreviewMode } = usePreviewMode();
@@ -80,13 +81,13 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
     const comparison = useFormListCompare(target, compare?.from ?? null, compare?.to ?? null);
 
     if (history.isLoading) {
-        return <Loader size="sm" aria-label={FORM_LIST_TEXT.loading} />;
+        return <Loader size="sm" aria-label={t('web.form_list.loading')} />;
     }
     if (history.error || !history.data) {
         const failure = getFormListFailure(history.error);
         return (
-            <Alert color="red" title={FORM_LIST_TEXT.history}>
-                {failure?.status === 403 ? FORM_LIST_TEXT.historyDenied : FORM_LIST_TEXT.loadFailed}
+            <Alert color="red" title={t('web.form_list.history')}>
+                {failure?.status === 403 ? t('web.form_list.history_denied') : t('web.form_list.load_failed')}
             </Alert>
         );
     }
@@ -115,9 +116,9 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
 
     return (
         <Stack gap="md" data-testid="form-list-history">
-            {data.items.length === 0 && <Text c="dimmed">{FORM_LIST_TEXT.historyEmpty}</Text>}
+            {data.items.length === 0 && <Text c="dimmed">{t('web.form_list.history_empty')}</Text>}
 
-            <Stack gap="xs" component="ol" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label={FORM_LIST_TEXT.history}>
+            <Stack gap="xs" component="ol" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label={t('web.form_list.history')}>
                 {data.items.map((revision) => {
                     const isCurrent = revision.version === data.current_version;
                     return (
@@ -128,13 +129,13 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
                                         <Checkbox
                                             checked={picked.includes(revision.version)}
                                             onChange={() => togglePick(revision.version)}
-                                            aria-label={`${FORM_LIST_TEXT.historyChecks}: version ${revision.version}`}
+                                            aria-label={`${t('web.form_list.history_checks')}: version ${revision.version}`}
                                             mt={2}
                                         />
                                         <div>
                                             <Group gap="xs" wrap="wrap">
                                                 <Text fw={600}>Version {revision.version}</Text>
-                                                {isCurrent && <Badge size="xs">{FORM_LIST_TEXT.historyCurrent}</Badge>}
+                                                {isCurrent && <Badge size="xs">{t('web.form_list.history_current')}</Badge>}
                                                 {revision.is_checkpoint && <Badge size="xs" variant="outline">checkpoint</Badge>}
                                             </Group>
                                             <Text size="sm" className={styles.changeValue} data-testid="revision-description">{describeRevision(revision)}</Text>
@@ -152,18 +153,18 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
                                             size="compact-xs"
                                             variant="light"
                                             onClick={() => { setCompare(null); setDetail(revision.version); }}
-                                            aria-label={`${FORM_LIST_TEXT.details} of version ${revision.version}`}
+                                            aria-label={`${t('web.form_list.details')} of version ${revision.version}`}
                                         >
-                                            {FORM_LIST_TEXT.details}
+                                            {t('web.form_list.details')}
                                         </Button>
                                         {!isCurrent && currentVersion !== null && (
                                             <Button
                                                 size="compact-xs"
                                                 variant="light"
                                                 onClick={() => { setDetail(null); setCompare({ from: revision.version, to: currentVersion }); }}
-                                                aria-label={`${FORM_LIST_TEXT.historyCompareCurrent}: version ${revision.version}`}
+                                                aria-label={`${t('web.form_list.history_compare_current')}: version ${revision.version}`}
                                             >
-                                                {FORM_LIST_TEXT.historyCompareCurrent}
+                                                {t('web.form_list.history_compare_current')}
                                             </Button>
                                         )}
                                         {canRestore && !isCurrent && revision.operation !== 'delete' && (
@@ -172,9 +173,9 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
                                                 variant="light"
                                                 color="orange"
                                                 onClick={() => setRestoreOf(revision.version)}
-                                                aria-label={`${FORM_LIST_TEXT.historyRestore}: version ${revision.version}`}
+                                                aria-label={`${t('web.form_list.history_restore')}: version ${revision.version}`}
                                             >
-                                                {FORM_LIST_TEXT.historyRestore}
+                                                {t('web.form_list.history_restore')}
                                             </Button>
                                         )}
                                     </Group>
@@ -196,7 +197,7 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
                         setCompare({ from: first, to: second });
                     }}
                 >
-                    {FORM_LIST_TEXT.historyCompare}
+                    {t('web.form_list.history_compare')}
                 </Button>
                 {totalPages > 1 && (
                     <Pagination total={totalPages} value={page} onChange={setPage} size="sm" />
@@ -206,8 +207,8 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
             {detail !== null && (
                 <Paper withBorder p="md" aria-live="polite" data-testid="form-list-history-version">
                     <Title order={5} mb="xs">Version {detail}</Title>
-                    {version.isLoading && <Loader size="sm" aria-label={FORM_LIST_TEXT.loading} />}
-                    {version.error ? <Alert color="red">{FORM_LIST_TEXT.loadFailed}</Alert> : null}
+                    {version.isLoading && <Loader size="sm" aria-label={t('web.form_list.loading')} />}
+                    {version.error ? <Alert color="red">{t('web.form_list.load_failed')}</Alert> : null}
                     {version.data && (
                         <Stack gap="md">
                             <div>
@@ -241,8 +242,8 @@ export function FormListHistory({ pageId, sectionId, recordId, canRestore, onRes
             {compare !== null && (
                 <Paper withBorder p="md" aria-live="polite" data-testid="form-list-history-compare">
                     <Title order={5} mb="xs">Version {compare.from} compared with version {compare.to}</Title>
-                    {comparison.isLoading && <Loader size="sm" aria-label={FORM_LIST_TEXT.loading} />}
-                    {comparison.error ? <Alert color="red">{FORM_LIST_TEXT.loadFailed}</Alert> : null}
+                    {comparison.isLoading && <Loader size="sm" aria-label={t('web.form_list.loading')} />}
+                    {comparison.error ? <Alert color="red">{t('web.form_list.load_failed')}</Alert> : null}
                     {comparison.data && (
                         <FormListChanges
                             changes={comparison.data.changes}
@@ -287,6 +288,7 @@ interface IRestoreDialogProps {
 
 /** The dry run of a restore (what it would change, what blocks it) and the confirmed restore. */
 function RestoreDialog({ pageId, sectionId, recordId, version, currentVersion, onClose, onRestored, onStale }: IRestoreDialogProps) {
+    const t = useSystemText();
     const preview = useFormListRestoreMutation(pageId, sectionId);
     const apply = useFormListRestoreMutation(pageId, sectionId);
     const [blockedByServer, setBlockedByServer] = useState<IFormListRestoreBlocker[] | null>(null);
@@ -316,13 +318,13 @@ function RestoreDialog({ pageId, sectionId, recordId, version, currentVersion, o
             {
                 onSuccess: (result) => {
                     if (!result.dry_run) {
-                        notifications.show({ title: FORM_LIST_TEXT.history, message: `Version ${version} was restored.`, color: 'green' });
+                        notifications.show({ title: t('web.form_list.history'), message: t('web.form_list_style.version_restored'), color: 'green' });
                         onRestored(result);
                     }
                 },
                 onError: (error) => {
                     if (getFormStaleVersion(error) !== null) {
-                        setNotice(FORM_LIST_TEXT.conflictDeleteBody);
+                        setNotice(t('web.form_list.conflict_delete_body'));
                         onStale();
                         return;
                     }
@@ -331,7 +333,7 @@ function RestoreDialog({ pageId, sectionId, recordId, version, currentVersion, o
                         setBlockedByServer(blocked.blockers);
                         return;
                     }
-                    setNotice(FORM_LIST_TEXT.loadFailed);
+                    setNotice(t('web.form_list.load_failed'));
                 },
             },
         );
@@ -342,9 +344,9 @@ function RestoreDialog({ pageId, sectionId, recordId, version, currentVersion, o
     return (
         <FormListConfirmDialog
             opened
-            title={`${FORM_LIST_TEXT.historyRestore} (${version})`}
-            confirmLabel={partial ? FORM_LIST_TEXT.historyRestoreOnlyPossible : FORM_LIST_TEXT.historyRestoreConfirm}
-            cancelLabel={FORM_LIST_TEXT.cancel}
+            title={`${t('web.form_list.history_restore')} (${version})`}
+            confirmLabel={partial ? t('web.form_list.history_restore_only_possible') : t('web.form_list.history_restore_confirm')}
+            cancelLabel={t('web.form_list.cancel')}
             confirmColor="orange"
             busy={apply.isPending}
             hideConfirm={!canConfirm}
@@ -357,12 +359,12 @@ function RestoreDialog({ pageId, sectionId, recordId, version, currentVersion, o
                 </>
             }
         >
-            {preview.isPending && <Loader size="sm" aria-label={FORM_LIST_TEXT.loading} />}
-            {failure !== null && <Text c="red">{failure.status === 403 ? FORM_LIST_TEXT.historyDenied : FORM_LIST_TEXT.loadFailed}</Text>}
-            {nothing && <Text>{FORM_LIST_TEXT.historyNothingToRestore}</Text>}
+            {preview.isPending && <Loader size="sm" aria-label={t('web.form_list.loading')} />}
+            {failure !== null && <Text c="red">{failure.status === 403 ? t('web.form_list.history_denied') : t('web.form_list.load_failed')}</Text>}
+            {nothing && <Text>{t('web.form_list.history_nothing_to_restore')}</Text>}
             {previewData !== null && previewData.changes.length > 0 && (
                 <Stack gap="xs">
-                    <Text fw={600} size="sm">{FORM_LIST_TEXT.historyRestorePreview}</Text>
+                    <Text fw={600} size="sm">{t('web.form_list.history_restore_preview')}</Text>
                     <RestoreChanges changes={previewData.changes} data-testid="form-list-restore-changes" />
                 </Stack>
             )}

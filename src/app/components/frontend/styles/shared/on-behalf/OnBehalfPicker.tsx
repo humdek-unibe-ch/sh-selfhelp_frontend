@@ -9,7 +9,8 @@ import { Button, Combobox, Group, Input, Loader, Text, useCombobox } from '@mant
 import { useDebouncedValue } from '@mantine/hooks';
 import type { IManagedUserItem } from '@selfhelp/shared';
 import { useManagedUsers } from '../../../../../../hooks/useManagedUsers';
-import { ON_BEHALF_MYSELF_VALUE, ON_BEHALF_TEXT } from './on-behalf.constants';
+import { useSystemText } from '../../../../../../hooks/useSystemText';
+import { ON_BEHALF_MYSELF_VALUE } from './on-behalf.constants';
 import type { IOnBehalfParticipant } from './OnBehalfWriteContext';
 
 interface IOnBehalfPickerProps {
@@ -32,6 +33,7 @@ export function OnBehalfPicker({
     forceOpen = false,
     onForceOpenHandled,
 }: IOnBehalfPickerProps) {
+    const t = useSystemText();
     const combobox = useCombobox({
         onDropdownClose: () => combobox.resetSelectedOption(),
     });
@@ -89,22 +91,22 @@ export function OnBehalfPicker({
 
     const options = useMemo(() => {
         const rows: { value: string; label: string; disabled?: boolean }[] = [
-            { value: ON_BEHALF_MYSELF_VALUE, label: ON_BEHALF_TEXT.myself },
+            { value: ON_BEHALF_MYSELF_VALUE, label: t('web.on_behalf.myself') },
         ];
         for (const item of accumulated) {
             rows.push({ value: String(item.id), label: item.label });
         }
         return rows;
-    }, [accumulated]);
+    }, [accumulated, t]);
 
     const selectedValue = participant === null ? ON_BEHALF_MYSELF_VALUE : String(participant.userId);
 
     const displayLabel = useMemo(() => {
         if (participant === null) {
-            return ON_BEHALF_TEXT.myself;
+            return t('web.on_behalf.myself');
         }
         return participant.label;
-    }, [participant]);
+    }, [participant, t]);
 
     const shownCount = accumulated.length;
     const hasMore = shownCount < total;
@@ -137,12 +139,12 @@ export function OnBehalfPicker({
         <div data-testid="on-behalf-picker">
             {participant !== null && (
                 <Text fw={600} mb="xs" data-testid="on-behalf-saving-for">
-                    {ON_BEHALF_TEXT.savingFor(participant.label)}
+                    {t('web.on_behalf.saving_for', { name: participant.label })}
                 </Text>
             )}
             <Combobox store={combobox} onOptionSubmit={handleOptionSubmit} withinPortal>
                 <Combobox.Target>
-                    <Input.Wrapper label={ON_BEHALF_TEXT.label}>
+                    <Input.Wrapper label={t('web.on_behalf.label')}>
                         <Input
                             component="button"
                             type="button"
@@ -162,14 +164,14 @@ export function OnBehalfPicker({
                     <Combobox.Search
                         value={search}
                         onChange={handleSearchChange}
-                        aria-label={`${ON_BEHALF_TEXT.label} search`}
+                        aria-label={`${t('web.on_behalf.label')} search`}
                     />
                     <Text size="xs" c="dimmed" px="sm" py={4} aria-live="polite">
                         {query.isLoading && page === 1
                             ? 'Loading…'
                             : total === 0
-                              ? ON_BEHALF_TEXT.empty
-                              : ON_BEHALF_TEXT.resultCount(shownCount, total)}
+                              ? t('web.on_behalf.empty')
+                              : t('web.on_behalf.result_count', { shown: shownCount, total })}
                     </Text>
                     <Combobox.Options mah={240} style={{ overflowY: 'auto' }}>
                         {options.map((option) => (
@@ -191,7 +193,7 @@ export function OnBehalfPicker({
                                 onClick={loadMore}
                                 data-testid="on-behalf-load-more"
                             >
-                                {ON_BEHALF_TEXT.loadMore}
+                                {t('web.on_behalf.load_more')}
                             </Button>
                         </Group>
                     )}

@@ -25,7 +25,8 @@ import type {
     TFormListUrlChange,
 } from '../../../../../shared';
 import { isSearchTermUsable } from '../../../../../utils/form-list.utils';
-import { FORM_LIST_INPUT_DEBOUNCE_MS, FORM_LIST_TEXT } from './form-list.constants';
+import { FORM_LIST_INPUT_DEBOUNCE_MS } from './form-list.constants';
+import { useSystemText } from '../../../../../hooks/useSystemText';
 
 interface INavigateOptions {
     replace?: boolean;
@@ -90,6 +91,7 @@ function useDebouncedUrlText(urlValue: string, commit: (value: string) => void) 
 }
 
 function SearchBox({ state, urlState, onChange, searchLabel }: Pick<IFormListToolbarProps, 'state' | 'urlState' | 'onChange' | 'searchLabel'>) {
+    const t = useSystemText();
     const commit = useCallback((value: string) => {
         const term = value.trim();
         if (term !== '' && !isSearchTermUsable(term)) {
@@ -120,7 +122,7 @@ function SearchBox({ state, urlState, onChange, searchLabel }: Pick<IFormListToo
                         variant="subtle"
                         color="gray"
                         size="sm"
-                        aria-label={FORM_LIST_TEXT.clearSearch}
+                        aria-label={t('web.form_list.clear_search')}
                         onClick={() => {
                             setText('');
                             onChange({ type: 'search', q: null }, { replace: true });
@@ -129,7 +131,7 @@ function SearchBox({ state, urlState, onChange, searchLabel }: Pick<IFormListToo
                         <IconX size={14} aria-hidden="true" />
                     </ActionIcon>
                 ) : null}
-                error={tooShort ? FORM_LIST_TEXT.searchShort : undefined}
+                error={tooShort ? t('web.form_list.search_short') : undefined}
                 maxLength={100}
             />
         </form>
@@ -163,6 +165,7 @@ function optionData(control: IFormListControl): ComboboxData {
 }
 
 function BooleanControl({ control, value, onValue }: IControlProps) {
+    const t = useSystemText();
     const normalized = ['1', 'true', 'yes'].includes(value.toLowerCase())
         ? '1'
         : (['0', 'false', 'no'].includes(value.toLowerCase()) ? '0' : '');
@@ -174,7 +177,7 @@ function BooleanControl({ control, value, onValue }: IControlProps) {
                 value={normalized}
                 onChange={(next) => onValue(next === '' ? null : next)}
                 data={[
-                    { value: '', label: 'Any' },
+                    { value: '', label: t('web.form_list.filter_any') },
                     { value: '1', label: 'Yes' },
                     { value: '0', label: 'No' },
                 ]}
@@ -217,6 +220,7 @@ function RangeControl({ control, value, onValue, kind }: IControlProps & { kind:
 }
 
 function Control({ control, urlState, onChange }: { control: IFormListControl; urlState: IFormListUrlState; onChange: IFormListToolbarProps['onChange'] }) {
+    const t = useSystemText();
     const value = urlState.filters[control.id] ?? '';
     const onValue = useCallback(
         (next: string | null, options?: INavigateOptions) => onChange({ type: 'filter', id: control.id, value: next }, options),
@@ -233,7 +237,7 @@ function Control({ control, urlState, onChange }: { control: IFormListControl; u
                     data={optionData(control)}
                     value={value === '' ? null : value}
                     onChange={(next) => onValue(next)}
-                    placeholder={FORM_LIST_TEXT.filterAny}
+                    placeholder={t('web.form_list.filter_any')}
                     clearable
                     comboboxProps={{ withinPortal: true }}
                     style={{ minWidth: 0, flex: '1 1 10rem', maxWidth: '16rem' }}
@@ -246,7 +250,7 @@ function Control({ control, urlState, onChange }: { control: IFormListControl; u
                     data={optionData(control)}
                     value={value === '' ? [] : value.split(',').filter((item) => item !== '')}
                     onChange={(next) => onValue(next.length === 0 ? null : next.join(','))}
-                    placeholder={FORM_LIST_TEXT.filterAny}
+                    placeholder={t('web.form_list.filter_any')}
                     clearable
                     style={{ minWidth: 0, flex: '1 1 12rem', maxWidth: '20rem' }}
                 />
@@ -264,6 +268,7 @@ function Control({ control, urlState, onChange }: { control: IFormListControl; u
 
 /** Search, the visitor's controls, the reset link and the add button of a list. */
 export function FormListToolbar({ state, urlState, onChange, addLabel, searchLabel, canCreate, onAdd }: IFormListToolbarProps) {
+    const t = useSystemText();
     const narrowed = urlState.q !== null || Object.keys(urlState.filters).length > 0 || urlState.sort.length > 0;
     const showSearch = state.capabilities.search;
 
@@ -292,7 +297,7 @@ export function FormListToolbar({ state, urlState, onChange, addLabel, searchLab
                     ))}
                     {narrowed && (
                         <Button variant="subtle" size="compact-sm" onClick={() => onChange({ type: 'reset' })}>
-                            {FORM_LIST_TEXT.resetFilters}
+                            {t('web.form_list.reset_filters')}
                         </Button>
                     )}
                 </Group>

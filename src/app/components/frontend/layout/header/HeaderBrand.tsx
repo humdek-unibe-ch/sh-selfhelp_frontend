@@ -12,6 +12,7 @@ import {
     type TNavigationBrandingSize,
 } from '@selfhelp/shared';
 import { useAppNavigation } from '../../../../../hooks/useAppNavigation';
+import { useSystemText } from '../../../../../hooks/useSystemText';
 import { InternalLink } from '../../../shared';
 import { getAssetUrl } from '../../../../../utils/asset-url.utils';
 import classes from './HeaderBrand.module.css';
@@ -34,12 +35,13 @@ interface IHeaderBrandProps {
  * Global brand slot in the web header (and live-preview chrome).
  */
 export function HeaderBrand({ initialBranding = null, height }: IHeaderBrandProps) {
+    const t = useSystemText();
     const { navigation } = useAppNavigation();
     const branding = navigation?.branding ?? initialBranding;
     const presentation = resolveBrandingPresentation(branding);
 
     const href = branding?.link_url && branding.link_url.trim() !== '' ? branding.link_url : '/';
-    const alt = branding?.logo_alt && branding.logo_alt.trim() !== '' ? branding.logo_alt : 'Your Logo';
+    const alt = branding?.logo_alt && branding.logo_alt.trim() !== '' ? branding.logo_alt : t('web.header_brand.logo_alt');
     const configuredHeight = NAVIGATION_BRANDING_LOGO_HEIGHTS[presentation.size];
     const logoHeight = height !== undefined
         ? Math.min(presentation.logoHeight, height)
