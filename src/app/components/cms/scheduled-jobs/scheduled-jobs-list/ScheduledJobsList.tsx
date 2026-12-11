@@ -473,7 +473,8 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "status",
-          meta: { label: 'Status', width: 110 },
+          // Wide enough for the longest status ("Skipped: emails disabled by user"): badges are never cut (theme.ts).
+          meta: { label: 'Status', width: 240 },
           header: "Status",
           cell: ({ row }) => (
             <Badge
