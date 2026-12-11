@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, Select, Stack, Tabs, Text, Anchor, ActionIcon, Tooltip } from '@mantine/core';
+import { Select, Stack, Tabs, Text, Anchor, ActionIcon, Tooltip } from '@mantine/core';
 import Link from 'next/link';
 import { getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
 import { IconCheck } from '@tabler/icons-react';
@@ -84,9 +84,14 @@ export function AttentionList() {
       {
         id: 'kind',
         header: 'Kind',
-        meta: { label: 'Kind', pinned: true, width: 190 },
+        meta: { label: 'Kind', pinned: true, width: 180 },
         enableHiding: false,
-        cell: ({ row }) => <Badge variant="light">{ATTENTION_KIND_LABELS[row.original.kind]}</Badge>,
+        // The kinds are sentences ("A paused action has jobs that became due"), so they wrap as text; a badge would cut them.
+        cell: ({ row }) => (
+          <Text size="sm" fw={500}>
+            {ATTENTION_KIND_LABELS[row.original.kind]}
+          </Text>
+        ),
       },
       {
         id: 'what',
@@ -121,7 +126,7 @@ export function AttentionList() {
       {
         id: 'detail',
         header: 'Detail',
-        meta: { label: 'Detail', width: 300 },
+        meta: { label: 'Detail', width: 220 },
         cell: ({ row }) =>
           row.original.detail_hidden ? (
             <Text size="sm" c="dimmed">
@@ -134,7 +139,7 @@ export function AttentionList() {
       {
         id: 'created_at',
         header: 'Created',
-        meta: { label: 'Created', width: 150 },
+        meta: { label: 'Created', width: 140 },
         cell: ({ row }) => <AdminDateTime value={row.original.created_at} />,
       },
       ...(tab === 'resolved'
@@ -142,7 +147,7 @@ export function AttentionList() {
             {
               id: 'resolution',
               header: 'Resolution',
-              meta: { label: 'Resolution', width: 260 },
+              meta: { label: 'Resolution', width: 200 },
               cell: ({ row }) => {
                 const item = row.original;
                 return item.resolution === 'auto' ? (
