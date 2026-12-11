@@ -61,6 +61,7 @@ import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import { deletedFilterFor, isMarkedDeleted } from '../../../../../utils/deleted.utils';
 import { ARMS_HIDDEN_EXPLANATION, ARMS_HIDDEN_TEXT } from '../../../../../utils/api-error-texts';
+import { formatAdminDateTimeFull } from '../../../../../utils/date-time.utils';
 import { actionTriggerWords, actionUsesDataTable } from './action-trigger-words';
 
 export function ActionsPage() {
@@ -182,7 +183,6 @@ export function ActionsPage() {
         [canSeeArms],
     );
 
-    const formatPausedAt = (iso: string) => new Date(iso).toLocaleString();
 
     const handleRestore = useCallback(
         (actionId: number) => {
@@ -246,7 +246,7 @@ export function ActionsPage() {
                     return (
                         <Group gap={4}>
                             {action.paused_at && (
-                                <Tooltip label={`Paused since ${formatPausedAt(action.paused_at)}`} withArrow>
+                                <Tooltip label={`Paused since ${formatAdminDateTimeFull(action.paused_at)}`} withArrow>
                                     <Badge size="sm" color="yellow" variant="light">
                                         Paused
                                     </Badge>

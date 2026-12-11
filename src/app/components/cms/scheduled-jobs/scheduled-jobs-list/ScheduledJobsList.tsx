@@ -64,6 +64,8 @@ import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, same
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
 import { SortHeader, AdminDataTable } from '../../shared/admin-table';
+import { AdminDateTime } from '../../shared/admin-date-time';
+import { formatAdminDateTimeFull } from '../../../../../utils/date-time.utils';
 interface IScheduledJobsListProps {
     onViewJob?: (jobId: number) => void;
     onExecuteJob?: (jobId: number) => void;
@@ -79,19 +81,6 @@ const SORT_FIELD_MAP: Record<string, NonNullable<IScheduledJobFilters['sort']>> 
     date_to_be_executed: 'date_to_be_executed',
     date_executed: 'date_executed',
     description: 'description',
-};
-
-// Format date in European style
-const formatDate = (dateString: string) => {
-    if (!dateString) return '-';
-    return new Date(dateString).toLocaleString('de-DE', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-    });
 };
 
 // Format log to be user friendly
@@ -130,7 +119,7 @@ function TransactionsSubTable({ transactions }: { transactions: IScheduledJobTra
                         {transactions.map((transaction) => (
                             <TableTr key={transaction.transaction_id}>
                                 <TableTd>{transaction.transaction_id}</TableTd>
-                                <TableTd>{formatDate(transaction.transaction_time)}</TableTd>
+                                <TableTd><AdminDateTime value={transaction.transaction_time} /></TableTd>
                                 <TableTd>
                                     <Badge size="xs" variant="light">
                                         {transaction.transaction_type}
@@ -408,7 +397,7 @@ export function ScheduledJobsList({
           meta: { label: 'Entry date', width: 170 },
           header: ({ column }) => <SortHeader label="Entry Date" column={column} />,
           cell: ({ row }) => (
-            <Text size="sm">{formatDate(row.original.date_created)}</Text>
+            <AdminDateTime value={row.original.date_created} />
           ),
           enableSorting: true,
         },
@@ -417,9 +406,7 @@ export function ScheduledJobsList({
           meta: { label: 'Date to be executed', width: 190 },
           header: ({ column }) => <SortHeader label="Date to be Executed" column={column} />,
           cell: ({ row }) => (
-            <Text size="sm">
-              {formatDate(row.original.date_to_be_executed)}
-            </Text>
+            <AdminDateTime value={row.original.date_to_be_executed} />
           ),
           enableSorting: true,
         },
@@ -463,11 +450,7 @@ export function ScheduledJobsList({
           meta: { label: 'Execution date', width: 170 },
           header: ({ column }) => <SortHeader label="Execution Date" column={column} />,
           cell: ({ row }) => (
-            <Text size="sm">
-              {row.original.date_executed
-                ? formatDate(row.original.date_executed)
-                : "-"}
-            </Text>
+            <AdminDateTime value={row.original.date_executed} />
           ),
           enableSorting: true,
         },
@@ -526,7 +509,7 @@ export function ScheduledJobsList({
           cell: ({ row }) => {
             if (row.original.redacted_at) {
               return (
-                <Tooltip label={new Date(row.original.redacted_at).toLocaleString()}>
+                <Tooltip label={formatAdminDateTimeFull(row.original.redacted_at)}>
                   <Text size="sm" c="dimmed">
                     {CONTENT_REMOVED_TEXT}
                   </Text>
@@ -554,7 +537,7 @@ export function ScheduledJobsList({
             const subject = row.original.config?.email?.subject ?? row.original.email_subject;
             if (row.original.redacted_at) {
               return (
-                <Tooltip label={new Date(row.original.redacted_at).toLocaleString()}>
+                <Tooltip label={formatAdminDateTimeFull(row.original.redacted_at)}>
                   <Text size="sm" c="dimmed">
                     {CONTENT_REMOVED_TEXT}
                   </Text>

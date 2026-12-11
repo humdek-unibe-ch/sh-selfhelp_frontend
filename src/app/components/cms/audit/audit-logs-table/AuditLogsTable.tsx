@@ -25,6 +25,7 @@ import {
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { AdminDataTable, adminTableClasses as tableStyles } from '../../shared/admin-table';
 import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
+import { AdminDateTime } from '../../shared/admin-date-time';
 import type { IAuditLogDetails } from '../../../../../types/responses/admin/audit.types';
 
 interface AuditLogsTableProps {
@@ -63,11 +64,6 @@ export function AuditLogsTable({
     return flags.join('') || '-';
   };
 
-  // Format timestamp
-  const formatTimestamp = (timestamp: string): string => {
-    return new Date(timestamp).toLocaleString();
-  };
-
   // Get permission result badge color
   const getPermissionResultColor = (result: string): string => {
     switch (result) {
@@ -97,7 +93,7 @@ export function AuditLogsTable({
         meta: { label: 'Timestamp', pinned: true, width: 200 },
         enableHiding: false,
         cell: ({ getValue }) => (
-          <Text size="sm">{formatTimestamp(getValue() as string)}</Text>
+          <AdminDateTime value={getValue() as string} />
         ),
       },
       {

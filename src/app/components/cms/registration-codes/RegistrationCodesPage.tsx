@@ -50,28 +50,8 @@ import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, same
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
 import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../shared/admin-table';
 import { StatusTiles } from '../shared/status-tiles';
+import { AdminDateTime } from '../shared/admin-date-time';
 import type { IRegistrationCode, IRegistrationCodesListParams } from '../../../../types/responses/admin/registration-codes.types';
-
-/**
- * Registration-code timestamps arrive from the backend as UTC "Y-m-d H:i:s".
- * Render them in a fixed locale + UTC zone so server and client produce
- * identical text (no hydration mismatch, no browser-locale/timezone drift).
- */
-function formatTimestamp(value: string | null): string {
-    if (!value) return '';
-    const iso = value.includes('T') ? value : value.replace(' ', 'T') + 'Z';
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'UTC',
-        hour12: false,
-    }) + ' UTC';
-}
 
 const DEFAULT_PARAMS: IRegistrationCodesListParams = {
     page: 1,
@@ -239,7 +219,7 @@ export function RegistrationCodesPage() {
             meta: { label: 'Created', width: 170 },
             header: ({ column }) => <SortHeader label="Created" column={column} />,
             cell: ({ row }) => (
-                <Text size="sm" c="dimmed">{formatTimestamp(row.original.created_at)}</Text>
+                <AdminDateTime value={row.original.created_at} zoneless="utc" c="dimmed" />
             ),
             enableSorting: true,
         },
@@ -248,9 +228,7 @@ export function RegistrationCodesPage() {
             meta: { label: 'Consumed', width: 170 },
             header: ({ column }) => <SortHeader label="Consumed" column={column} />,
             cell: ({ row }) => (
-                row.original.consumed_at
-                    ? <Text size="sm" c="dimmed">{formatTimestamp(row.original.consumed_at)}</Text>
-                    : <Text size="sm" c="dimmed">—</Text>
+                <AdminDateTime value={row.original.consumed_at} zoneless="utc" c="dimmed" />
             ),
             enableSorting: true,
         },

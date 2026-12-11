@@ -12,6 +12,7 @@ import { ActionRefHistoryLink } from '../action-ref-link/ActionRefHistoryLink';
 import { CONTENT_REMOVED_TEXT, formatJobArm, formatJobPosition } from '../utils/job-origin.utils';
 import { isDeliveryUnknownJob } from '../utils/job-status';
 import { ARMS_HIDDEN_TEXT } from '../../../../../utils/api-error-texts';
+import { formatAdminDateTimeFull } from '../../../../../utils/date-time.utils';
 
 interface IScheduledJobOriginCellProps {
   job: IScheduledJob;
@@ -61,7 +62,7 @@ export function ScheduledJobOriginCell({ job }: IScheduledJobOriginCellProps) {
         <Text size="xs">{describeOutcomeReason(job.reason)}</Text>
       ) : null}
       {job.redacted_at ? (
-        <Tooltip label={new Date(job.redacted_at).toLocaleString()}>
+        <Tooltip label={formatAdminDateTimeFull(job.redacted_at)}>
           <Text size="xs" c="dimmed">
             {CONTENT_REMOVED_TEXT}
           </Text>

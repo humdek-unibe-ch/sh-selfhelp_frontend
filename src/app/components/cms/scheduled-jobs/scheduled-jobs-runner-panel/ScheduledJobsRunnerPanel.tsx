@@ -22,6 +22,7 @@ import {
 import { IconPlayerPlay, IconRefresh, IconAlertTriangle } from '@tabler/icons-react';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
+import { AdminDateTime } from '../../shared/admin-date-time';
 import {
     useScheduledJobRunnerStatus,
     useToggleRunnerMutation,
@@ -186,7 +187,7 @@ export function ScheduledJobsRunnerPanel() {
                 {health.next_eligible_run_at && (
                     <div>
                         <Text size="xs" c="dimmed">Next eligible</Text>
-                        <Text size="sm">{new Date(health.next_eligible_run_at).toLocaleString()}</Text>
+                        <AdminDateTime value={health.next_eligible_run_at} />
                     </div>
                 )}
             </Group>
