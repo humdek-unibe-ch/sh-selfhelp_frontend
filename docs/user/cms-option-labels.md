@@ -8,19 +8,20 @@ SPDX-License-Identifier: MPL-2.0
 Audience: CMS administrators and editors.  
 Status: active.  
 Applies to: CMS app form fields with options.  
-Last verified: 2026-11-13.  
+Last verified: 2026-12-09.  
 Source of truth: CMS section inspector and public rendering.
 
 ## Authoring rules
 
-- Open the option-based field in the section inspector. One grid shows the stable code and a label column for every public language.
-- Keep codes short and permanent (for example `release`, `feature`). Changing a code breaks the meaning of rows that already store it.
-- Enter a label in every language column. Sort controls display order; Disabled keeps a code configured without offering it for new selections.
+- Open the option-based field in the section inspector. One grid shows the stable code and a label field for every public language.
+- Keep codes short and permanent (for example `release`, `feature`). Once an option is saved, its code can no longer be edited: it names one answer for as long as the option exists, and records that already store it keep that meaning.
+- Enter a label for the default language. Another language may stay empty; it then shows the default language's label (greyed out in the field) until you type one.
+- Sort controls display order; Disabled keeps a code configured without offering it for new selections. To retire an option, disable it.
 - Do not store translated labels in records; records keep only codes.
 
-The inspector reports the exact row and language for empty labels, duplicate/invalid codes, and invalid sort values. The example panel includes copy buttons for both internal JSON shapes.
+The inspector reports the exact row and language for empty default labels, duplicate or invalid codes, and invalid sort values.
 
-Use **Disabled** to keep an option visible without allowing new selections. This is useful when retiring a code that may still exist in older records.
+If you delete an option and later add a code that records of this section used before, the save shows the notice "Option values already in use": those records show the new option again. Check that it means the same thing.
 
 ## Template usage
 
@@ -35,4 +36,4 @@ When the list or record holder has a **Scope**, put the scope in front of the ge
 
 The generated tokens belong to `entry-list` and `entry-record` compositions. A **data view** and the cells of a list draw the stored value as it is, so keep the codes readable (`Approved`, `Scheduled`) wherever a data view shows them, and use a composition when a translated label is needed.
 
-If a translation is missing in older content, SelfHelp tries the instance's default language, then a legacy `text`/`label`, then shows the code. Open and save old options in the grid to migrate them to the current two-field format.
+If an option has no label in the visitor's language, SelfHelp shows the default language's label; if it has none there either, it shows the code.

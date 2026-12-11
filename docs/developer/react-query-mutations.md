@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-06-03.
+Last verified: 2026-12-10.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 ## Overview
@@ -246,60 +246,27 @@ onSettled: () => {
 
 ### 6. Error Handling Standards
 
-Create a centralized error parser:
+Every refusal of the API is the envelope `{ status, message, error, meta, data }`:
 
-```typescript
-// src/utils/mutation-error-handler.ts (canonical implementation)
-export interface IParsedError {
-    errorMessage: string;
-    errorTitle: string;
-}
+- `error` is a stable code (`group_name_taken`, `queued_jobs_decision_required`, `arms_hidden`). A screen branches on
+  it and never shows it: `getApiErrorCode(error)` / `isApiErrorCode(error, code, status?)` (`src/utils/api-error-texts.ts`;
+  they fall back to `data.code`, then `data.reason`).
+- `message` is the text a person reads, already in the visitor's language when the request carried `language_id`
+  (see [guide 07](guides/07-language-internationalization.md#request-language-of-visitor-requests)). A refusal without
+  a text of its own carries only the HTTP reason phrase ("Bad Request"), which counts as no text.
+- `data` is the domain payload (counts, the colliding name, `data.errors` of a bulk save).
 
-// Structural view of the error shapes parseApiError understands. The handler
-// receives `unknown` (React Query / Axios reject type) and narrows ONCE with a
-// single structural cast — no `any`, per the no-explicit-any lint rule.
-interface IApiErrorShape {
-    response?: { status?: number; data?: { error?: string; message?: string; status?: number } };
-    status?: number;
-    error?: string;
-    message?: string;
-}
+Two helpers turn a refusal into words:
 
-export function parseApiError(error: unknown): IParsedError {
-    const err = error as IApiErrorShape | null | undefined;
-    let errorMessage = 'Operation failed. Please try again.';
-    let errorTitle = 'Operation Failed';
+- `getApiErrorText(error)` (`src/utils/mutation-error-handler.ts`): `message` when it is a text, else `undefined`.
+- `describeApiError(error, fallback)` (`src/utils/api-error-texts.ts`): `message` when it is a text, else the wording
+  of the most specific code the server sent without a text (`name_taken`, `on_behalf_not_permitted`, ...), else
+  `fallback`. Screens use this one for what they show.
 
-    // Handle Axios errors
-    if (err?.response?.data) {
-        const responseData = err.response.data;
-        if (responseData.error || responseData.message) {
-            errorMessage = responseData.error || responseData.message || errorMessage;
-            const status = responseData.status || err.response.status;
-            if (status === 500) errorTitle = 'Server Error';
-            else if (status === 400 || status === 422) errorTitle = 'Validation Error';
-            else if (status === 409) errorTitle = 'Conflict Error';
-        }
-    }
-    // Handle direct error objects
-    else if (err?.status && (err.error || err.message)) {
-        errorMessage = err.error || err.message || errorMessage;
-        if (err.status === 500) errorTitle = 'Server Error';
-        else if (err.status === 400 || err.status === 422) errorTitle = 'Validation Error';
-    }
-    // Handle network errors
-    else if (err?.message) {
-        if (err.message.includes('fetch') || err.message.includes('network')) {
-            errorTitle = 'Network Error';
-            errorMessage = 'Unable to connect to the server. Please check your connection.';
-        } else {
-            errorMessage = err.message;
-        }
-    }
-
-    return { errorMessage, errorTitle };
-}
-```
+`parseApiError(error)` (`mutation-error-handler.ts`) builds the notification of a mutation: the title from the HTTP
+status ("Validation Error", "Conflict Error", "Server Error"), the text from `message` (with up to five item errors of
+`data.errors`), a page lock or conflict code worded through `pageConflictTextFor`, and a network failure as
+"Network Error". It never shows the code in `error`.
 
 ## Migration Strategy
 

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-06-03.
+Last verified: 2026-12-09.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 ## Overview
@@ -20,7 +20,7 @@ Use Zustand stores for complex forms when:
 
 1. **Multiple fields** (10+ fields) that update independently
 2. **Multi-language support** with separate values per language
-3. **Complex nested data** (properties, content fields, global fields)
+3. **Complex nested data** (properties, texts per language, texts of the items of structured properties)
 4. **Frequent updates** where re-render performance matters
 5. **Large forms** where React Context would cause cascading re-renders
 
@@ -34,7 +34,7 @@ const [formData, setFormData] = useState({
     sectionName: '',
     properties: {},
     fields: {},
-    globalFields: {}
+    itemTexts: {}
 });
 
 // When ANY field changes, ALL components re-render
@@ -55,7 +55,7 @@ const useSectionFormStore = create<ISectionFormStore>((set) => ({
     sectionName: '',
     properties: {},
     fields: {},
-    globalFields: {},
+    itemTexts: {},
     
     // Granular update actions
     setContentField: (fieldName, languageId, value) => set((state) => ({
@@ -84,21 +84,17 @@ const value = useSectionFormStore(
 interface ISectionFormState {
     // Section name
     sectionName: string;
-    
-    // Section properties (non-translatable fields)
+
+    // Section properties (non-translatable fields): one value for everybody. The five settings of a
+    // section (condition, data_config, css, css_mobile, debug) are properties like the others.
     properties: Record<string, string | boolean>;
-    
-    // Field values by language (translatable fields)
+
+    // Texts by language (translatable fields): field name -> language id -> text
     fields: Record<string, Record<number, string>>;
-    
-    // Global section-level properties
-    globalFields: {
-        condition: string;
-        data_config: string;
-        css: string;
-        css_mobile: string;
-        debug: boolean;
-    };
+
+    // Texts of the items of structured properties (an option's label):
+    // field name -> item text key -> language id -> text
+    itemTexts: Record<string, Record<string, Record<number, string>>>;
 }
 
 interface ISectionFormStore extends ISectionFormState {
@@ -106,8 +102,8 @@ interface ISectionFormStore extends ISectionFormState {
     setSectionName: (name: string) => void;
     setContentField: (fieldName: string, languageId: number, value: string) => void;
     setPropertyField: (fieldName: string, value: string | boolean) => void;
-    setGlobalField: (fieldName: keyof ISectionFormState['globalFields'], value: string | boolean) => void;
-    
+    setItemTexts: (fieldName: string, texts: Record<string, Record<number, string>>) => void;
+
     // Bulk actions
     setFormValues: (values: ISectionFormState) => void;
     reset: () => void;
@@ -120,17 +116,17 @@ interface ISectionFormStore extends ISectionFormState {
 SectionInspector (parent component)
 ├── No store subscriptions in parent (only action references)
 ├── SectionInfoPanel (subscribes to: sectionName only)
+├── SectionLanguageSwitch (subscribes to: fields, itemTexts; the one editing-language switch)
 ├── Content Fields Section
-│   └── SectionContentField × N (each subscribes to: fields[fieldName][languageId])
-├── Global Fields Section
-│   └── SectionGlobalFields (subscribes to: globalFields)
-│       └── FieldRenderer × N (receives values via props)
+│   └── SectionContentField × N (each subscribes to: fields[fieldName][languageId], and the default language's text)
+├── Settings Section
+│   └── SectionGlobalFields
+│       └── SectionSetting × 5 (each subscribes to: properties[setting])
 ├── Properties Section
-│   └── SectionProperties (subscribes to: properties)
+│   └── SectionProperties (receives the field list, not the values)
 │       └── SectionPropertyField × N (each subscribes to: properties[fieldName])
-└── Mantine Properties Section
-    └── SectionMantineProperties (subscribes to: properties.use_mantine_style)
-        └── SectionPropertyField × N (each subscribes to: properties[fieldName])
+└── Option catalogs
+    └── SectionOptionCatalogEditor (subscribes to: properties[catalogField], itemTexts[catalogField])
 ```
 
 ### Store-Connected Field Components
@@ -172,29 +168,36 @@ export const SectionContentField = React.memo(function SectionContentField({
 
 ### Group Components for Related Fields
 
-For sections with multiple related fields (like global fields), create a group component:
+For sections with multiple related fields (like the five settings of a section), create a group component whose
+children each subscribe to their own value:
 
 ```typescript
-// Group component that subscribes to entire section
+// One setting, connected to its property in the store (only it re-renders on a change)
+const SectionSetting = React.memo(function SectionSetting({ fieldType, dataVariables }: ISectionSettingProps) {
+    const value = useSectionFormStore(
+        (state) => state.properties[fieldType] ?? (fieldType === 'debug' ? false : ''),
+    );
+    const setPropertyField = useSectionFormStore((state) => state.setPropertyField);
+
+    return (
+        <GlobalFieldRenderer
+            fieldType={fieldType}
+            value={value}
+            onChange={(next) => setPropertyField(fieldType, next)}
+            dataVariables={dataVariables}
+        />
+    );
+});
+
+// The group itself subscribes to nothing; it only lays the settings out
 export const SectionGlobalFields = React.memo(function SectionGlobalFields({
     globalFieldTypes,
     dataVariables
 }: ISectionGlobalFieldsProps) {
-    // ✅ Subscribe to globalFields object
-    // Only this component re-renders when globalFields change
-    const globalFields = useSectionFormStore((state) => state.globalFields);
-    const setGlobalField = useSectionFormStore((state) => state.setGlobalField);
-
     return (
         <Stack gap="md">
             {globalFieldTypes.map(fieldType => (
-                <FieldRenderer
-                    key={fieldType}
-                    fieldType={fieldType}
-                    value={globalFields[fieldType]}
-                    onChange={(value) => setGlobalField(fieldType, value)}
-                    dataVariables={dataVariables}
-                />
+                <SectionSetting key={fieldType} fieldType={fieldType} dataVariables={dataVariables} />
             ))}
         </Stack>
     );
@@ -208,7 +211,7 @@ export const SectionGlobalFields = React.memo(function SectionGlobalFields({
 | Action | Components That Re-render |
 |--------|--------------------------|
 | Type in content field #5 | Only SectionContentField #5 |
-| Change CSS global field | Only SectionGlobalFields group |
+| Change the CSS setting | Only that SectionSetting |
 | Change property field #3 | Only SectionPropertyField #3 |
 | Toggle Mantine checkbox | Only SectionMantineProperties group |
 | Change section name | Only SectionInfoPanel |
@@ -232,9 +235,9 @@ const fieldValue = useSectionFormStore(
 );
 // Re-renders ONLY when this specific field changes
 
-// ✅ GOOD: Group component subscribes to related data
-const globalFields = useSectionFormStore((state) => state.globalFields);
-// Re-renders when any global field changes (but isolated from rest of form)
+// ✅ GOOD: Component subscribes to the data of one structured property
+const catalogTexts = useSectionFormStore((state) => state.itemTexts[catalogField]);
+// Re-renders when a text of that property's items changes (but isolated from rest of form)
 ```
 
 ## Implementation Steps
@@ -419,7 +422,7 @@ When implementing this pattern, verify:
 
 The SectionInspector implements this pattern perfectly:
 
-- **72+ fields** across content, properties, and global fields
+- **72+ fields** across texts, properties, and the five settings of a section
 - **Multi-language support** with separate values per language
 - **Zero cascading re-renders** - each field updates independently
 - **Sub-100ms update latency** even with all fields rendered

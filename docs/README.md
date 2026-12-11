@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Frontend developers, technical operators, CMS administrators, and AI coding agents.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-06-03.
+Last verified: 2026-12-10.
 Source of truth: Frontend source code, `AGENTS.md`, the current SSR/BFF architecture docs, and shared/backend contracts.
 
 Navigation entrypoint for the frontend documentation, organized by audience and purpose per the Documentation Rules in `AGENTS.md`.
@@ -22,6 +22,9 @@ Navigation entrypoint for the frontend documentation, organized by audience and 
 | Modular frontend guides | [developer/guides/index.md](developer/guides/index.md) |
 | API endpoint reference | [reference/api-endpoints.md](reference/api-endpoints.md) |
 | Troubleshooting | [reference/troubleshooting.md](reference/troubleshooting.md) |
+| System texts screen and global values (admin) | [user/system-texts.md](user/system-texts.md) |
+| Translations screen (admin) | [user/translations.md](user/translations.md) |
+| Visitor languages, built-in labels (`useSystemText`), `language_id` | [developer/guides/07-language-internationalization.md](developer/guides/07-language-internationalization.md) |
 
 ## Documentation map
 
