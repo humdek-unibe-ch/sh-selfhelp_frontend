@@ -274,9 +274,10 @@ Linting is mandatory whenever code is changed. ESLint uses the flat config in `e
   only points Claude Code to it). It follows `PRODUCT.md` (who uses the
   admin) and `DESIGN.md` (the admin look: Mantine tokens, the shared
   parts, layout rules, mistakes to avoid) in the repository root; keep
-  those two files true. Its launcher, hooks and detectors are not
-  installed on purpose (see `.agents/skills/impeccable/NOTICE.md`); do
-  not add them without reading them and asking. Where the skill and the
+  those two files true. Its launcher is installed (live mode, context,
+  detector); its hooks are left off on purpose (see
+  `.agents/skills/impeccable/NOTICE.md`); do not turn them on without
+  reading them and asking. Where the skill and the
   rules in this file disagree, this file wins. How it fits together:
   `docs/developer/admin-ui-design-context.md`.
 - **The admin has one look** (workspace `concepts/rules.md`, rule 12.2).
