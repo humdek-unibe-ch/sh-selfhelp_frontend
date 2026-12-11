@@ -579,7 +579,7 @@ export function ScheduledJobsList({
         },
         {
           id: "actions",
-          meta: { width: 70 },
+          meta: { width: 96 },
           header: "Actions",
           cell: ({ row }) => (
             <Menu shadow="md" width={200}>

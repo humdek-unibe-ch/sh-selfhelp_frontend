@@ -67,6 +67,14 @@ td.pinnedCell {
   table-layout: fixed;
 }
 
+/* A column name longer than its fixed width ends in "…" instead of spilling past the table edge, where the
+   overflow would add a sideways scrollbar to a table that fits. */
+.fixedLayout th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── Header row ─────────────────────────────────────────────────────────── */
 /* Quiet uppercase column labels. The typography sits on `.tableHeader` itself
    so bare-text `<th>` labels get it too, and on `.colHeader`/`.sortHeader` for

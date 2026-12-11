@@ -198,7 +198,7 @@ export function AuditLogsTable({
       {
         id: 'actions',
         header: 'Actions',
-        meta: { width: 70 },
+        meta: { width: 96 },
         cell: ({ row }) => (
           <Group gap={2} wrap="nowrap" justify="flex-end" className={tableStyles.actionsCell}>
             <Tooltip label="View details" withArrow>
