@@ -3,7 +3,7 @@
 Audience: Editors, developers, and AI tooling
 Status: Active
 Applies to: sh-selfhelp_frontend (consumes), sh-selfhelp_backend import API
-Last verified: 2026-12-01 (the rule for text and properties added; the rest as verified on 2026-07-01)
+Last verified: 2026-12-09 (section, page and navigation bundles are `3.0`: `properties` and `texts`; every file is imported and exported again by the backend test `tests/Integration/Bundle/ExampleBundleRoundTripTest.php`; the rest as verified on 2026-07-01)
 Source of truth: the backend import endpoints + the live style schema snapshot
 
 This is the **single, consolidated home** for every curated SelfHelp example —
@@ -16,13 +16,14 @@ what you can do with them.
 | --- | --- | --- |
 | [`sections/`](./sections/) | Single-section / page-content JSON samples (one tree of sections). | Paste into the page editor's **Add section → Import** tab, or feed to AI tooling as reference. Validated in CI against the live style schema. |
 | [`cms-in-cms/`](./cms-in-cms/) | Importable **page bundles** (pages + routes + sections + optional data). | Admin → Pages → **Export / Import** → *Import*, upload the `*.bundle.json`. |
-| [`navigation/`](./navigation/) | Importable **navigation bundles** (`selfhelp/navigation-bundle` v1.0) with optional embedded pages. | Admin → Navigation → **Export / Import**, or `POST /admin/navigation/import`. |
-| [`pages/`](./pages/) | Curated landing/onboarding page bundles (`hero-home`, `mobile-onboarding`). | Same import flow as `cms-in-cms/`. |
+| [`navigation/`](./navigation/) | Importable **navigation bundles** (`selfhelp/navigation-bundle` `3.0`: a `texts` object per menu item and for the navigation settings, `@page:<keyword>` references to the pages it carries) with optional embedded pages. | Admin → Navigation → **Export / Import**, or `POST /admin/navigation/import`. |
+| [`pages/`](./pages/) | Curated landing/onboarding page bundles (`hero-home`, `mobile-onboarding`; `selfhelp/page-bundle` `3.0`). | Same import flow as `cms-in-cms/`. |
 
 ## sections/
 
-These are the curated AI section examples. Each file is a JSON array of
-sections, importable as-is, and is validated in CI by
+These are the curated AI section examples. Each file is a section bundle
+(`selfhelp/section-bundle`, version `3.0`: `{ format, version, sections }`),
+importable as-is, and is validated in CI by
 `scripts/validate-ai-examples.mjs` (the
 `src/app/components/frontend/styles/__tests__/aiExamples.validation.test.ts`
 drift guard) against
@@ -65,19 +66,22 @@ and a domain-specific feature. See [`cms-in-cms/README.md`](./cms-in-cms/README.
 | `contact-directory.bundle.json` | Contact directory: searchable and sortable `data-view` table, translatable department, no detail page. |
 | `testimonials.bundle.json` | Testimonials wall: moderation — the public view only shows `status = Approved`; Approve/Hide quick actions in the CMS list. |
 
-Text and properties. A property (a layout, a size, a data binding) is written under the
-locale `all`. Every text a visitor reads (a label, a placeholder, a title, an image
-address) is written under each content language of the bundle (`de-CH` and `en-GB`
-here); a value that reads the same in every language is repeated per language
-(`same()` in the script). The server refuses a bundle that holds text under `all`, as a
-whole, with `400 language_independent_not_translatable`.
+Text and properties. A section of a bundle holds a `properties` object (a layout,
+a size, a data binding: name → one value) and a `texts` object (every text a visitor
+reads: key → locale → text). A text is written for each content language of the
+bundle (`de-CH` and `en-GB` here), the default language always; a text that reads
+the same in every language is repeated per language. A text under `properties`, a
+property under `texts` or a text key the section does not have is refused as a
+whole (`text_in_properties`, `property_in_texts`, `unknown_text_key`).
 
-The six files are written by `scripts/build-cms-example-bundles.mjs` (`--check`,
-`--backend`; edit the script, not the JSON). Every bundle is import-guarded in backend CI
+The six files are `3.0` page bundles (`format: selfhelp/page-bundle`, `version: "3.0"`),
+kept identical to the fixture copies under `sh-selfhelp_backend/tests/fixtures/examples/`
+(copy a changed file there by hand). Every bundle is import-guarded in backend CI
 (`tests/Golden/CmsInCmsTemplateBundlesImportTest.php`, the portability round trip
-and the manager workflow `tests/Golden/CmsInCmsTemplateWorkflowTest.php`), with
-fixture copies under `sh-selfhelp_backend/tests/fixtures/examples/`
-(`--backend` keeps them identical).
+and the manager workflow `tests/Golden/CmsInCmsTemplateWorkflowTest.php`).
+`scripts/build-cms-example-bundles.mjs`, which wrote the six files until `2.0`,
+still writes the old shape and stops with a message when run; until it is ported
+to `3.0` edit the JSON files.
 
 To import: **Admin → Pages**, open the **Export / Import** dialog (the transfer
 icon next to the page search), switch to **Import**, pick a template from the

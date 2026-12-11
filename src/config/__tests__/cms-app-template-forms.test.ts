@@ -16,14 +16,17 @@ import { describe, expect, it } from 'vitest';
 interface IBundleSection {
     section_name?: string;
     style_name: string;
-    fields?: Record<string, Record<string, { content?: string | null }>>;
+    /** One value per property (a structured one as a list or an object). */
+    properties?: Record<string, unknown>;
+    /** Text key -> locale -> text. */
+    texts?: Record<string, Record<string, string | null>>;
     children?: IBundleSection[];
 }
 
 interface IBundlePage {
     keyword: string;
     cms_app_role?: string;
-    fields?: Array<{ name: string }>;
+    properties?: Record<string, unknown>;
     sections?: IBundleSection[];
 }
 
@@ -51,7 +54,7 @@ describe('CMS app template forms', () => {
         const { pages } = JSON.parse(readFileSync(join(DIR, file), 'utf8')) as { pages: IBundlePage[] };
 
         expect(
-            pages.filter((page) => page.fields?.some((field) => field.name === 'open_in_modal')),
+            pages.filter((page) => page.properties !== undefined && 'open_in_modal' in page.properties),
             'no separate form page',
         ).toEqual([]);
 
@@ -90,18 +93,20 @@ describe('CMS app template forms', () => {
         return flatten(page.sections).filter((section) => section.style_name === 'data-view');
     }
 
-    function fieldValue(section: IBundleSection, name: string): string {
-        const field = section.fields?.[name];
-        return field?.all?.content ?? Object.values(field ?? {})[0]?.content ?? '';
+    function propertyValue(section: IBundleSection, name: string): string {
+        const value = section.properties?.[name];
+        return typeof value === 'string' ? value : value === undefined ? '' : JSON.stringify(value);
     }
 
     function tokensOf(sections: IBundleSection[]): string[] {
         const tokens: string[] = [];
         for (const section of flatten(sections)) {
-            for (const translations of Object.values(section.fields ?? {})) {
-                for (const { content } of Object.values(translations)) {
-                    for (const match of (content ?? '').matchAll(TOKEN)) tokens.push(match[1]);
-                }
+            const contents = [
+                ...Object.values(section.texts ?? {}).flatMap((translations) => Object.values(translations)),
+                ...Object.keys(section.properties ?? {}).map((name) => propertyValue(section, name)),
+            ];
+            for (const content of contents) {
+                for (const match of (content ?? '').matchAll(TOKEN)) tokens.push(match[1]);
             }
         }
         return tokens;
@@ -109,7 +114,7 @@ describe('CMS app template forms', () => {
 
     const customViews = bundles.flatMap((file) => {
         const { pages } = JSON.parse(readFileSync(join(DIR, file), 'utf8')) as { pages: IBundlePage[] };
-        return pages.flatMap((page) => dataViewsOf(page).filter((view) => fieldValue(view, 'list_layout') === 'custom').map((view) => ({ file, view })));
+        return pages.flatMap((page) => dataViewsOf(page).filter((view) => propertyValue(view, 'list_layout') === 'custom').map((view) => ({ file, view })));
     });
 
     it('the events, the contact directory and the testimonials are data views with a record template', () => {
@@ -123,7 +128,7 @@ describe('CMS app template forms', () => {
     it.each(customViews)('$file: the record template holds sections, no form or list, and the holder has classes', ({ view }) => {
         const children = view.children ?? [];
         expect(children.length, 'the template has a root section').toBeGreaterThan(0);
-        expect(fieldValue(view, 'list_row_css').trim(), 'the element that holds the records is a responsive grid').toMatch(/grid-cols-1/);
+        expect(propertyValue(view, 'list_row_css').trim(), 'the element that holds the records is a responsive grid').toMatch(/grid-cols-1/);
         expect(
             flatten(children).filter((section) => /^(entry-|data-view|form-)/.test(section.style_name)),
             'a record template draws a record, not another list or form',
@@ -131,7 +136,7 @@ describe('CMS app template forms', () => {
     });
 
     it.each(customViews)('$file: every token of the record template is a column of the view', ({ view }) => {
-        const columns = new Set((JSON.parse(fieldValue(view, 'list_columns')) as Array<{ field: string }>).map((column) => column.field));
+        const columns = new Set((JSON.parse(propertyValue(view, 'list_columns')) as Array<{ field: string }>).map((column) => column.field));
         const known = (token: string): boolean => SYSTEM_TOKENS.has(token) || columns.has(token) || (token.startsWith('_') && token.endsWith('_label') && columns.has(token.slice(1, -6)));
 
         const unknown = [...new Set(tokensOf(view.children ?? []))].filter((token) => !known(token));

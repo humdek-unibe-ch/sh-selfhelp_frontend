@@ -1,242 +1,287 @@
-[
-  {
-    "section_name": "team-grid",
-    "style_name": "container",
-    "global_fields": {
-      "css": "px-4 py-12 max-w-6xl mx-auto"
-    },
-    "children": [
-      {
-        "style_name": "title",
-        "fields": {
-          "content": {
-            "en-GB": { "content": "Meet the team" },
-            "de-CH": { "content": "Lernen Sie das Team kennen" }
-          },
-          "title_order": { "all": { "content": "2" } }
-        },
-        "global_fields": { "css": "mb-6 text-center text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-50" }
+{
+  "format": "selfhelp/section-bundle",
+  "version": "3.0",
+  "sections": [
+    {
+      "section_name": "team-grid",
+      "style_name": "container",
+      "properties": {
+        "css": "px-4 py-12 max-w-6xl mx-auto"
       },
-      {
-        "style_name": "simple-grid",
-        "fields": {
-          "cols": { "all": { "content": "1" } },
-          "web_cols_sm": { "all": { "content": "2" } },
-          "web_cols_lg": { "all": { "content": "3" } }
-        },
-        "children": [
-          {
-            "style_name": "card",
-            "fields": {
-              "border": { "all": { "content": "1" } },
-              "radius": { "all": { "content": "md" } }
-            },
-            "global_fields": { "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900" },
-            "children": [
-              {
-                "style_name": "card-segment",
-                "global_fields": { "css": "p-5" },
-                "children": [
-                  {
-                    "style_name": "stack",
-                    "fields": { "align": { "all": { "content": "center" } }, "gap": { "all": { "content": "xs" } } },
-                    "children": [
-                      {
-                        "style_name": "image",
-                        "fields": {
-                          "img_src": {
-                            "en-GB": { "content": "/assets/image-holder.png" },
-                            "de-CH": { "content": "/assets/image-holder.png" }
-                          },
-                          "alt": {
-                            "en-GB": { "content": "Alex Rivera" },
-                            "de-CH": { "content": "Alex Rivera" }
-                          },
-                          "radius": { "all": { "content": "full" } }
-                        },
-                        "global_fields": { "css": "w-20 h-20 rounded-full object-cover" }
-                      },
-                      {
-                        "style_name": "title",
-                        "fields": {
-                          "content": {
-                            "en-GB": { "content": "Alex Rivera" },
-                            "de-CH": { "content": "Alex Rivera" }
-                          },
-                          "title_order": { "all": { "content": "3" } },
-                          "size": { "all": { "content": "md" } }
-                        },
-                        "global_fields": { "css": "text-center text-gray-900 dark:text-gray-50" }
-                      },
-                      {
-                        "style_name": "text",
-                        "fields": {
-                          "text": {
-                            "en-GB": { "content": "Senior Frontend Engineer" },
-                            "de-CH": { "content": "Senior Frontend-Entwicklerin" }
-                          },
-                          "text_align": { "all": { "content": "center" } }
-                        },
-                        "global_fields": { "css": "text-gray-600 dark:text-gray-400" }
-                      },
-                      {
-                        "style_name": "button",
-                        "fields": {
-                          "label": {
-                            "en-GB": { "content": "View profile" },
-                            "de-CH": { "content": "Profil ansehen" }
-                          },
-                          "size": { "all": { "content": "md" } }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
+      "children": [
+        {
+          "style_name": "title",
+          "properties": {
+            "title_order": "2",
+            "css": "mb-6 text-center text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-50"
           },
-          {
-            "style_name": "card",
-            "fields": {
-              "border": { "all": { "content": "1" } },
-              "radius": { "all": { "content": "md" } }
-            },
-            "global_fields": { "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900" },
-            "children": [
-              {
-                "style_name": "card-segment",
-                "global_fields": { "css": "p-5" },
-                "children": [
-                  {
-                    "style_name": "stack",
-                    "fields": { "align": { "all": { "content": "center" } }, "gap": { "all": { "content": "xs" } } },
-                    "children": [
-                      {
-                        "style_name": "image",
-                        "fields": {
-                          "img_src": {
-                            "en-GB": { "content": "/assets/image-holder.png" },
-                            "de-CH": { "content": "/assets/image-holder.png" }
-                          },
-                          "alt": {
-                            "en-GB": { "content": "Sam Chen" },
-                            "de-CH": { "content": "Sam Chen" }
-                          },
-                          "radius": { "all": { "content": "full" } }
-                        },
-                        "global_fields": { "css": "w-20 h-20 rounded-full object-cover" }
-                      },
-                      {
-                        "style_name": "title",
-                        "fields": {
-                          "content": {
-                            "en-GB": { "content": "Sam Chen" },
-                            "de-CH": { "content": "Sam Chen" }
-                          },
-                          "title_order": { "all": { "content": "3" } },
-                          "size": { "all": { "content": "md" } }
-                        },
-                        "global_fields": { "css": "text-center text-gray-900 dark:text-gray-50" }
-                      },
-                      {
-                        "style_name": "text",
-                        "fields": {
-                          "text": {
-                            "en-GB": { "content": "Backend Engineer" },
-                            "de-CH": { "content": "Backend-Entwickler" }
-                          },
-                          "text_align": { "all": { "content": "center" } }
-                        },
-                        "global_fields": { "css": "text-gray-600 dark:text-gray-400" }
-                      },
-                      {
-                        "style_name": "button",
-                        "fields": {
-                          "label": {
-                            "en-GB": { "content": "View profile" },
-                            "de-CH": { "content": "Profil ansehen" }
-                          },
-                          "size": { "all": { "content": "md" } }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "style_name": "card",
-            "fields": {
-              "border": { "all": { "content": "1" } },
-              "radius": { "all": { "content": "md" } }
-            },
-            "global_fields": { "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900" },
-            "children": [
-              {
-                "style_name": "card-segment",
-                "global_fields": { "css": "p-5" },
-                "children": [
-                  {
-                    "style_name": "stack",
-                    "fields": { "align": { "all": { "content": "center" } }, "gap": { "all": { "content": "xs" } } },
-                    "children": [
-                      {
-                        "style_name": "image",
-                        "fields": {
-                          "img_src": {
-                            "en-GB": { "content": "/assets/image-holder.png" },
-                            "de-CH": { "content": "/assets/image-holder.png" }
-                          },
-                          "alt": {
-                            "en-GB": { "content": "Jordan Lee" },
-                            "de-CH": { "content": "Jordan Lee" }
-                          },
-                          "radius": { "all": { "content": "full" } }
-                        },
-                        "global_fields": { "css": "w-20 h-20 rounded-full object-cover" }
-                      },
-                      {
-                        "style_name": "title",
-                        "fields": {
-                          "content": {
-                            "en-GB": { "content": "Jordan Lee" },
-                            "de-CH": { "content": "Jordan Lee" }
-                          },
-                          "title_order": { "all": { "content": "3" } },
-                          "size": { "all": { "content": "md" } }
-                        },
-                        "global_fields": { "css": "text-center text-gray-900 dark:text-gray-50" }
-                      },
-                      {
-                        "style_name": "text",
-                        "fields": {
-                          "text": {
-                            "en-GB": { "content": "Product Designer" },
-                            "de-CH": { "content": "Produktdesigner" }
-                          },
-                          "text_align": { "all": { "content": "center" } }
-                        },
-                        "global_fields": { "css": "text-gray-600 dark:text-gray-400" }
-                      },
-                      {
-                        "style_name": "button",
-                        "fields": {
-                          "label": {
-                            "en-GB": { "content": "View profile" },
-                            "de-CH": { "content": "Profil ansehen" }
-                          },
-                          "size": { "all": { "content": "md" } }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
+          "texts": {
+            "content": {
+              "en-GB": "Meet the team",
+              "de-CH": "Lernen Sie das Team kennen"
+            }
           }
-        ]
-      }
-    ]
-  }
-]
+        },
+        {
+          "style_name": "simple-grid",
+          "properties": {
+            "cols": "1",
+            "web_cols_sm": "2",
+            "web_cols_lg": "3"
+          },
+          "children": [
+            {
+              "style_name": "card",
+              "properties": {
+                "border": "1",
+                "radius": "md",
+                "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900"
+              },
+              "children": [
+                {
+                  "style_name": "card-segment",
+                  "properties": {
+                    "css": "p-5"
+                  },
+                  "children": [
+                    {
+                      "style_name": "stack",
+                      "properties": {
+                        "align": "center",
+                        "gap": "xs"
+                      },
+                      "children": [
+                        {
+                          "style_name": "image",
+                          "properties": {
+                            "radius": "full",
+                            "css": "w-20 h-20 rounded-full object-cover"
+                          },
+                          "texts": {
+                            "img_src": {
+                              "en-GB": "/assets/image-holder.png",
+                              "de-CH": "/assets/image-holder.png"
+                            },
+                            "alt": {
+                              "en-GB": "Alex Rivera",
+                              "de-CH": "Alex Rivera"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "title",
+                          "properties": {
+                            "title_order": "3",
+                            "size": "md",
+                            "css": "text-center text-gray-900 dark:text-gray-50"
+                          },
+                          "texts": {
+                            "content": {
+                              "en-GB": "Alex Rivera",
+                              "de-CH": "Alex Rivera"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "text",
+                          "properties": {
+                            "text_align": "center",
+                            "css": "text-gray-600 dark:text-gray-400"
+                          },
+                          "texts": {
+                            "text": {
+                              "en-GB": "Senior Frontend Engineer",
+                              "de-CH": "Senior Frontend-Entwicklerin"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "button",
+                          "properties": {
+                            "size": "md"
+                          },
+                          "texts": {
+                            "label": {
+                              "en-GB": "View profile",
+                              "de-CH": "Profil ansehen"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "style_name": "card",
+              "properties": {
+                "border": "1",
+                "radius": "md",
+                "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900"
+              },
+              "children": [
+                {
+                  "style_name": "card-segment",
+                  "properties": {
+                    "css": "p-5"
+                  },
+                  "children": [
+                    {
+                      "style_name": "stack",
+                      "properties": {
+                        "align": "center",
+                        "gap": "xs"
+                      },
+                      "children": [
+                        {
+                          "style_name": "image",
+                          "properties": {
+                            "radius": "full",
+                            "css": "w-20 h-20 rounded-full object-cover"
+                          },
+                          "texts": {
+                            "img_src": {
+                              "en-GB": "/assets/image-holder.png",
+                              "de-CH": "/assets/image-holder.png"
+                            },
+                            "alt": {
+                              "en-GB": "Sam Chen",
+                              "de-CH": "Sam Chen"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "title",
+                          "properties": {
+                            "title_order": "3",
+                            "size": "md",
+                            "css": "text-center text-gray-900 dark:text-gray-50"
+                          },
+                          "texts": {
+                            "content": {
+                              "en-GB": "Sam Chen",
+                              "de-CH": "Sam Chen"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "text",
+                          "properties": {
+                            "text_align": "center",
+                            "css": "text-gray-600 dark:text-gray-400"
+                          },
+                          "texts": {
+                            "text": {
+                              "en-GB": "Backend Engineer",
+                              "de-CH": "Backend-Entwickler"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "button",
+                          "properties": {
+                            "size": "md"
+                          },
+                          "texts": {
+                            "label": {
+                              "en-GB": "View profile",
+                              "de-CH": "Profil ansehen"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "style_name": "card",
+              "properties": {
+                "border": "1",
+                "radius": "md",
+                "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900"
+              },
+              "children": [
+                {
+                  "style_name": "card-segment",
+                  "properties": {
+                    "css": "p-5"
+                  },
+                  "children": [
+                    {
+                      "style_name": "stack",
+                      "properties": {
+                        "align": "center",
+                        "gap": "xs"
+                      },
+                      "children": [
+                        {
+                          "style_name": "image",
+                          "properties": {
+                            "radius": "full",
+                            "css": "w-20 h-20 rounded-full object-cover"
+                          },
+                          "texts": {
+                            "img_src": {
+                              "en-GB": "/assets/image-holder.png",
+                              "de-CH": "/assets/image-holder.png"
+                            },
+                            "alt": {
+                              "en-GB": "Jordan Lee",
+                              "de-CH": "Jordan Lee"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "title",
+                          "properties": {
+                            "title_order": "3",
+                            "size": "md",
+                            "css": "text-center text-gray-900 dark:text-gray-50"
+                          },
+                          "texts": {
+                            "content": {
+                              "en-GB": "Jordan Lee",
+                              "de-CH": "Jordan Lee"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "text",
+                          "properties": {
+                            "text_align": "center",
+                            "css": "text-gray-600 dark:text-gray-400"
+                          },
+                          "texts": {
+                            "text": {
+                              "en-GB": "Product Designer",
+                              "de-CH": "Produktdesigner"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "button",
+                          "properties": {
+                            "size": "md"
+                          },
+                          "texts": {
+                            "label": {
+                              "en-GB": "View profile",
+                              "de-CH": "Profil ansehen"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

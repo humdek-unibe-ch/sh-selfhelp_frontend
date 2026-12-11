@@ -32,6 +32,14 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// STALE (text store): the six bundles on disk are `3.0` bundles now (`properties` and `texts`), and this generator
+// still reads and writes the `2.0` shape (`fields`, `global_fields`, language `all`), which the importer refuses
+// with `400 bundle_version`. Running it would replace six valid examples with refused ones, so it stops here until
+// it is ported to `3.0`. The one-off conversion that wrote the current files is
+// `concepts/work/2026-12-04-text-store/tools/convert_bundles_to_3_0.py`.
+console.error('build-cms-example-bundles.mjs writes the 2.0 bundle format that the importer no longer accepts; port it to 3.0 before running it.');
+process.exit(1);
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', 'examples', 'cms-in-cms');
 const BACKEND_DIR = join(HERE, '..', '..', 'sh-selfhelp_backend', 'tests', 'fixtures', 'examples');

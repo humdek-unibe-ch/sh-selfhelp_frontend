@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: developers / operators importing Host Admin templates  
 Status: active  
 Applies to: frontend `examples/cms-in-cms` + backend `tests/fixtures/examples` mirrors  
-Last verified: 2026-11-17  
+Last verified: 2026-12-09  
 Source of truth: runtime `PageExportImportService` + `/admin/cms-apps` APIs
 
 These bundles are **first-class CMS app** templates. There is **no dual format** and
@@ -42,7 +42,10 @@ import, so a template imports on any installation, any number of times, with a k
 
 ## Required envelope
 
-Every CMS-in-CMS bundle must include:
+Every CMS-in-CMS bundle is a page bundle of version `3.0` (`"format": "selfhelp/page-bundle"`,
+`"version": "3.0"`); another format or version is refused (`400 bundle_format`, `400 bundle_version`).
+A section holds its values in `properties` (name → one value) and `texts` (key → locale → text); see
+[`docs/reference/ai-prompts/index.md`](../../docs/reference/ai-prompts/index.md). It must include:
 
 1. Tag `"cms-in-cms"` in `tags` (gallery / classifier).
 2. Top-level `cms_app` metadata:
@@ -95,13 +98,13 @@ re-imports with its translations.
 
 ## Data binding in bundles
 
-The CMS list and the public data view bind a table through **property fields**:
+The CMS list and the public data view bind a table through **properties**:
 
 ```json
-"fields": {
-  "list_key":   { "all": { "content": "events" } },
-  "data_table": { "all": { "content": "@section:events-cms-list" } },
-  "detail_url": { "all": { "content": "/events/{record_id}" } }
+"properties": {
+  "list_key": "events",
+  "data_table": "@section:events-cms-list",
+  "detail_url": "/events/{record_id}"
 }
 ```
 
@@ -115,9 +118,10 @@ on an entry holder is **not** a row-binding mechanism at runtime. Authoritative 
 
 ### Option codes and labels
 
-A select stores a **code** (`Lead`, `Approved`, `Scheduled`) — never the translated text. The input carries
-`option_labels` per language, and a composition reads the label of the visitor's language through the
-hydrated token `{{scope._field_label}}` (`{{team_member._role_label}}`, `{{event._status_label}}`).
+A select stores a **code** (`Lead`, `Approved`, `Scheduled`) — never the translated text. The input lists
+its codes in the `options` property and carries the label of each code as a text under `options.<code>`
+(`"options.Lead": { "de-CH": "Lead", "en-GB": "Lead" }`), and a composition reads the label of the visitor's
+language through the hydrated token `{{scope._field_label}}` (`{{team_member._role_label}}`, `{{event._status_label}}`).
 A `data-view` or list cell shows the stored value as it is, so the templates keep shown fields that
 visitors read as free text (a translatable text input) and use codes for fields that filters and quick
 actions act on (`status`).
@@ -132,15 +136,15 @@ them in the list state (`rows[].sections`), so search, filters and paging stay t
 {
   "section_name": "events-view",
   "style_name": "data-view",
-  "fields": {
-    "list_layout":  { "all": { "content": "custom" } },
-    "list_row_css": { "all": { "content": "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" } },
-    "list_columns": { "all": { "content": "[{\"field\":\"title\"},{\"field\":\"event_date\"},{\"field\":\"location\"},{\"field\":\"status\"},{\"field\":\"description\"}]" } }
+  "properties": {
+    "list_layout": "custom",
+    "list_row_css": "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6",
+    "list_columns": [{ "field": "title" }, { "field": "event_date" }, { "field": "location" }, { "field": "status" }, { "field": "description" }]
   },
   "children": [
     { "section_name": "events-view-card", "style_name": "card", "children": [
-      { "section_name": "events-view-card-title", "style_name": "title", "fields": { "content": { "de-CH": { "content": "{{title}}" } } } },
-      { "section_name": "events-view-card-open", "style_name": "button", "fields": { "url": { "all": { "content": "/events/{{record_id}}" } } } }
+      { "section_name": "events-view-card-title", "style_name": "title", "texts": { "content": { "de-CH": "{{title}}", "en-GB": "{{title}}" } } },
+      { "section_name": "events-view-card-open", "style_name": "button", "properties": { "url": "/events/{{record_id}}" } }
     ] }
   ]
 }
@@ -154,8 +158,8 @@ them in the list state (`rows[].sections`), so search, filters and paging stay t
   records and uses `css_mobile` only.
 - A form, an entry list or another data view inside the template is left out; a condition cannot read a value
   of the row; keep `page_size` at 6 to 12, because every record carries its drawn sections.
-- The card of one record is written once in `scripts/build-cms-example-bundles.mjs` (`eventCard`,
-  `contactCard`, `testimonialCard`).
+- The card of one record is written once, as the `children` of the `data-view` section in the bundle
+  (`events-view-card`, `contacts-view-card`, `testimonials-view-card`).
 
 ## Public design variants
 
@@ -191,15 +195,11 @@ already used by a bundle (both give it CSS in the web build), so a copied class 
 | FAQ accordion | CSS classes of `faq-accordion` | (none) | `max-w-2xl mx-auto` | `max-w-4xl mx-auto` |
 <!-- class-presets:end -->
 
-## Regenerating the bundles
+## Changing the bundles
 
-The six files are written by one script; edit the script, not the JSON:
-
-```bash
-node scripts/build-cms-example-bundles.mjs            # rewrite the six bundles
-node scripts/build-cms-example-bundles.mjs --check    # fail when a file differs from the script
-node scripts/build-cms-example-bundles.mjs --backend  # also copy to ../sh-selfhelp_backend/tests/fixtures/examples/
-```
+The six files are `3.0` bundles. They were written by `scripts/build-cms-example-bundles.mjs` until `2.0`;
+that script still writes the old shape and stops with a message when run, so until it is ported to `3.0`
+edit the JSON files and copy each changed file to `sh-selfhelp_backend/tests/fixtures/examples/`.
 
 Backend mirrors live under `sh-selfhelp_backend/tests/fixtures/examples/` and are byte-identical copies.
 Backend CI imports every template (`tests/Golden/CmsInCmsTemplateBundlesImportTest.php`), round-trips it
@@ -209,7 +209,7 @@ and drives each one through manager add/edit/delete and the public page
 
 ## Tailwind CSS in bundles
 
-Section `global_fields.css` values use **web Tailwind** utilities (e.g. `grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8`). `css_mobile` uses **Uniwind** spacing tokens (`px-md`, `gap-sm`, …) for the native app — not raw Tailwind.
+The `css` property of a section uses **web Tailwind** utilities (e.g. `grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8`). `css_mobile` uses **Uniwind** spacing tokens (`px-md`, `gap-sm`, …) for the native app — not raw Tailwind.
 
 The frontend registers these classes in `src/globals.css`:
 

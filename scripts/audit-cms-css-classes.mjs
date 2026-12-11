@@ -98,17 +98,14 @@ function walkJsonFiles(dir) {
 }
 
 /**
- * The class text a bundle field holds, or null when the entry is not a class field.
- * `css` / `css_mobile` are plain strings (global fields); `list_row_css`, the classes
- * of the element around the records of a data view, is a property field
- * (`{ all: { content } }`).
+ * The class text a bundle property holds, or null when the entry is not a class property.
+ * `css` / `css_mobile` (settings of every section) and `list_row_css` (the classes of
+ * the element around the records of a data view) are properties of a section: plain strings
+ * under its `properties`.
  */
 function classesOf(key, value) {
-    if ((key === 'css' || key === 'css_mobile') && typeof value === 'string' && value.trim()) {
+    if ((key === 'css' || key === 'css_mobile' || key === 'list_row_css') && typeof value === 'string' && value.trim()) {
         return value.trim();
-    }
-    if (key === 'list_row_css' && typeof value?.all?.content === 'string' && value.all.content.trim()) {
-        return value.all.content.trim();
     }
     return null;
 }

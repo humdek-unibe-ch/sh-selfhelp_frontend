@@ -1,137 +1,157 @@
-[
-  {
-    "section_name": "developer-profile",
-    "style_name": "container",
-    "global_fields": {
-      "css": "px-4 py-8 max-w-md mx-auto"
-    },
-    "children": [
-      {
-        "style_name": "card",
-        "fields": {
-          "border": { "all": { "content": "1" } },
-          "radius": { "all": { "content": "lg" } }
-        },
-        "global_fields": {
-          "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900"
-        },
-        "children": [
-          {
-            "style_name": "card-segment",
-            "global_fields": { "css": "p-6" },
-            "children": [
-              {
-                "style_name": "stack",
-                "fields": {
-                  "align": { "all": { "content": "center" } },
-                  "gap": { "all": { "content": "xs" } }
-                },
-                "children": [
-                  {
-                    "style_name": "image",
-                    "fields": {
-                      "img_src": {
-                        "en-GB": { "content": "/assets/image-holder.png" },
-                        "de-CH": { "content": "/assets/image-holder.png" }
-                      },
-                      "alt": {
-                        "en-GB": { "content": "Portrait of Alex Rivera" },
-                        "de-CH": { "content": "Porträt von Alex Rivera" }
-                      },
-                      "radius": { "all": { "content": "full" } }
-                    },
-                    "global_fields": { "css": "w-24 h-24 rounded-full object-cover" }
+{
+  "format": "selfhelp/section-bundle",
+  "version": "3.0",
+  "sections": [
+    {
+      "section_name": "developer-profile",
+      "style_name": "container",
+      "properties": {
+        "css": "px-4 py-8 max-w-md mx-auto"
+      },
+      "children": [
+        {
+          "style_name": "card",
+          "properties": {
+            "border": "1",
+            "radius": "lg",
+            "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900"
+          },
+          "children": [
+            {
+              "style_name": "card-segment",
+              "properties": {
+                "css": "p-6"
+              },
+              "children": [
+                {
+                  "style_name": "stack",
+                  "properties": {
+                    "align": "center",
+                    "gap": "xs"
                   },
-                  {
-                    "style_name": "title",
-                    "fields": {
-                      "content": {
-                        "en-GB": { "content": "Alex Rivera" },
-                        "de-CH": { "content": "Alex Rivera" }
+                  "children": [
+                    {
+                      "style_name": "image",
+                      "properties": {
+                        "radius": "full",
+                        "css": "w-24 h-24 rounded-full object-cover"
                       },
-                      "title_order": { "all": { "content": "3" } }
-                    },
-                    "global_fields": { "css": "text-center text-gray-900 dark:text-gray-50" }
-                  },
-                  {
-                    "style_name": "text",
-                    "fields": {
-                      "text": {
-                        "en-GB": { "content": "Senior Frontend Engineer" },
-                        "de-CH": { "content": "Senior Frontend-Entwicklerin" }
-                      },
-                      "text_align": { "all": { "content": "center" } }
-                    },
-                    "global_fields": { "css": "text-gray-600 dark:text-gray-400" }
-                  },
-                  {
-                    "style_name": "group",
-                    "fields": {
-                      "justify": { "all": { "content": "center" } },
-                      "gap": { "all": { "content": "xs" } }
-                    },
-                    "global_fields": { "css_mobile": "flex-wrap" },
-                    "children": [
-                      {
-                        "style_name": "badge",
-                        "fields": {
-                          "label": {
-                            "en-GB": { "content": "React" },
-                            "de-CH": { "content": "React" }
-                          },
-                          "color": { "all": { "content": "violet" } }
-                        }
-                      },
-                      {
-                        "style_name": "badge",
-                        "fields": {
-                          "label": {
-                            "en-GB": { "content": "TypeScript" },
-                            "de-CH": { "content": "TypeScript" }
-                          },
-                          "color": { "all": { "content": "cyan" } }
-                        }
-                      },
-                      {
-                        "style_name": "badge",
-                        "fields": {
-                          "label": {
-                            "en-GB": { "content": "Node" },
-                            "de-CH": { "content": "Node" }
-                          },
-                          "color": { "all": { "content": "green" } }
+                      "texts": {
+                        "img_src": {
+                          "en-GB": "/assets/image-holder.png",
+                          "de-CH": "/assets/image-holder.png"
+                        },
+                        "alt": {
+                          "en-GB": "Portrait of Alex Rivera",
+                          "de-CH": "Porträt von Alex Rivera"
                         }
                       }
-                    ]
-                  },
-                  {
-                    "style_name": "text",
-                    "fields": {
-                      "text": {
-                        "en-GB": { "content": "Building accessible, cross-platform interfaces for the SelfHelp CMS." },
-                        "de-CH": { "content": "Entwickelt barrierefreie, plattformübergreifende Oberflächen für das SelfHelp-CMS." }
-                      },
-                      "text_align": { "all": { "content": "center" } }
                     },
-                    "global_fields": { "css": "text-sm text-gray-600 dark:text-gray-400 break-words" }
-                  },
-                  {
-                    "style_name": "button",
-                    "fields": {
-                      "label": {
-                        "en-GB": { "content": "Get in touch" },
-                        "de-CH": { "content": "Kontakt aufnehmen" }
+                    {
+                      "style_name": "title",
+                      "properties": {
+                        "title_order": "3",
+                        "css": "text-center text-gray-900 dark:text-gray-50"
                       },
-                      "size": { "all": { "content": "md" } },
-                      "full_width": { "all": { "content": "1" } }
+                      "texts": {
+                        "content": {
+                          "en-GB": "Alex Rivera",
+                          "de-CH": "Alex Rivera"
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "text",
+                      "properties": {
+                        "text_align": "center",
+                        "css": "text-gray-600 dark:text-gray-400"
+                      },
+                      "texts": {
+                        "text": {
+                          "en-GB": "Senior Frontend Engineer",
+                          "de-CH": "Senior Frontend-Entwicklerin"
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "group",
+                      "properties": {
+                        "justify": "center",
+                        "gap": "xs",
+                        "css_mobile": "flex-wrap"
+                      },
+                      "children": [
+                        {
+                          "style_name": "badge",
+                          "properties": {
+                            "color": "violet"
+                          },
+                          "texts": {
+                            "label": {
+                              "en-GB": "React",
+                              "de-CH": "React"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "badge",
+                          "properties": {
+                            "color": "cyan"
+                          },
+                          "texts": {
+                            "label": {
+                              "en-GB": "TypeScript",
+                              "de-CH": "TypeScript"
+                            }
+                          }
+                        },
+                        {
+                          "style_name": "badge",
+                          "properties": {
+                            "color": "green"
+                          },
+                          "texts": {
+                            "label": {
+                              "en-GB": "Node",
+                              "de-CH": "Node"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "style_name": "text",
+                      "properties": {
+                        "text_align": "center",
+                        "css": "text-sm text-gray-600 dark:text-gray-400 break-words"
+                      },
+                      "texts": {
+                        "text": {
+                          "en-GB": "Building accessible, cross-platform interfaces for the SelfHelp CMS.",
+                          "de-CH": "Entwickelt barrierefreie, plattformübergreifende Oberflächen für das SelfHelp-CMS."
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "button",
+                      "properties": {
+                        "size": "md",
+                        "full_width": "1"
+                      },
+                      "texts": {
+                        "label": {
+                          "en-GB": "Get in touch",
+                          "de-CH": "Kontakt aufnehmen"
+                        }
+                      }
                     }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  }
-]
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

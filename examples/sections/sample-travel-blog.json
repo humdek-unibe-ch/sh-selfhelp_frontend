@@ -1,239 +1,283 @@
-[
-  {
-    "section_name": "travel-blog",
-    "style_name": "container",
-    "global_fields": {
-      "css": "px-4 py-12 max-w-6xl mx-auto"
-    },
-    "children": [
-      {
-        "style_name": "title",
-        "fields": {
-          "content": {
-            "en-GB": { "content": "Travel stories" },
-            "de-CH": { "content": "Reisegeschichten" }
-          }
-        },
-        "global_fields": { "css": "mb-2 text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-50" }
+{
+  "format": "selfhelp/section-bundle",
+  "version": "3.0",
+  "sections": [
+    {
+      "section_name": "travel-blog",
+      "style_name": "container",
+      "properties": {
+        "css": "px-4 py-12 max-w-6xl mx-auto"
       },
-      {
-        "style_name": "text",
-        "fields": {
-          "text": {
-            "en-GB": { "content": "Field notes from the road." },
-            "de-CH": { "content": "Notizen von unterwegs." }
+      "children": [
+        {
+          "style_name": "title",
+          "properties": {
+            "css": "mb-2 text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-50"
+          },
+          "texts": {
+            "content": {
+              "en-GB": "Travel stories",
+              "de-CH": "Reisegeschichten"
+            }
           }
         },
-        "global_fields": { "css": "mb-6 text-gray-600 dark:text-gray-400" }
-      },
-      {
-        "style_name": "simple-grid",
-        "fields": {
-          "cols": { "all": { "content": "1" } },
-          "web_cols_sm": { "all": { "content": "2" } },
-          "web_cols_lg": { "all": { "content": "3" } }
-        },
-        "children": [
-          {
-            "style_name": "card",
-            "fields": {
-              "border": { "all": { "content": "1" } },
-              "radius": { "all": { "content": "md" } },
-              "img_src": {
-                "en-GB": { "content": "/assets/image-holder.png" },
-                "de-CH": { "content": "/assets/image-holder.png" }
-              }
-            },
-            "global_fields": { "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900" },
-            "children": [
-              {
-                "style_name": "card-segment",
-                "global_fields": { "css": "p-5" },
-                "children": [
-                  {
-                    "style_name": "badge",
-                    "fields": {
-                      "label": {
-                        "en-GB": { "content": "Mountains" },
-                        "de-CH": { "content": "Berge" }
-                      },
-                      "color": { "all": { "content": "teal" } }
-                    },
-                    "global_fields": { "css": "mb-2" }
-                  },
-                  {
-                    "style_name": "title",
-                    "fields": {
-                      "content": {
-                        "en-GB": { "content": "Three days in the Alps" },
-                        "de-CH": { "content": "Drei Tage in den Alpen" }
-                      },
-                      "title_order": { "all": { "content": "3" } },
-                      "size": { "all": { "content": "md" } }
-                    },
-                    "global_fields": { "css": "text-gray-900 dark:text-gray-50" }
-                  },
-                  {
-                    "style_name": "text",
-                    "fields": {
-                      "text": {
-                        "en-GB": { "content": "How to plan a hut-to-hut traverse without a guide." },
-                        "de-CH": { "content": "Eine Hütten-zu-Hütten-Tour ohne Bergführer planen." }
-                      }
-                    },
-                    "global_fields": { "css": "mt-1 text-sm text-gray-600 dark:text-gray-400 break-words" }
-                  },
-                  {
-                    "style_name": "button",
-                    "fields": {
-                      "label": {
-                        "en-GB": { "content": "Read more" },
-                        "de-CH": { "content": "Mehr lesen" }
-                      },
-                      "size": { "all": { "content": "md" } },
-                      "is_link": { "all": { "content": "1" } },
-                      "url": { "all": { "content": "#" } }
-                    },
-                    "global_fields": { "css": "mt-3" }
-                  }
-                ]
-              }
-            ]
+        {
+          "style_name": "text",
+          "properties": {
+            "css": "mb-6 text-gray-600 dark:text-gray-400"
           },
-          {
-            "style_name": "card",
-            "fields": {
-              "border": { "all": { "content": "1" } },
-              "radius": { "all": { "content": "md" } },
-              "img_src": {
-                "en-GB": { "content": "/assets/image-holder.png" },
-                "de-CH": { "content": "/assets/image-holder.png" }
-              }
-            },
-            "global_fields": { "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900" },
-            "children": [
-              {
-                "style_name": "card-segment",
-                "global_fields": { "css": "p-5" },
-                "children": [
-                  {
-                    "style_name": "badge",
-                    "fields": {
-                      "label": {
-                        "en-GB": { "content": "Cities" },
-                        "de-CH": { "content": "Städte" }
-                      },
-                      "color": { "all": { "content": "grape" } }
-                    },
-                    "global_fields": { "css": "mb-2" }
-                  },
-                  {
-                    "style_name": "title",
-                    "fields": {
-                      "content": {
-                        "en-GB": { "content": "A weekend in Lisbon" },
-                        "de-CH": { "content": "Ein Wochenende in Lissabon" }
-                      },
-                      "title_order": { "all": { "content": "3" } },
-                      "size": { "all": { "content": "md" } }
-                    },
-                    "global_fields": { "css": "text-gray-900 dark:text-gray-50" }
-                  },
-                  {
-                    "style_name": "text",
-                    "fields": {
-                      "text": {
-                        "en-GB": { "content": "Trams, tiles and the best pastéis de nata in town." },
-                        "de-CH": { "content": "Trams, Azulejos und die besten Pastéis de Nata der Stadt." }
-                      }
-                    },
-                    "global_fields": { "css": "mt-1 text-sm text-gray-600 dark:text-gray-400 break-words" }
-                  },
-                  {
-                    "style_name": "button",
-                    "fields": {
-                      "label": {
-                        "en-GB": { "content": "Read more" },
-                        "de-CH": { "content": "Mehr lesen" }
-                      },
-                      "size": { "all": { "content": "md" } },
-                      "is_link": { "all": { "content": "1" } },
-                      "url": { "all": { "content": "#" } }
-                    },
-                    "global_fields": { "css": "mt-3" }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "style_name": "card",
-            "fields": {
-              "border": { "all": { "content": "1" } },
-              "radius": { "all": { "content": "md" } },
-              "img_src": {
-                "en-GB": { "content": "/assets/image-holder.png" },
-                "de-CH": { "content": "/assets/image-holder.png" }
-              }
-            },
-            "global_fields": { "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900" },
-            "children": [
-              {
-                "style_name": "card-segment",
-                "global_fields": { "css": "p-5" },
-                "children": [
-                  {
-                    "style_name": "badge",
-                    "fields": {
-                      "label": {
-                        "en-GB": { "content": "Coast" },
-                        "de-CH": { "content": "Küste" }
-                      },
-                      "color": { "all": { "content": "cyan" } }
-                    },
-                    "global_fields": { "css": "mb-2" }
-                  },
-                  {
-                    "style_name": "title",
-                    "fields": {
-                      "content": {
-                        "en-GB": { "content": "Slow mornings on the Atlantic" },
-                        "de-CH": { "content": "Ruhige Morgen am Atlantik" }
-                      },
-                      "title_order": { "all": { "content": "3" } },
-                      "size": { "all": { "content": "md" } }
-                    },
-                    "global_fields": { "css": "text-gray-900 dark:text-gray-50" }
-                  },
-                  {
-                    "style_name": "text",
-                    "fields": {
-                      "text": {
-                        "en-GB": { "content": "Finding quiet beaches a short drive from the city." },
-                        "de-CH": { "content": "Ruhige Strände nur eine kurze Fahrt von der Stadt entfernt." }
-                      }
-                    },
-                    "global_fields": { "css": "mt-1 text-sm text-gray-600 dark:text-gray-400 break-words" }
-                  },
-                  {
-                    "style_name": "button",
-                    "fields": {
-                      "label": {
-                        "en-GB": { "content": "Read more" },
-                        "de-CH": { "content": "Mehr lesen" }
-                      },
-                      "size": { "all": { "content": "md" } },
-                      "is_link": { "all": { "content": "1" } },
-                      "url": { "all": { "content": "#" } }
-                    },
-                    "global_fields": { "css": "mt-3" }
-                  }
-                ]
-              }
-            ]
+          "texts": {
+            "text": {
+              "en-GB": "Field notes from the road.",
+              "de-CH": "Notizen von unterwegs."
+            }
           }
-        ]
-      }
-    ]
-  }
-]
+        },
+        {
+          "style_name": "simple-grid",
+          "properties": {
+            "cols": "1",
+            "web_cols_sm": "2",
+            "web_cols_lg": "3"
+          },
+          "children": [
+            {
+              "style_name": "card",
+              "properties": {
+                "border": "1",
+                "radius": "md",
+                "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900"
+              },
+              "texts": {
+                "img_src": {
+                  "en-GB": "/assets/image-holder.png",
+                  "de-CH": "/assets/image-holder.png"
+                }
+              },
+              "children": [
+                {
+                  "style_name": "card-segment",
+                  "properties": {
+                    "css": "p-5"
+                  },
+                  "children": [
+                    {
+                      "style_name": "badge",
+                      "properties": {
+                        "color": "teal",
+                        "css": "mb-2"
+                      },
+                      "texts": {
+                        "label": {
+                          "en-GB": "Mountains",
+                          "de-CH": "Berge"
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "title",
+                      "properties": {
+                        "title_order": "3",
+                        "size": "md",
+                        "css": "text-gray-900 dark:text-gray-50"
+                      },
+                      "texts": {
+                        "content": {
+                          "en-GB": "Three days in the Alps",
+                          "de-CH": "Drei Tage in den Alpen"
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "text",
+                      "properties": {
+                        "css": "mt-1 text-sm text-gray-600 dark:text-gray-400 break-words"
+                      },
+                      "texts": {
+                        "text": {
+                          "en-GB": "How to plan a hut-to-hut traverse without a guide.",
+                          "de-CH": "Eine Hütten-zu-Hütten-Tour ohne Bergführer planen."
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "button",
+                      "properties": {
+                        "size": "md",
+                        "is_link": "1",
+                        "url": "#",
+                        "css": "mt-3"
+                      },
+                      "texts": {
+                        "label": {
+                          "en-GB": "Read more",
+                          "de-CH": "Mehr lesen"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "style_name": "card",
+              "properties": {
+                "border": "1",
+                "radius": "md",
+                "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900"
+              },
+              "texts": {
+                "img_src": {
+                  "en-GB": "/assets/image-holder.png",
+                  "de-CH": "/assets/image-holder.png"
+                }
+              },
+              "children": [
+                {
+                  "style_name": "card-segment",
+                  "properties": {
+                    "css": "p-5"
+                  },
+                  "children": [
+                    {
+                      "style_name": "badge",
+                      "properties": {
+                        "color": "grape",
+                        "css": "mb-2"
+                      },
+                      "texts": {
+                        "label": {
+                          "en-GB": "Cities",
+                          "de-CH": "Städte"
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "title",
+                      "properties": {
+                        "title_order": "3",
+                        "size": "md",
+                        "css": "text-gray-900 dark:text-gray-50"
+                      },
+                      "texts": {
+                        "content": {
+                          "en-GB": "A weekend in Lisbon",
+                          "de-CH": "Ein Wochenende in Lissabon"
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "text",
+                      "properties": {
+                        "css": "mt-1 text-sm text-gray-600 dark:text-gray-400 break-words"
+                      },
+                      "texts": {
+                        "text": {
+                          "en-GB": "Trams, tiles and the best pastéis de nata in town.",
+                          "de-CH": "Trams, Azulejos und die besten Pastéis de Nata der Stadt."
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "button",
+                      "properties": {
+                        "size": "md",
+                        "is_link": "1",
+                        "url": "#",
+                        "css": "mt-3"
+                      },
+                      "texts": {
+                        "label": {
+                          "en-GB": "Read more",
+                          "de-CH": "Mehr lesen"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "style_name": "card",
+              "properties": {
+                "border": "1",
+                "radius": "md",
+                "css": "min-w-0 overflow-hidden bg-white dark:bg-gray-900"
+              },
+              "texts": {
+                "img_src": {
+                  "en-GB": "/assets/image-holder.png",
+                  "de-CH": "/assets/image-holder.png"
+                }
+              },
+              "children": [
+                {
+                  "style_name": "card-segment",
+                  "properties": {
+                    "css": "p-5"
+                  },
+                  "children": [
+                    {
+                      "style_name": "badge",
+                      "properties": {
+                        "color": "cyan",
+                        "css": "mb-2"
+                      },
+                      "texts": {
+                        "label": {
+                          "en-GB": "Coast",
+                          "de-CH": "Küste"
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "title",
+                      "properties": {
+                        "title_order": "3",
+                        "size": "md",
+                        "css": "text-gray-900 dark:text-gray-50"
+                      },
+                      "texts": {
+                        "content": {
+                          "en-GB": "Slow mornings on the Atlantic",
+                          "de-CH": "Ruhige Morgen am Atlantik"
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "text",
+                      "properties": {
+                        "css": "mt-1 text-sm text-gray-600 dark:text-gray-400 break-words"
+                      },
+                      "texts": {
+                        "text": {
+                          "en-GB": "Finding quiet beaches a short drive from the city.",
+                          "de-CH": "Ruhige Strände nur eine kurze Fahrt von der Stadt entfernt."
+                        }
+                      }
+                    },
+                    {
+                      "style_name": "button",
+                      "properties": {
+                        "size": "md",
+                        "is_link": "1",
+                        "url": "#",
+                        "css": "mt-3"
+                      },
+                      "texts": {
+                        "label": {
+                          "en-GB": "Read more",
+                          "de-CH": "Mehr lesen"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

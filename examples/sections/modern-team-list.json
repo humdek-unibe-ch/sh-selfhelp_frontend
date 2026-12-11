@@ -1,66 +1,72 @@
-[
-  {
-    "section_name": "team",
-    "style_name": "container",
-    "global_fields": {
-      "css": "px-4 py-10 max-w-2xl mx-auto"
-    },
-    "children": [
-      {
-        "style_name": "title",
-        "fields": {
-          "content": {
-            "en-GB": { "content": "Our team" },
-            "de-CH": { "content": "Unser Team" }
-          },
-          "title_order": { "all": { "content": "2" } }
-        },
-        "global_fields": { "css": "mb-4 text-2xl font-semibold text-gray-900 dark:text-gray-50" }
+{
+  "format": "selfhelp/section-bundle",
+  "version": "3.0",
+  "sections": [
+    {
+      "section_name": "team",
+      "style_name": "container",
+      "properties": {
+        "css": "px-4 py-10 max-w-2xl mx-auto"
       },
-      {
-        "style_name": "list",
-        "fields": {
-          "size": { "all": { "content": "md" } }
-        },
-        "children": [
-          {
-            "style_name": "list-item",
-            "fields": {
-              "list_item_content": {
-                "en-GB": { "content": "**Alex Rivera** — Senior Frontend Engineer" },
-                "de-CH": { "content": "**Alex Rivera** — Senior Frontend-Entwicklerin" }
-              }
-            }
+      "children": [
+        {
+          "style_name": "title",
+          "properties": {
+            "title_order": "2",
+            "css": "mb-4 text-2xl font-semibold text-gray-900 dark:text-gray-50"
           },
-          {
-            "style_name": "list-item",
-            "fields": {
-              "list_item_content": {
-                "en-GB": { "content": "**Sam Chen** — Backend Engineer" },
-                "de-CH": { "content": "**Sam Chen** — Backend-Entwickler" }
-              }
-            }
-          },
-          {
-            "style_name": "list-item",
-            "fields": {
-              "list_item_content": {
-                "en-GB": { "content": "**Jordan Lee** — Product Designer" },
-                "de-CH": { "content": "**Jordan Lee** — Produktdesigner" }
-              }
-            }
-          },
-          {
-            "style_name": "list-item",
-            "fields": {
-              "list_item_content": {
-                "en-GB": { "content": "**Priya Nair** — QA Engineer" },
-                "de-CH": { "content": "**Priya Nair** — QA-Engineer" }
-              }
+          "texts": {
+            "content": {
+              "en-GB": "Our team",
+              "de-CH": "Unser Team"
             }
           }
-        ]
-      }
-    ]
-  }
-]
+        },
+        {
+          "style_name": "list",
+          "properties": {
+            "size": "md"
+          },
+          "children": [
+            {
+              "style_name": "list-item",
+              "texts": {
+                "list_item_content": {
+                  "en-GB": "**Alex Rivera** — Senior Frontend Engineer",
+                  "de-CH": "**Alex Rivera** — Senior Frontend-Entwicklerin"
+                }
+              }
+            },
+            {
+              "style_name": "list-item",
+              "texts": {
+                "list_item_content": {
+                  "en-GB": "**Sam Chen** — Backend Engineer",
+                  "de-CH": "**Sam Chen** — Backend-Entwickler"
+                }
+              }
+            },
+            {
+              "style_name": "list-item",
+              "texts": {
+                "list_item_content": {
+                  "en-GB": "**Jordan Lee** — Product Designer",
+                  "de-CH": "**Jordan Lee** — Produktdesigner"
+                }
+              }
+            },
+            {
+              "style_name": "list-item",
+              "texts": {
+                "list_item_content": {
+                  "en-GB": "**Priya Nair** — QA Engineer",
+                  "de-CH": "**Priya Nair** — QA-Engineer"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
