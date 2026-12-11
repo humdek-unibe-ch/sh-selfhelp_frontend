@@ -16,6 +16,7 @@ export interface IApiErrorResponse {
     meta: {
         version: string;
         timestamp: string;
+        message_key?: string | null;
     };
     data: unknown;
 }
@@ -45,12 +46,8 @@ export const handleApiError = (
         const status = error.response?.status;
         const responseData = error.response?.data as IApiErrorResponse | undefined;
         
-        // Use error message from response if available
-        if (responseData?.error) {
-            errorMessage = responseData.error;
-        } else if (error.message) {
-            errorMessage = error.message;
-        }
+        // `message` is the text to show; `error` is the code
+        errorMessage = responseData?.message || error.message || errorMessage;
         
         // Handle specific status codes
         if (status === 403 && responseData?.logged_in === true) {

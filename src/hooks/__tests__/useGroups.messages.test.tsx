@@ -23,7 +23,7 @@ function wrapper({ children }: { children: ReactNode }) {
 describe('useCreateGroup messages', () => {
     it("shows the backend's reason when the name is taken", async () => {
         createGroup.mockRejectedValue({
-            response: { status: 409, data: { status: 409, message: 'Conflict', error: 'Group name already exists' } },
+            response: { status: 409, data: { status: 409, error: 'conflict', message: 'Group name already exists' } },
         });
         const { result } = renderHook(() => useCreateGroup(), { wrapper });
 

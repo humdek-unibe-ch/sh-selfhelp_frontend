@@ -12,17 +12,17 @@ import {
     nameTakenText,
 } from '../api-error-texts';
 
-/** The shape of an Axios error carrying the server's envelope. */
-function refusal(status: number, error: string, data?: unknown) {
-    return { response: { status, data: { status, message: 'Conflict', error, data } } };
+/** The shape of an Axios error carrying the server's envelope: `error` the code, `message` the text (or the reason phrase). */
+function refusal(status: number, error: string, data?: unknown, message = 'Conflict') {
+    return { response: { status, data: { status, message, error, data } } };
 }
 
 describe('api error codes (contracts C3, C5, C6, C10, C18)', () => {
-    it('reads the code from data.code, then data.reason, then an error that is itself a code', () => {
+    it('reads the code from error, then data.code, then data.reason', () => {
         expect(getApiErrorCode(refusal(409, 'name_taken', { code: 'name_taken', kind: 'group', name: 'Team' }))).toBe('name_taken');
-        expect(getApiErrorCode(refusal(409, 'The content of the job was removed; it cannot be sent again.', { reason: 'job_redacted' }))).toBe('job_redacted');
+        expect(getApiErrorCode(refusal(409, 'job_redacted', { reason: 'job_redacted' }, 'The content of the job was removed; it cannot be sent again.'))).toBe('job_redacted');
         expect(getApiErrorCode(refusal(409, 'queued_jobs_decision_required', { queued_count: 3 }))).toBe('queued_jobs_decision_required');
-        expect(getApiErrorCode(refusal(400, 'The outcome must be sent or resend.'))).toBeUndefined();
+        expect(getApiErrorCode({ response: { status: 400, data: { error: '', data: { reason: 'invalid_outcome' } } } })).toBe('invalid_outcome');
         expect(getApiErrorCode(new Error('network'))).toBeUndefined();
     });
 
@@ -40,36 +40,36 @@ describe('api error codes (contracts C3, C5, C6, C10, C18)', () => {
     });
 
     it('words 403 arms_hidden for the blinded caller (C10)', () => {
-        expect(describeApiError(refusal(403, 'arms_hidden', { code: 'arms_hidden' }), 'fallback')).toBe(ARMS_HIDDEN_EXPLANATION);
+        expect(describeApiError(refusal(403, 'arms_hidden', { code: 'arms_hidden' }, 'Forbidden'), 'fallback')).toBe(ARMS_HIDDEN_EXPLANATION);
     });
 
     it('words on-behalf refusal reasons from data.reason (C6)', () => {
-        expect(describeApiError(refusal(403, 'user_not_managed', { reason: 'on_behalf_not_allowed' }), 'x')).toBe(
+        expect(describeApiError(refusal(403, 'user_not_managed', { reason: 'on_behalf_not_allowed' }, 'Forbidden'), 'x')).toBe(
             'This form does not allow entry on behalf of a participant.',
         );
-        expect(describeApiError(refusal(403, 'user_not_managed', { reason: 'on_behalf_not_permitted' }), 'x')).toBe(
+        expect(describeApiError(refusal(403, 'user_not_managed', { reason: 'on_behalf_not_permitted' }, 'Forbidden'), 'x')).toBe(
             'You may not enter records on behalf of others.',
         );
-        expect(describeApiError(refusal(403, 'user_not_managed', { reason: 'not_managed' }), 'x')).toBe(
+        expect(describeApiError(refusal(403, 'user_not_managed', { reason: 'not_managed' }, 'Forbidden'), 'x')).toBe(
             'You do not manage this participant, so nothing was saved for them.',
         );
-        expect(describeApiError(refusal(400, 'invalid_on_behalf_of_user_id', { reason: 'invalid_on_behalf_of_user_id' }), 'x')).toBe(
+        expect(describeApiError(refusal(400, 'invalid_on_behalf_of_user_id', { reason: 'invalid_on_behalf_of_user_id' }, 'Bad Request'), 'x')).toBe(
             'The participant could not be read. Choose the participant again.',
         );
     });
 
-    it('prefers a sentence from the server over the wording of a code it also sent', () => {
+    it('prefers a text from the server over the wording of its code', () => {
         const sentence = 'A group named "Team" already exists.';
-        expect(describeApiError(refusal(409, sentence, { code: 'name_taken', kind: 'group', name: 'Team' }), 'fallback')).toBe(sentence);
-        expect(describeApiError(refusal(403, 'You may not see the arms.', { code: 'arms_hidden' }), 'fallback')).toBe(
+        expect(describeApiError(refusal(409, 'name_taken', { code: 'name_taken', kind: 'group', name: 'Team' }, sentence), 'fallback')).toBe(sentence);
+        expect(describeApiError(refusal(403, 'arms_hidden', { code: 'arms_hidden' }, 'You may not see the arms.'), 'fallback')).toBe(
             'You may not see the arms.',
         );
     });
 
-    it('shows the server sentence when the server sent one, and the fallback when it sent nothing readable', () => {
-        const redacted = refusal(409, 'The content of the job was removed; it cannot be sent again.', { reason: 'job_redacted' });
+    it('shows the server text when it sent one, and the fallback for a bare reason phrase or nothing', () => {
+        const redacted = refusal(409, 'job_redacted', { reason: 'job_redacted' }, 'The content of the job was removed; it cannot be sent again.');
         expect(describeApiError(redacted, 'fallback')).toBe('The content of the job was removed; it cannot be sent again.');
-        expect(describeApiError(refusal(500, 'some_unknown_code'), 'fallback')).toBe('fallback');
+        expect(describeApiError(refusal(500, 'some_unknown_code', undefined, 'Internal Server Error'), 'fallback')).toBe('fallback');
         expect(describeApiError({}, 'fallback')).toBe('fallback');
     });
 });

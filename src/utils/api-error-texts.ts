@@ -5,12 +5,13 @@ SPDX-License-Identifier: MPL-2.0
 /**
  * The refusals of the December 2026 contracts, by code (C3, C5, C6, C10, C12, C17, C18).
  *
- * The server answers a refusal as `{ status, error, data }`: `error` is a sentence for most
- * refusals and only a code for the ones a screen must tell apart (`name_taken`,
- * `queued_jobs_decision_required`, `arms_hidden`, ...); `data` carries the domain payload
- * (`code` or `reason`, counts, the colliding name). A screen asks for the code to branch and for
+ * Every refusal is `{ status, message, error, meta, data }`: `error` is a stable code
+ * (`name_taken`, `queued_jobs_decision_required`, `arms_hidden`, ...) a screen branches on and
+ * never shows, `message` the text a person reads (the HTTP reason phrase when the refusal has no
+ * text), `meta.message_key` the catalogue key of a keyed text, and `data` the domain payload
+ * (counts, the colliding name). A screen asks for the code to branch and for
  * {@link describeApiError} to word what the person reads. The server decides; this file only
- * words the codes that arrive without a sentence, in one place, so two screens never say the same
+ * words the codes that arrive without a text, in one place, so two screens never say the same
  * thing differently.
  *
  * @module utils/api-error-texts
@@ -27,9 +28,6 @@ interface IApiEnvelopeError {
     };
 }
 
-/** A code looks like `name_taken`: lower case words joined by underscores, no spaces. */
-const CODE_LIKE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
-
 /** The domain payload of a refusal (`data` of the envelope), when it is an object. */
 export function getApiErrorData<T extends object = Record<string, unknown>>(error: unknown): T | undefined {
     const data = (error as IApiEnvelopeError | null | undefined)?.response?.data?.data;
@@ -42,19 +40,19 @@ export function getApiErrorStatus(error: unknown): number | undefined {
     return typeof status === 'number' ? status : undefined;
 }
 
-/**
- * The code of a refusal: `data.code`, else `data.reason`, else the `error` text when it is itself
- * a code (`queued_jobs_decision_required`). A sentence is not a code.
- */
+/** The code of a refusal: `error` of the envelope, else `data.code`, else `data.reason`. */
 export function getApiErrorCode(error: unknown): string | undefined {
+    const code = (error as IApiEnvelopeError | null | undefined)?.response?.data?.error;
+    if (typeof code === 'string' && code !== '') {
+        return code;
+    }
     const data = getApiErrorData(error);
     for (const candidate of [data?.code, data?.reason]) {
         if (typeof candidate === 'string' && candidate !== '') {
             return candidate;
         }
     }
-    const text = (error as IApiEnvelopeError | null | undefined)?.response?.data?.error;
-    return typeof text === 'string' && CODE_LIKE.test(text) ? text : undefined;
+    return undefined;
 }
 
 /** True when the server refused with this code (and, when given, this status). */
@@ -85,7 +83,7 @@ export const ARMS_HIDDEN_TEXT = 'Hidden (randomized)';
 export const ARMS_HIDDEN_EXPLANATION =
     'This action is randomized. Its arms, texts and versions are hidden from you without the right to see arms.';
 
-/** Words for the codes the server sends without a sentence. A function receives the refusal's `data`. */
+/** Words for the codes the server sends without a text. A function receives the refusal's `data`. */
 const CODE_TEXTS: Readonly<Record<string, string | ((data: Record<string, unknown> | undefined) => string)>> = {
     name_taken: (data) => nameTakenText(data as Partial<INameTakenData> | undefined),
     arms_hidden: ARMS_HIDDEN_EXPLANATION,
@@ -104,18 +102,22 @@ const CODE_TEXTS: Readonly<Record<string, string | ((data: Record<string, unknow
 };
 
 /**
- * One sentence for a refusal: the server's own sentence when it sent one, else the wording of its
- * code (a refusal that arrives as a code only), else `fallback`.
+ * One sentence for a refusal: the server's `message` when it is a text of its own, else the
+ * wording of its most specific code (`data.code`, `data.reason`, then `error`; a refusal that
+ * arrives with only the HTTP reason phrase), else `fallback`.
  */
 export function describeApiError(error: unknown, fallback: string): string {
     const serverText = getApiErrorText(error);
-    if (serverText !== undefined && !CODE_LIKE.test(serverText)) {
+    if (serverText !== undefined) {
         return serverText;
     }
-    const code = getApiErrorCode(error);
-    if (code !== undefined && Object.prototype.hasOwnProperty.call(CODE_TEXTS, code)) {
-        const text = CODE_TEXTS[code];
-        return typeof text === 'function' ? text(getApiErrorData(error)) : text;
+    const data = getApiErrorData(error);
+    const envelopeCode = (error as IApiEnvelopeError | null | undefined)?.response?.data?.error;
+    for (const code of [data?.code, data?.reason, envelopeCode]) {
+        if (typeof code === 'string' && Object.prototype.hasOwnProperty.call(CODE_TEXTS, code)) {
+            const text = CODE_TEXTS[code];
+            return typeof text === 'function' ? text(data) : text;
+        }
     }
     return fallback;
 }

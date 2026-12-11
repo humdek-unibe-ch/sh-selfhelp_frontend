@@ -28,7 +28,7 @@ interface IApiErrorShape {
         data?: {
             error?: string;
             message?: string;
-            data?: { errors?: IApiErrorItem[] };
+            data?: { errors?: IApiErrorItem[]; detail?: unknown };
         };
     };
     status?: number;
@@ -37,13 +37,37 @@ interface IApiErrorShape {
 }
 
 /**
- * The backend's own error text (`data.error` in the API envelope), e.g.
- * "Group name already exists". `data.message` is only the HTTP reason phrase
- * ("Conflict", "Bad Request"), so it is never shown as the error.
+ * The text a person reads for a refusal: `data.message` of the API envelope, e.g.
+ * "Group name already exists" (a visitor message already in the caller's language).
+ * `data.error` is the stable code (`group_name_taken`) a client branches on and never shows;
+ * read it with `getApiErrorCode`. A bare HTTP reason phrase ("Bad Request", sent when the
+ * refusal has no text of its own) counts as no text: the caller shows its own.
  */
 export function getApiErrorText(error: unknown): string | undefined {
-    const text = (error as IApiErrorShape | null | undefined)?.response?.data?.error;
-    return typeof text === 'string' && text.trim() !== '' ? text : undefined;
+    const text = (error as IApiErrorShape | null | undefined)?.response?.data?.message;
+    if (typeof text !== 'string') {
+        return undefined;
+    }
+    const trimmed = text.trim();
+    return trimmed !== '' && !isHttpReasonPhrase(trimmed) ? trimmed : undefined;
+}
+
+/**
+ * The HTTP reason phrases the server sends as `message` when a refusal has a code and no text
+ * (Symfony `Response::$statusTexts`). Such a `message` is not a sentence for a person.
+ */
+const HTTP_REASON_PHRASES: ReadonlySet<string> = new Set([
+    'Bad Request', 'Unauthorized', 'Payment Required', 'Forbidden', 'Not Found', 'Method Not Allowed',
+    'Not Acceptable', 'Request Timeout', 'Conflict', 'Gone', 'Length Required', 'Precondition Failed',
+    'Content Too Large', 'Unsupported Media Type', 'Unprocessable Content', 'Unprocessable Entity', 'Locked',
+    'Failed Dependency', 'Upgrade Required', 'Precondition Required', 'Too Many Requests',
+    'Internal Server Error', 'Not Implemented', 'Bad Gateway', 'Service Unavailable', 'Gateway Timeout',
+    'Unknown status',
+]);
+
+/** True when `text` is only the HTTP reason phrase of a refusal without a text of its own. */
+export function isHttpReasonPhrase(text: string | undefined): boolean {
+    return text !== undefined && HTTP_REASON_PHRASES.has(text);
 }
 
 /**
@@ -125,7 +149,12 @@ export function parseApiError(error: unknown): IParsedError {
         }
         
         if (responseData?.error || responseData?.message) {
-            errorMessage = responseData.error || responseData.message || errorMessage;
+            errorMessage = responseData.message || errorMessage;
+            // A refusal with only a reason phrase may explain itself in `data.detail` (bundle refusals).
+            const detail = responseData?.data?.detail;
+            if (isHttpReasonPhrase(responseData.message) && typeof detail === 'string' && detail.trim() !== '') {
+                errorMessage = detail.trim();
+            }
 
             const itemErrors = responseData?.data?.errors;
             if (Array.isArray(itemErrors) && itemErrors.length > 0) {
@@ -169,7 +198,7 @@ export function parseApiError(error: unknown): IParsedError {
     }
     // Handle direct error objects
     else if (err?.status && (err.error || err.message)) {
-        errorMessage = err.error || err.message || errorMessage;
+        errorMessage = err.message || errorMessage;
         if (err.status === 500) {
             errorTitle = 'Server Error';
         } else if (err.status === 400 || err.status === 422) {

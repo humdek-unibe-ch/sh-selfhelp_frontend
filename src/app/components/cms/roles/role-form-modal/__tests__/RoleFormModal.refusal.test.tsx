@@ -34,11 +34,11 @@ import { AdminPermissionApi } from '../../../../../../api/admin/permission.api';
 import { useDeleteRole } from '../../../../../../hooks/useRoles';
 import { RoleFormModal } from '../RoleFormModal';
 
-/** A 403 as the API client raises it: the envelope's `error` carries the reason, `message` the phrase. */
-const refusal = (error: string) => ({
+/** A 403 as the API client raises it: the envelope's `error` carries the code, `message` the text. */
+const refusal = (message: string) => ({
     response: {
         status: 403,
-        data: { status: 403, message: 'Forbidden', error, logged_in: true, data: null },
+        data: { status: 403, message, error: 'access_denied', logged_in: true, data: null },
     },
 });
 

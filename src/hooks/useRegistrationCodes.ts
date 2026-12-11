@@ -72,7 +72,7 @@ export function useGenerateRegistrationCodes() {
         onError: (error: unknown) => {
             notifications.show({
                 title: 'Error',
-                message: (error as { response?: { data?: { error?: string } } })?.response?.data?.error || getApiErrorText(error) || 'Failed to generate registration codes',
+                message: getApiErrorText(error) || 'Failed to generate registration codes',
                 color: 'red',
             });
         },
