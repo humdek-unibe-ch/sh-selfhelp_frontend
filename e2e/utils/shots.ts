@@ -60,6 +60,13 @@ export const CONSOLE_ALLOWLIST: ReadonlyArray<{ pattern: RegExp; url?: RegExp; w
         url: /\/admin\/texts\/system(\?|$)/,
         why: 'a system text without a required placeholder is refused 400 on purpose',
     },
+    {
+        // The system-texts journey saves over a text another tab changed; the server refuses it with
+        // 409 text_changed and the screen offers "Reload texts" (the state under test).
+        pattern: /Failed to load resource: the server responded with a status of 409/,
+        url: /\/admin\/texts\/system(\?|$)/,
+        why: 'a save over a text someone else changed is refused 409 on purpose',
+    },
 ];
 
 export interface IPageShots {

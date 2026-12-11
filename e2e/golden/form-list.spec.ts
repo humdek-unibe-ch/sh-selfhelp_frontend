@@ -93,6 +93,25 @@ const GERMAN_LIST_TEXTS = {
     'web.form_list.filter_any': 'Alle',
 } as const;
 
+/**
+ * The `override_hash` of each of the given system text keys in one language, as `GET /admin/texts/system` lists it
+ * (`""` when the language has no override). A save sends it back as `seen_hash`, or the backend answers `400`/`409`.
+ */
+async function systemTextHashes(adminPage: Page, keys: readonly string[], languageId: number): Promise<Record<string, string>> {
+    const catalogue = await apiGet(adminPage, '/api/admin/texts/system');
+    expect(catalogue.status).toBe(200);
+    const entries =
+        (catalogue.json as { data?: { entries?: Array<{ key: string; values: Array<{ language_id: number; override_hash: string }> }> } }).data
+            ?.entries ?? [];
+    const hashes: Record<string, string> = {};
+    for (const key of keys) {
+        const hash = entries.find((entry) => entry.key === key)?.values.find((value) => value.language_id === languageId)?.override_hash;
+        expect(hash, `the catalogue lists ${key}`).toEqual(expect.any(String));
+        hashes[key] = hash as string;
+    }
+    return hashes;
+}
+
 /** Word the header of the entries list's title column in the editing language the inspector opens on (de-CH). */
 async function setTitleHeader(adminPage: Page, text: string): Promise<void> {
     await adminPage.goto(`/admin/pages/${env.entriesKeyword}`);
@@ -547,8 +566,9 @@ test.describe('golden: entry lists (web)', () => {
             expect(germanId, 'the QA install has de-CH').toEqual(expect.any(Number));
 
             // The built-in labels: German overrides of the shipped English.
+            const seen = await systemTextHashes(adminPage, Object.keys(GERMAN_LIST_TEXTS), germanId as number);
             const saved = await apiPut(adminPage, '/api/admin/texts/system', {
-                entries: Object.entries(GERMAN_LIST_TEXTS).map(([key, content]) => ({ key, language_id: germanId, content })),
+                entries: Object.entries(GERMAN_LIST_TEXTS).map(([key, content]) => ({ key, language_id: germanId, content, seen_hash: seen[key] })),
             });
             expect(saved.status, JSON.stringify(saved.json)).toBe(200);
 
@@ -573,8 +593,10 @@ test.describe('golden: entry lists (web)', () => {
                 await setTitleHeader(adminPage, 'Title');
             }
             if (germanId !== null) {
+                const languageId = germanId;
+                const current = await systemTextHashes(adminPage, Object.keys(GERMAN_LIST_TEXTS), languageId);
                 await apiPut(adminPage, '/api/admin/texts/system', {
-                    entries: Object.keys(GERMAN_LIST_TEXTS).map((key) => ({ key, language_id: germanId, content: null })),
+                    entries: Object.keys(GERMAN_LIST_TEXTS).map((key) => ({ key, language_id: languageId, content: null, seen_hash: current[key] })),
                 });
             }
             await adminContext.close();

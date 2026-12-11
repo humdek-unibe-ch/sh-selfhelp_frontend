@@ -7,7 +7,8 @@ SPDX-License-Identifier: MPL-2.0
  *
  *   - the System texts screen (`/admin/system-texts`): grouped by area; a key shipped in English only, its German
  *     inherited, a German override, the reset back to built-in; a long text (a mail body); a reader without
- *     `admin.text.update` (read only);
+ *     `admin.text.update` (read only); the history of the overrides and a save over another tab's change refused
+ *     with `409 text_changed`, then reloaded;
  *   - the configuration editor: the mail texts in place on `sh-mail-config` (English, a German override, a body
  *     without its required link placeholder refused by the server) and the "Mobile app texts" cards of
  *     `sh-mobile-config`;
@@ -20,6 +21,7 @@ import type { Locator, Page } from '@playwright/test';
 import { personaPassword, readPersonaEmail } from '../utils/access';
 import { waitUntilSettled } from '../utils/formList';
 import { gotoLogin, submitLogin } from '../utils/loginAs';
+import { runId } from '../utils/runId';
 import { expect, pageShots, test, type IPageShots } from '../utils/shots';
 import { adminCreds, isAdminConfigured } from '../utils/targets';
 
@@ -133,7 +135,7 @@ test.describe('golden: system texts', () => {
         await expect(item.getByRole('textbox', { name: SHIPPED_ENGLISH_ONLY })).toHaveValue(GERMAN_OVERRIDE);
         await takeBoth(shots, 'system-texts', 'german-override');
 
-        await item.getByRole('button', { name: `Reset ${SHIPPED_ENGLISH_ONLY} of ${SHIPPED_ENGLISH_ONLY} to built-in` }).click();
+        await item.getByRole('button', { name: `Reset ${SHIPPED_ENGLISH_ONLY} to built-in` }).click();
         await saveTexts(page, page.getByRole('button', { name: 'Save 1 change' }));
         await expect(item.getByTestId('system-text-source')).toHaveText(/^Inherited from|^Built-in English$/);
         await expect(item.getByRole('textbox', { name: SHIPPED_ENGLISH_ONLY })).toHaveValue('');
@@ -143,6 +145,65 @@ test.describe('golden: system texts', () => {
         await expect(entry(page, LONG_TEXT)).toBeVisible();
         await expect(entry(page, LONG_TEXT).getByText('Must keep: {{system.special.activation_link}}')).toBeVisible();
         await takeBoth(shots, 'system-texts', 'long-text');
+    });
+
+    test('an admin sees the history and a stale save is refused', async ({ page, browser }) => {
+        const shots = pageShots(page);
+        const id = runId('stale');
+        const key = 'mail.confirm.subject';
+        const startedAt = Math.floor(Date.now() / 1000) * 1000;
+        await signInAdmin(page);
+        await openSystemTexts(page);
+        await search(page, key);
+        await editIn(page, 'en-GB');
+        const item = entry(page, key);
+        const input = item.getByRole('textbox').first();
+        await input.fill(`Please confirm your account (${id} first)`);
+        await saveTexts(page, page.getByRole('button', { name: 'Save 1 change' }));
+        await expect(item.getByTestId('system-text-source')).toHaveText('Changed');
+
+        const historyRead = page.waitForResponse(
+            (response) => response.url().includes('/admin/texts/system/history') && response.request().method() === 'GET',
+        );
+        await page.getByRole('button', { name: 'History' }).click();
+        const history = (await (await historyRead).json()) as { data: { items: Array<{ created_at: string }> } };
+        expect(history.data.items.length).toBeGreaterThan(0);
+        expect(Date.parse(history.data.items[0].created_at)).toBeGreaterThanOrEqual(startedAt);
+        const modal = page.getByTestId('revision-history-modal');
+        await expect(modal.getByTestId('revision-row').first()).toBeVisible();
+        await takeBoth(shots, 'system-texts', 'history');
+        await page.getByRole('button').filter({ hasText: /^Close$/ }).click();
+        await expect(modal).toBeHidden();
+
+        const otherText = `Please confirm your account (${id} other tab)`;
+        const context = await browser.newContext({ baseURL: page.url().replace(/\/admin\/.*$/, '') });
+        try {
+            const other = await context.newPage();
+            await signInAdmin(other);
+            await openSystemTexts(other);
+            await search(other, key);
+            await editIn(other, 'en-GB');
+            await entry(other, key).getByRole('textbox').first().fill(otherText);
+            await saveTexts(other, other.getByRole('button', { name: 'Save 1 change' }));
+            await expect(entry(other, key).getByTestId('system-text-source')).toHaveText('Changed');
+        } finally {
+            await context.close();
+        }
+
+        await input.fill(`Please confirm your account (${id} second)`);
+        await saveTexts(page, page.getByRole('button', { name: 'Save 1 change' }));
+        await expect(page.getByRole('alert').filter({ hasText: 'Someone else changed these texts since you opened them.' })).toBeVisible();
+        await expect(input).toHaveValue(`Please confirm your account (${id} second)`);
+        await takeBoth(shots, 'system-texts', 'conflict');
+
+        await page.getByRole('button', { name: 'Reload texts' }).click();
+        await expect(input).toHaveValue(otherText);
+        await expect(page.getByRole('button', { name: 'Reload texts' })).toHaveCount(0);
+        await takeBoth(shots, 'system-texts', 'reloaded');
+
+        await item.getByRole('button', { name: /to built-in$/ }).click();
+        await saveTexts(page, page.getByRole('button', { name: 'Save 1 change' }));
+        await expect(item.getByTestId('system-text-source')).not.toHaveText('Changed');
     });
 
     test('a reader without admin.text.update sees the texts read only', async ({ page }) => {
