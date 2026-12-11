@@ -27,7 +27,7 @@ import { useAuth } from '../../../../../../../hooks/useAuth';
 import { usePluginMenuItems } from '../../../../../frontend/plugin-runtime';
 import { pageHasMenuMembership } from '../../../../../../../utils/admin-navigation-membership';
 import type { INavigationMembershipBadge } from '../../../../../../../types/responses/admin/admin.types';
-import { ADMIN_SCREENS, getAdminScreen, type TAdminMenuScreenId } from '../../../../../../../config/admin-screens';
+import { ADMIN_SCREENS, canOpenAdminScreen, getAdminScreen, type TAdminMenuScreenId } from '../../../../../../../config/admin-screens';
 
 interface ISearchableItem {
     id: string;
@@ -101,6 +101,7 @@ const SEARCH_SCREENS: Record<TAdminMenuScreenId, ISearchScreenEntry> = {
     attention: { icon: <IconAlertTriangle size={16} />, category: 'Automation', keywords: ['attention', 'needs attention', 'failed', 'errors', 'problems'] },
     languages: { icon: <IconLanguage size={16} />, category: 'System Tools', keywords: ['languages', 'locale', 'i18n'] },
     translations: { icon: <IconLanguage size={16} />, category: 'System Tools', keywords: ['translations', 'translation', 'translate', 'missing', 'export', 'import', 'xliff', 'csv', 'i18n'] },
+    'system-texts': { icon: <IconFileText size={16} />, category: 'System Tools', keywords: ['system texts', 'texts', 'labels', 'mail texts', 'app texts', 'buttons', 'wording', 'override', 'i18n'] },
     'data-browser': { icon: <IconDatabase size={16} />, category: 'Data Management', keywords: ['data', 'database', 'tables', 'browse'] },
     'audit-logs': { icon: <IconDatabase size={16} />, category: 'System Tools', keywords: ['audit', 'logs', 'security', 'access', 'monitoring', 'data access'] },
     cache: { icon: <IconDatabase size={16} />, category: 'Configuration', keywords: ['cache', 'performance', 'memory'] },
@@ -149,7 +150,7 @@ export function NavigationSearch({ adminPagesData, onItemSelect, autoFocus = fal
         const toSearchItems = (ids: TAdminMenuScreenId[]): ISearchableItem[] =>
             ids.flatMap((id) => {
                 const screen = getAdminScreen(id);
-                if (!hasPermission(screen.read_permission)) return [];
+                if (!canOpenAdminScreen(screen, hasPermission)) return [];
                 const entry = SEARCH_SCREENS[id];
                 return [{
                     id,

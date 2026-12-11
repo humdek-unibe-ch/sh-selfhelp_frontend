@@ -51,6 +51,7 @@ import { NavigationSearch } from './components';
 import { AdminNavbarHeader } from './AdminNavbarHeader';
 import {
     allowedMenuScreens,
+    canOpenAdminScreen,
     getAdminScreen,
     type TAdminScreenGroup,
     type TAdminScreenId,
@@ -190,8 +191,8 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
         ) || [];
 
         const groups: TNavbarGroup[] = [];
-        // Gate of a registry screen: its one read permission (rule 4.13).
-        const canOpen = (id: TAdminScreenId): boolean => hasPermission(getAdminScreen(id).read_permission);
+        // Gate of a registry screen: its read permission (rule 4.13), or any one of its read permissions.
+        const canOpen = (id: TAdminScreenId): boolean => canOpenAdminScreen(getAdminScreen(id), hasPermission);
         const canReadPages = canOpen('pages');
 
         // --- CMS Apps: content lists (editors) + App configs (structure) ------

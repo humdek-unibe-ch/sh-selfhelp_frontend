@@ -152,6 +152,14 @@ export const REACT_QUERY_CONFIG = {
         NAVIGATION: (languageId: number) => ['navigation', languageId],
         NAVIGATION_ALL: ['navigation'],
 
+        // ── System texts (built-in visitor labels, `GET /texts/web`) ──────
+        SYSTEM_TEXTS: (languageId: number) => ['system-texts', 'web', languageId] as const,
+        SYSTEM_TEXTS_ALL: ['system-texts'],
+        // Every system text with its value and override per language (`GET /admin/texts/system`)
+        ADMIN_SYSTEM_TEXTS: ['admin-system-texts'],
+        // The global values with their texts per language (`GET /admin/texts/global`)
+        ADMIN_GLOBAL_TEXTS: ['admin-global-texts'],
+
         // ── Public page content (keyword-driven) ──────────────────────────
         PAGE_BY_KEYWORD: (keyword: string, languageId: number, preview = false) =>
             ['page-by-keyword', keyword, languageId, preview ? 'preview' : 'published'] as const,
@@ -306,6 +314,7 @@ export const REACT_QUERY_CONFIG = {
         // ── Static / misc ─────────────────────────────────────────────────
         LANGUAGES: ['languages'],
         PUBLIC_LANGUAGES: ['public-languages'],
+        CMS_PREFERENCES: ['admin', 'cms-preferences'],
         LOOKUPS: ['lookups'],
         STYLE_GROUPS: ['style-groups'],
         // Data-access resource types plugins add (read by the roles screen,

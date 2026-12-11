@@ -38,7 +38,7 @@ import { REACT_QUERY_CONFIG } from '../config/react-query.config';
  */
 export function useCmsPreferences() {
     return useQuery<ICMSPreferences>({
-        queryKey: ['admin', 'cms-preferences'],
+        queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.CMS_PREFERENCES,
         queryFn: PreferencesApi.getCmsPreferences,
         staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.STATIC.staleTime,
         gcTime: REACT_QUERY_CONFIG.CACHE_TIERS.STATIC.gcTime,

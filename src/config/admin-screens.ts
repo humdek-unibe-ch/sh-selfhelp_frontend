@@ -49,11 +49,40 @@ export interface IAdminScreen {
     /** Route of the screen under `src/app/admin/`. */
     readonly path: string;
     readonly group: TAdminScreenGroup;
-    /** The one permission that opens the screen (rule 4.13). */
+    /** The one permission that opens the screen (rule 4.13); the one the permission catalogue names. */
     readonly read_permission: TAdminScreenPermission;
+    /**
+     * Only for a screen that opens on any one of several read rights (Translations: the server shows the kinds the
+     * caller may read). Registry-only, not part of the JSON; `read_permission` is one of them.
+     */
+    readonly read_permissions?: readonly TAdminScreenPermission[];
     /** False for a screen that is opened from elsewhere, not from the menu. */
     readonly in_menu: boolean;
 }
+
+/**
+ * The read rights of the Translations screen, as the backend route rows of its routes list them: any one opens it.
+ * `API_CONFIG` declares its read routes with the same list.
+ */
+export const TRANSLATIONS_READ_PERMISSIONS: readonly TAdminScreenPermission[] = [
+    PERMISSIONS.ADMIN_ACTION_READ,
+    PERMISSIONS.ADMIN_ASSET_READ,
+    PERMISSIONS.ADMIN_DATA_READ,
+    PERMISSIONS.ADMIN_LANGUAGE_READ,
+    PERMISSIONS.ADMIN_NAVIGATION_READ,
+    PERMISSIONS.ADMIN_PAGE_READ,
+    PERMISSIONS.ADMIN_TEXT_READ,
+];
+
+/** The rights of a Translations write (save, import apply), as the backend route rows list them: any one. */
+export const TRANSLATIONS_WRITE_PERMISSIONS: readonly string[] = [
+    PERMISSIONS.ADMIN_ACTION_UPDATE,
+    PERMISSIONS.ADMIN_ASSET_UPDATE,
+    PERMISSIONS.ADMIN_DATA_READ,
+    PERMISSIONS.ADMIN_NAVIGATION_UPDATE,
+    PERMISSIONS.ADMIN_PAGE_UPDATE,
+    PERMISSIONS.ADMIN_TEXT_UPDATE,
+];
 
 export const ADMIN_SCREENS = [
     { id: 'dashboard', label: 'Dashboard', path: '/admin', group: 'dashboard', read_permission: PERMISSIONS.ADMIN_ACCESS, in_menu: true },
@@ -72,7 +101,8 @@ export const ADMIN_SCREENS = [
     { id: 'scheduled-jobs-calendar', label: 'Jobs Calendar', path: '/admin/scheduled-jobs/calendar', group: 'automation', read_permission: PERMISSIONS.ADMIN_SCHEDULED_JOB_READ, in_menu: true },
     { id: 'attention', label: 'Needs Attention', path: '/admin/attention', group: 'automation', read_permission: PERMISSIONS.ADMIN_SCHEDULED_JOB_READ, in_menu: true },
     { id: 'languages', label: 'Languages', path: '/admin/languages', group: 'system', read_permission: PERMISSIONS.ADMIN_LANGUAGE_READ, in_menu: true },
-    { id: 'translations', label: 'Translations', path: '/admin/translations', group: 'system', read_permission: PERMISSIONS.ADMIN_LANGUAGE_READ, in_menu: true },
+    { id: 'translations', label: 'Translations', path: '/admin/translations', group: 'system', read_permission: PERMISSIONS.ADMIN_LANGUAGE_READ, read_permissions: TRANSLATIONS_READ_PERMISSIONS, in_menu: true },
+    { id: 'system-texts', label: 'System texts', path: '/admin/system-texts', group: 'system', read_permission: PERMISSIONS.ADMIN_TEXT_READ, in_menu: true },
     { id: 'data-browser', label: 'Data Browser', path: '/admin/data', group: 'system', read_permission: PERMISSIONS.ADMIN_DATA_READ, in_menu: true },
     { id: 'audit-logs', label: 'Audit Logs', path: '/admin/data-access', group: 'system', read_permission: PERMISSIONS.ADMIN_AUDIT_READ, in_menu: true },
     { id: 'cache', label: 'Cache Management', path: '/admin/cache', group: 'system', read_permission: PERMISSIONS.ADMIN_CACHE_READ, in_menu: true },
@@ -95,13 +125,18 @@ export function getAdminScreen(id: TAdminScreenId): IAdminScreen {
     return screen;
 }
 
+/** Whether `hasPermission` opens the screen: its `read_permission`, or any one of its `read_permissions`. */
+export function canOpenAdminScreen(screen: IAdminScreen, hasPermission: (permission: string) => boolean): boolean {
+    return (screen.read_permissions ?? [screen.read_permission]).some((permission) => hasPermission(permission));
+}
+
 /** Menu screens of one group, in registry order, that `hasPermission` allows. */
 export function allowedMenuScreens(
     group: TAdminScreenGroup,
     hasPermission: (permission: string) => boolean,
 ): IAdminScreen[] {
     return ADMIN_SCREENS.filter(
-        (s) => s.in_menu && s.group === group && hasPermission(s.read_permission),
+        (s) => s.in_menu && s.group === group && canOpenAdminScreen(s, hasPermission),
     );
 }
 

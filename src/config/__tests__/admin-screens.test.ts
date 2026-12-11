@@ -10,7 +10,12 @@ SPDX-License-Identifier: MPL-2.0
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ADMIN_SCREENS, renderAdminScreensJson } from '../admin-screens';
+import {
+    ADMIN_SCREENS,
+    TRANSLATIONS_READ_PERMISSIONS,
+    canOpenAdminScreen,
+    renderAdminScreensJson,
+} from '../admin-screens';
 import { PERMISSIONS } from '../../types/auth/jwt-payload.types';
 
 const FE_ROOT = process.cwd();
@@ -56,5 +61,17 @@ describe('admin screen registry', () => {
             path: '/admin',
             read_permission: 'admin.access',
         });
+    });
+
+    it('translations opens on any read right', () => {
+        const held = new Set<string>([PERMISSIONS.ADMIN_TEXT_READ]);
+        const open = ADMIN_SCREENS.filter((s) => canOpenAdminScreen(s, (name) => held.has(name))).map((s) => s.id);
+        expect(open).toEqual(expect.arrayContaining(['translations', 'system-texts']));
+        expect(open).not.toContain('languages');
+        expect(ADMIN_SCREENS.find((s) => s.id === 'translations')?.read_permissions).toEqual(TRANSLATIONS_READ_PERMISSIONS);
+        for (const right of TRANSLATIONS_READ_PERMISSIONS) {
+            const only = (name: string) => name === right;
+            expect(canOpenAdminScreen(ADMIN_SCREENS.find((s) => s.id === 'translations')!, only), right).toBe(true);
+        }
     });
 });
