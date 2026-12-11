@@ -9,14 +9,7 @@ import { Select, Stack, Text } from '@mantine/core';
 import { ModalWrapper } from '../../shared/common/CustomModal/CustomModal';
 import type { TTranslationKind } from '../../../../shared';
 import type { ITranslationExportQuery } from '../../../../api/admin/translations.api';
-
-const KIND_OPTIONS = [
-    { value: '', label: 'All kinds' },
-    { value: 'page', label: 'Pages' },
-    { value: 'action', label: 'Actions' },
-    { value: 'navigation_item', label: 'Menus' },
-    { value: 'record', label: 'Records' },
-];
+import { TRANSLATION_KIND_OPTIONS } from './translation-kinds';
 
 const STATUS_OPTIONS = [
     { value: 'missing', label: 'Missing' },
@@ -108,7 +101,7 @@ export function TranslationExportDialog({
                 />
                 <Select
                     label="Kind"
-                    data={KIND_OPTIONS}
+                    data={TRANSLATION_KIND_OPTIONS}
                     value={kind}
                     onChange={(value) => setKind((value as TTranslationKind | '') ?? '')}
                     allowDeselect={false}

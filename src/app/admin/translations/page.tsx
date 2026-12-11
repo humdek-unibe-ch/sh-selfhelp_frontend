@@ -8,12 +8,12 @@ import { AdminPageContainer } from '../../components/shared/common/AdminPageCont
 import { TranslationsPage } from '../../components/cms/translations';
 import { AdminShell } from '../../components/cms/admin-shell/AdminShell';
 import { requireAdminPermission } from '../../_lib/admin-guard';
-import { PERMISSIONS } from '../../../types/auth/jwt-payload.types';
+import { TRANSLATIONS_READ_PERMISSIONS } from '../../../config/admin-screens';
 
 export const metadata = { title: 'Translations' };
 
 export default async function AdminTranslationsPage() {
-    await requireAdminPermission(PERMISSIONS.ADMIN_LANGUAGE_READ);
+    await requireAdminPermission([...TRANSLATIONS_READ_PERMISSIONS]);
     return (
         <AdminShell>
             <Suspense fallback={<LoadingScreen />}>

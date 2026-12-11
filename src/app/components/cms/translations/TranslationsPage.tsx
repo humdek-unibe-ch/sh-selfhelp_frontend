@@ -31,11 +31,12 @@ import {
     useTranslationImportPreviewMutation,
 } from '../../../../hooks/mutations/useTranslationMutations';
 import { usePublishVersionMutation } from '../../../../hooks/mutations/usePageVersionMutations';
-import { useAdminLanguages } from '../../../../hooks/useLanguages';
+import { usePublicLanguages } from '../../../../hooks/useLanguages';
 import { useAuthUser } from '../../../../hooks/useUserData';
 import { useQueryClient } from '@tanstack/react-query';
 import { REACT_QUERY_CONFIG } from '../../../../config/react-query.config';
 import { PERMISSIONS } from '../../../../types/auth/jwt-payload.types';
+import { TRANSLATIONS_WRITE_PERMISSIONS } from '../../../../config/admin-screens';
 import { isApiErrorCode } from '../../../../utils/api-error-texts';
 import { getApiErrorText } from '../../../../utils/mutation-error-handler';
 import type {
@@ -55,14 +56,7 @@ import { TranslationPagesToPublish } from './TranslationPagesToPublish';
 import { TranslationQueuedJobsModal } from './TranslationQueuedJobsModal';
 import { TranslationExportDialog } from './TranslationExportDialog';
 import { TranslationImportModal } from './TranslationImportModal';
-
-const KIND_OPTIONS = [
-    { value: '', label: 'All kinds' },
-    { value: 'page', label: 'Pages' },
-    { value: 'action', label: 'Actions' },
-    { value: 'navigation_item', label: 'Menus' },
-    { value: 'record', label: 'Records' },
-];
+import { TRANSLATION_KIND_OPTIONS } from './translation-kinds';
 
 const STATUS_OPTIONS = [
     { value: 'missing', label: 'Missing' },
@@ -85,6 +79,8 @@ function buildSaveEntry(entry: ITranslationEntry, value: string): ITranslationSa
         source_hash: entry.source_hash,
         seen_target_hash: entry.target_hash,
         expected_version: entry.expected_version,
+        // A section text is written through one of the pages that show it: the first one the caller may update.
+        ...(entry.context_page_ids.length > 0 ? { context_page_id: entry.context_page_ids[0] } : {}),
     };
 }
 
@@ -94,7 +90,7 @@ function buildSaveEntry(entry: ITranslationEntry, value: string): ITranslationSa
 export function TranslationsPage() {
     useTranslationLiveUpdates();
 
-    const { languages } = useAdminLanguages();
+    const { languages } = usePublicLanguages();
     const { permissionChecker } = useAuthUser();
     const summaryQuery = useTranslationSummary();
     const unpublishedQuery = useTranslationUnpublished();
@@ -105,11 +101,9 @@ export function TranslationsPage() {
     const publishMutation = usePublishVersionMutation();
     const queryClient = useQueryClient();
 
-    const canImportApply =
-        (permissionChecker?.hasPermission(PERMISSIONS.ADMIN_PAGE_UPDATE) ?? false) ||
-        (permissionChecker?.hasPermission(PERMISSIONS.ADMIN_ACTION_UPDATE) ?? false) ||
-        (permissionChecker?.hasPermission(PERMISSIONS.ADMIN_NAVIGATION_UPDATE) ?? false) ||
-        (permissionChecker?.hasPermission(PERMISSIONS.ADMIN_DATA_READ) ?? false);
+    const canImportApply = TRANSLATIONS_WRITE_PERMISSIONS.some(
+        (permission) => permissionChecker?.hasPermission(permission) ?? false,
+    );
 
     const canLoadVariables =
         permissionChecker?.hasPermission(PERMISSIONS.ADMIN_PAGE_READ) ?? false;
@@ -178,14 +172,23 @@ export function TranslationsPage() {
         return map;
     }, [languages, summaryQuery.data]);
 
-    const languageSelectData = useMemo(
-        () =>
-            (summaryQuery.data?.languages ?? []).map((lang) => ({
-                value: String(lang.language_id),
-                label: `${lang.language} (${lang.locale})`,
-            })),
-        [summaryQuery.data],
-    );
+    const languageSelectData = useMemo(() => {
+        const targets = (summaryQuery.data?.languages ?? []).map((lang) => ({
+            value: String(lang.language_id),
+            label: `${lang.language} (${lang.locale})`,
+        }));
+        // The summary leaves the default language out; it is a target only for system and global texts
+        const defaultLanguage = languages.find((lang) => lang.id === summaryQuery.data?.default_language_id);
+        return defaultLanguage
+            ? [
+                  ...targets,
+                  {
+                      value: String(defaultLanguage.id),
+                      label: `${defaultLanguage.language} (${defaultLanguage.locale}): system and global texts`,
+                  },
+              ]
+            : targets;
+    }, [languages, summaryQuery.data]);
 
     const onDraftChange = useCallback((unitId: string, value: string, entry: ITranslationEntry) => {
         const original = entry.target ?? '';
@@ -456,7 +459,7 @@ export function TranslationsPage() {
                         />
                         <Select
                             label="Kind"
-                            data={KIND_OPTIONS}
+                            data={TRANSLATION_KIND_OPTIONS}
                             value={filters.kind}
                             onChange={(value) =>
                                 setFilters((f) => ({

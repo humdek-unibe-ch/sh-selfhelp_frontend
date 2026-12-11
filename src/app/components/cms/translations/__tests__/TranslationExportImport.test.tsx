@@ -56,8 +56,34 @@ describe('TranslationExportDialog', () => {
             kind: 'page',
         });
     });
-});
 
+    it('offers the section kind', async () => {
+        const user = userEvent.setup();
+        const onExport = vi.fn();
+        renderWithProviders(
+            <TranslationExportDialog
+                opened
+                languageOptions={LANGUAGE_OPTIONS}
+                defaultLanguageId={3}
+                defaultKind="section"
+                defaultStatus="missing"
+                onClose={vi.fn()}
+                onExport={onExport}
+            />,
+        );
+
+        expect(await screen.findByRole('combobox', { name: 'Kind' })).toHaveValue('Sections');
+
+        await user.click(screen.getByRole('button', { name: 'Download' }));
+
+        expect(onExport).toHaveBeenCalledWith({
+            language_id: 3,
+            format: 'xliff',
+            status: 'missing',
+            kind: 'section',
+        });
+    });
+});
 const PREVIEW: ITranslationImportPreview = {
     language_id: 3,
     format: 'xliff',

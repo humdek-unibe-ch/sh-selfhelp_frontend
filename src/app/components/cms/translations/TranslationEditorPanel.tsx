@@ -29,6 +29,7 @@ import {
     liveMarkupCheck,
     markupCheckMessages,
 } from '../../../../utils/translation-markup';
+import { GLOBAL_VALUES_KEYWORD } from '../pages/configuration-page-editor/configurationFieldGroups';
 import { TranslationUnitEditor } from './TranslationUnitEditor';
 import { translationRefusalSentence } from './translation-refusal';
 import classes from './TranslationWorkArea.module.css';
@@ -37,12 +38,22 @@ function editorHref(entry: ITranslationEntry): string | null {
     switch (entry.kind) {
         case 'page':
             return `/admin/pages/${entry.item_id}`;
+        case 'section':
+            // A section text opens the page it is listed under (the lowest page the caller may read).
+            return entry.page_id === null ? null : `/admin/pages/${entry.page_id}`;
         case 'action':
             return `/admin/actions/${entry.item_id}`;
         case 'navigation_item':
+        case 'navigation_settings':
             return '/admin/navigation';
+        case 'asset':
+            return '/admin/assets';
         case 'record':
             return '/admin/data';
+        case 'system':
+            return '/admin/system-texts';
+        case 'global':
+            return `/admin/pages/${GLOBAL_VALUES_KEYWORD}`;
         default:
             return null;
     }

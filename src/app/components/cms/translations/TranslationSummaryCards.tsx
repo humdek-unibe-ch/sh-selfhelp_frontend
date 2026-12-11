@@ -6,13 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 import { Badge, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
 import type { ITranslationSummary } from '../../../../shared';
-
-const KIND_LABELS: Record<string, string> = {
-    page: 'Pages',
-    action: 'Actions',
-    navigation_item: 'Menus',
-    record: 'Records',
-};
+import { TRANSLATION_KIND_LABELS } from './translation-kinds';
 
 interface ITranslationSummaryCardsProps {
     summary: ITranslationSummary | undefined;
@@ -21,7 +15,8 @@ interface ITranslationSummaryCardsProps {
 }
 
 /**
- * One card per real language (not the effective default) with missing/total per kind (C4).
+ * One card per target language with missing/total per kind (C4); the effective default is listed
+ * when it has system or global units, the only kinds whose default text is edited here.
  */
 export function TranslationSummaryCards({
     summary,
@@ -70,7 +65,7 @@ export function TranslationSummaryCards({
                             <Group gap="xs">
                                 {lang.kinds.map((kind) => (
                                     <Badge key={kind.kind} variant="outline" size="sm">
-                                        {KIND_LABELS[kind.kind] ?? kind.kind}: {kind.missing}/{kind.total}
+                                        {TRANSLATION_KIND_LABELS[kind.kind] ?? kind.kind}: {kind.missing}/{kind.total}
                                     </Badge>
                                 ))}
                             </Group>

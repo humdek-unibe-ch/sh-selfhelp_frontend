@@ -43,8 +43,10 @@ export function TranslationUnitEditor({
     dataVariables,
     label = 'Target',
 }: ITranslationUnitEditorProps) {
-    const fieldType = entry.field_type;
     const format = entry.format;
+    // A system text has no field type of its own; an HTML one (a mail body) is block markup, so it gets the rich
+    // editor the System texts screen uses: the single-line editor would drop its tags and links.
+    const fieldType = entry.kind === 'system' && format === 'html' ? 'textarea' : entry.field_type;
     const fieldId = fieldIdFromUnit(entry.unit_id);
     const emailStyles =
         entry.kind === 'page' &&

@@ -12,7 +12,7 @@ import { useEffect } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminTranslationsApi } from '../api/admin/translations.api';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
-import { LANGUAGE_INDEPENDENT_ID, type ITranslationEntriesQuery } from '../shared';
+import { type ITranslationEntriesQuery } from '../shared';
 import { subscribeSyncTags } from '../utils/sync-tags.utils';
 
 const QUERY_KEYS = REACT_QUERY_CONFIG.QUERY_KEYS;
@@ -70,7 +70,7 @@ export function useTranslationEntries(query: ITranslationEntriesQuery | null) {
         queryFn: () => AdminTranslationsApi.getEntries(query!),
         ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
         placeholderData: keepPreviousData,
-        enabled: query !== null && query.language_id > LANGUAGE_INDEPENDENT_ID,
+        enabled: query !== null && query.language_id > 0,
     });
 }
 

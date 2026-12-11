@@ -38,6 +38,8 @@ function entry(partial: Partial<ITranslationEntry> & Pick<ITranslationEntry, 'un
         target_hash: '',
         missing: true,
         can_update: true,
+        page_id: null,
+        context_page_ids: [],
         locked_by: null,
         expected_version: null,
         ...partial,
@@ -104,6 +106,23 @@ const CODE_ENTRY = entry({
     context: 'home › code (section 50) › Code',
     source: 'if (a && b < c) {{x}}',
     variables: { context: 'section', id: 50 },
+});
+
+// A section text is one unit however many pages show it: listed under the lowest readable page (13) and
+// writable through two pages (13 and 21).
+const SECTION_ENTRY = entry({
+    unit_id: 'text:section:45:title',
+    kind: 'section',
+    item_id: 45,
+    item_label: 'hero',
+    page_id: 13,
+    context_page_ids: [13, 21],
+    field_type: 'text',
+    field_name: 'title',
+    format: 'text',
+    context: 'about › hero (section 45) › Title',
+    source: 'Willkommen',
+    variables: null,
 });
 
 const C3_RESPONSE: ITranslationEntriesResponse = {
@@ -188,7 +207,7 @@ vi.mock('../../../../../api/admin/page-version.api', () => ({
 }));
 
 vi.mock('../../../../../hooks/useLanguages', () => ({
-    useAdminLanguages: () => ({
+    usePublicLanguages: () => ({
         languages: [
             { id: 2, locale: 'de-CH', language: 'Deutsch' },
             { id: 3, locale: 'en-GB', language: 'English' },
@@ -271,14 +290,20 @@ vi.mock('../../shared/field-components/MonacoEditorField', () => ({
     ),
 }));
 
+import { AdminTranslationsApi } from '../../../../../api/admin/translations.api';
 import { TranslationsPage } from '../TranslationsPage';
 import { translationRefusalSentence } from '../translation-refusal';
+
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call.
+Element.prototype.scrollIntoView = vi.fn();
 
 describe('TranslationsPage', () => {
     beforeEach(() => {
         saveEntries.mockReset();
         publishNewVersion.mockReset();
         getVariables.mockClear();
+        vi.mocked(AdminTranslationsApi.getSummary).mockResolvedValue(C4_SUMMARY);
+        vi.mocked(AdminTranslationsApi.getEntries).mockResolvedValue(C3_RESPONSE);
         hasPermission.mockReset();
         hasPermission.mockReturnValue(true);
         saveEntries.mockResolvedValue({
@@ -300,6 +325,27 @@ describe('TranslationsPage', () => {
     it('shows Import when the caller holds an apply right', async () => {
         renderWithProviders(<TranslationsPage />);
         expect(await screen.findByTestId('open-import')).toBeInTheDocument();
+    });
+
+    it('shows Import to a system text editor (admin.text.update only)', async () => {
+        hasPermission.mockImplementation((name?: string) => name === 'admin.text.update');
+        renderWithProviders(<TranslationsPage />);
+        expect(await screen.findByTestId('open-import')).toBeInTheDocument();
+    });
+
+    it('offers the default language as a target for system and global texts, and every kind', async () => {
+        renderWithProviders(<TranslationsPage />);
+        await screen.findByTestId('translation-entry-list');
+
+        fireEvent.click(screen.getByRole('combobox', { name: 'Language' }));
+        expect(
+            await screen.findByRole('option', { name: 'Deutsch (de-CH): system and global texts', hidden: true }),
+        ).toBeInTheDocument();
+
+        fireEvent.click(screen.getByTestId('filter-kind'));
+        for (const kind of ['System texts', 'Global values', 'Assets', 'Navigation settings', 'Plugin items']) {
+            expect(await screen.findByRole('option', { name: kind, hidden: true })).toBeInTheDocument();
+        }
     });
 
     it('renders grouped list with plain-text source and editor by format', async () => {
@@ -330,6 +376,26 @@ describe('TranslationsPage', () => {
 
         fireEvent.click(screen.getByTestId(`entry-row-${CODE_ENTRY.unit_id}`));
         expect(await screen.findByTestId('monaco-target')).toBeInTheDocument();
+    });
+
+    it('edits an html system text (a mail body) in the rich editor, as the System texts screen does', async () => {
+        const mailBody = entry({
+            unit_id: 'system:mail.confirm.body',
+            kind: 'system',
+            item_id: 0,
+            item_label: 'confirm',
+            field_type: 'text',
+            field_name: null,
+            format: 'html',
+            context: 'confirm › mail.confirm.body',
+            source: '<h2>Welcome</h2><p><a href="{{system.special.activation_link}}" class="email-button">Validate</a></p>',
+            variables: null,
+        });
+        vi.mocked(AdminTranslationsApi.getEntries).mockResolvedValue({ ...C3_RESPONSE, total: 1, entries: [mailBody] });
+        renderWithProviders(<TranslationsPage />);
+
+        expect(await screen.findByTestId('rich-text-target')).toBeInTheDocument();
+        expect(screen.queryByTestId('mention-text-target')).not.toBeInTheDocument();
     });
 
     it('menu format text uses a plain input and Save sends the plain string', async () => {
@@ -504,8 +570,66 @@ describe('TranslationsPage', () => {
         expect(second.queued_jobs).toBe('apply_text');
     });
 
-    it('renders C6 and calls the publish route', async () => {
-        const { AdminTranslationsApi } = await import('../../../../../api/admin/translations.api');
+    it('opens a section text at the page it is listed under and saves it through the first page the caller may update', async () => {
+        vi.mocked(AdminTranslationsApi.getEntries).mockResolvedValue({
+            ...C3_RESPONSE,
+            total: 1,
+            entries: [SECTION_ENTRY],
+        });
+        saveEntries.mockResolvedValue({
+            saved: 1,
+            unchanged: 0,
+            refused: 0,
+            results: [{ unit_id: SECTION_ENTRY.unit_id, status: 'saved' }],
+            actions_with_queued_jobs: [],
+        } satisfies ITranslationSaveResponse);
+
+        renderWithProviders(<TranslationsPage />);
+
+        expect(await screen.findByTestId('open-in-editor')).toHaveAttribute('href', '/admin/pages/13');
+
+        fireEvent.change(await screen.findByTestId('plain-text-target'), { target: { value: 'Welcome' } });
+        fireEvent.click(screen.getByTestId('translation-save-and-next'));
+
+        await waitFor(() => expect(saveEntries).toHaveBeenCalled());
+        const body = saveEntries.mock.calls[0][0] as ITranslationSaveRequest;
+        expect(body.entries).toEqual([
+            {
+                unit_id: SECTION_ENTRY.unit_id,
+                value: 'Welcome',
+                source_hash: SECTION_ENTRY.source_hash,
+                seen_target_hash: '',
+                expected_version: null,
+                context_page_id: 13,
+            },
+        ]);
+    });
+
+    it('offers the Sections kind in the filter and labels it on the summary cards', async () => {
+        Element.prototype.scrollIntoView = vi.fn();
+        vi.mocked(AdminTranslationsApi.getSummary).mockResolvedValue({
+            default_language_id: 2,
+            languages: [
+                {
+                    language_id: 3,
+                    locale: 'en-GB',
+                    language: 'English',
+                    kinds: [{ kind: 'section', missing: 2, total: 3 }],
+                },
+            ],
+        });
+
+        renderWithProviders(<TranslationsPage />);
+
+        expect(await screen.findByText('Sections: 2/3')).toBeInTheDocument();
+
+        const kind = screen.getByRole('combobox', { name: 'Kind' });
+        kind.focus();
+        fireEvent.keyDown(kind, { key: 'Enter' });
+        expect(screen.getByRole('option', { name: 'Sections', hidden: true })).toBeInTheDocument();
+    });
+
+    it('renders C6 and calls the publish route', async () => {        const { AdminTranslationsApi } = await import('../../../../../api/admin/translations.api');
         vi.mocked(AdminTranslationsApi.getUnpublished).mockResolvedValueOnce({
             pages: [
                 {
