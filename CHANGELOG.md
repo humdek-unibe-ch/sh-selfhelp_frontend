@@ -10,17 +10,83 @@ Format: each release gets a `## vX.Y.Z` heading followed by grouped
 bullets under **Added**, **Changed**, **Fixed**, and **Removed**.
 No engineering diary, no implementation detail — that belongs in
 `dev_log.md`. Architectural rationale belongs in
-`docs/architecture/ssr-bff-architecture.md`.
+the architecture document `ssr-bff-architecture.md`.
 
 ## Unreleased
 
+Release as **v0.3.0**: needs core 0.3.0 (`supports.core` `>=0.3.0 <0.4.0`) and
+`@selfhelp/shared` 1.38.0.
+
 ### Removed
+- The English label constants of the visitor components (`FORM_LIST_TEXT`,
+  `ON_BEHALF_TEXT`); `noBuiltInLabels.test.ts` keeps them out.
+- The language-independent literal guard (`language-independent-literal.test.ts`):
+  there is no language that means "all" any more.
+- The `option_labels` field and the `global_fields` of a section: the label of an
+  option is a text of that option, and the five settings of a section are
+  properties like the others.
 - The unused `profile-link` account-menu chain (`getProfilePagesSSR`,
   `selectProfilePages`, and the SSR profile-pages prop on the site header). The
   signed-in account menu is always Profile and Log out.
 - Mantine `*Alias` type aliases kept only for old imports.
 
 ### Changed
+- Texts of sections and pages come from the text store (task
+  `2026-12-04-text-store`, part 1). The section inspector has one language switch
+  for all its texts; a language that has no text shows the default language's text
+  greyed out, with a button that removes the text again. Languages are numbered
+  from 1 and no value is "language independent": the five settings of a section
+  (condition, data configuration, CSS, mobile CSS, debug) are ordinary
+  properties, saved with `propertyFields` like the others. The label of an option
+  is a text of the option (`options.<code>`) edited in the option grid; the code
+  of a saved option is read-only, and a save that reuses a code earlier data used
+  shows the notice "Option values already in use". The select, radio, combobox and
+  segmented-control styles draw the label the server fills into every option, or
+  the code. Section and page bundles are `selfhelp/section-bundle` and
+  `selfhelp/page-bundle` version `3.0` (`properties` and `texts`); the six
+  CMS-in-CMS bundles, the page examples and the section examples are converted,
+  and an older bundle is refused. Needs the backend of this task and
+  `@selfhelp/shared` 1.38.0 (installed from the sibling build until the release
+  pins it).
+- The page version comparison reads the new snapshot: a section's texts under
+  `translations`, its properties under `properties`, the settings flat on the
+  section, and the page's texts and properties under `page.fields` and
+  `page.properties`; the language ids start at 1.
+- `npm run validate:ai-examples` checks `3.0` bundles (envelope, `properties` and
+  `texts`, the text keys of option items) and `scripts/refresh-style-schema-snapshot.mjs`
+  refreshes the style schema snapshot from the backend's style audit.
+  `npm run audit:cms-css` reads `list_row_css` as a plain property again.
+  `scripts/build-cms-example-bundles.mjs` still writes the `2.0` shape and stops
+  with a message until it is ported to `3.0`.
+- The Translations screen lists a text of a section as one unit, however many pages
+  show the section: a **Sections** kind in the filter, the export and the summary
+  cards, **Open in editor** goes to the page the unit is listed under, and a save
+  names the page it goes through.
+- Every text of the editors goes through the one text input of the section
+  inspector (task `2026-12-04-text-store`, part 5): column headers, control and
+  choice labels, quick-action buttons and questions, slider marks, fields-map
+  headers, action subjects and bodies, menu labels, the logo alt and asset alt
+  texts. A new control or quick action gets a generated id; the id of a saved
+  item is read-only. The visitor styles draw the labels the server fills in.
+- The built-in visitor labels (entry lists, on-behalf picker, entry table, login,
+  reset password and the other visitor styles) come from the system texts of
+  `GET /texts/web` in the visitor's language (`useSystemText`), with the English
+  text until they are loaded. Every visitor request names the visitor's language
+  (`language_id`), so the server's messages arrive in it.
+- Errors: the code is read from `error`, the text shown is the server's `message`
+  (`getApiErrorText`, `getApiErrorCode`); a refused login shows the server's
+  message in the visitor's language.
+- The Translations screen opens on any one read right of the translation
+  workbench, lists every kind (pages, sections, actions, menus, navigation
+  settings, assets, records, plugin items, global values, system texts), offers
+  the default language for system and global texts, and **Open in editor** goes
+  to the System texts screen or the global values for those kinds.
+- The mail texts on `sh-mail-config` and the nine update texts on
+  `sh-mobile-config` are system texts shown in place, with their own language
+  switch and **Save texts**; a body without its required link is refused with the
+  server's message.
+- Text-like values (`Q&amp;A`) show as characters and a value never keeps an
+  event handler (`TextStyle`).
 - Changed (refactor, task `2026-12-08-architecture-cleanup`, part 2): the five
   F576 `fetch` call sites go through `src/api/` (`plugins-manifest`,
   `live-preview`, `AuthApi.probeUserDataSession`); `IAclPage` lives in
@@ -42,10 +108,20 @@ No engineering diary, no implementation detail — that belongs in
   parallel workers.
 
 ### Added
+- The **System texts** screen (`/admin/system-texts`, `admin.text.read`): every
+  built-in text grouped by area (server, web, mobile, mail) with its source in
+  each language (built-in, inherited, changed); `admin.text.update` saves and
+  resets overrides. Found by the admin search.
+- The global values (`{{globals.<name>}}`) are edited on `sh-global-values` with
+  their history.
+- Actions: **Export** of the selected actions and **Import** of an action bundle
+  (`admin.action.create`); a refused import of actions, menus or assets lists
+  every problem with its path.
+- History of menus and of the navigation settings.
 - ESLint layer rules (`selfhelp/layers` in `eslint.config.mjs`, task
   `2026-12-07-structure-checks`): no `fetch` / default `axios` outside
   `src/api/` (and the server-side BFF doors), and `src/api/` / `src/utils/` /
-  `src/types/` import no `app/components`. Today's six breaks are listed F576
+  `src/types/` import no `src/app/components`. Today's six breaks are listed F576
   exceptions; the list only shrinks. See `docs/developer/architecture-layers.md`.
 - A kept-alive QA stack for quick screen checks: `npm run e2e:up` starts the test
   backend (port 8100) and `next dev` (port 3100) and keeps them running,
@@ -73,9 +149,8 @@ No engineering diary, no implementation detail — that belongs in
   site theme does not reach. The SurveyJS survey follows the site language.
   Needs `@selfhelp/shared` with these fields (1.33.0 or later; 1.36.0 is pinned).
 - The **Mobile app** configuration page (`sh-mobile-config`) groups its update
-  texts into two cards in the page editor: "Update required screen" and
-  "Update available hint" (same grouping pattern as mail templates). Needs a
-  backend that seeds that page.
+  texts (the system texts `mobile.update_*`) into two cards: "Update required
+  screen" and "Update available hint" (same grouping as the mail texts).
 - Configuration pages scroll again when they are longer than the window
   (`sh-mail-config`, `sh-mobile-config`).
 - Collapsing and expanding a card that holds a code editor (for example
@@ -83,6 +158,42 @@ No engineering diary, no implementation detail — that belongs in
   sections everywhere keep their content mounted and only hide it.
 
 ### Fixed
+- The section inspector no longer shows "TYPE ID · UNDEFINED" and an empty
+  "Type" cell, and Add Section no longer shows an empty badge beside a chosen
+  style: the backend sends no style type, so the style types no longer declare
+  one (B22).
+- The translation hints of the admin editors ('has no text: visitors see …'),
+  a new asset's alt and the Assets list name the CMS default language the
+  server marks, not the first language; saving the CMS preferences refreshes it
+  (B19, F631).
+- The section inspector takes the CMS default language from `/languages`
+  (`isDefault`), not from the CMS preferences, which restricted editors may not
+  read (D261).
+- Scheduled Jobs → job details: the body of an HTML email is readable in the
+  dark colour scheme; it sat as light grey text on a fixed light background.
+- A scheduled job's details no longer flash "Failed to load job details" while
+  the job loads, nor "Scheduled Job ID: undefined" while the dialog fades out.
+- Navigation → Export / import → Import takes the `3.0` menu bundles the core
+  exports; it refused every current bundle as not `v2.0`.
+- An import of a bundle of another version (for example a `2.0` page bundle)
+  says why it is refused ('Only bundles of version "3.0" can be imported. …')
+  instead of "Bad Request": a refusal whose message is only the HTTP reason
+  phrase shows its `data.detail`.
+- Configuration pages save a changed property again (for example the default
+  language on CMS preferences): the editor wrote the change to language 1 while
+  the save sends the value without a language, so the old value was sent.
+- A new action, and a block, job or reminder added in the action editor, can
+  be saved again: each gets its own key when it is created, so its mail
+  subject and body are stored under that key. Before, their text keys named
+  the position (`block_0.job_0.notification.subject`) and the server refused
+  the save with `action_text_index_key`.
+- A select field on a page shows its label as text again. Before, a label
+  written in the rich editor showed its markup
+  (`<p class="single-line-paragraph">…</p>`).
+- The Translations screen edits an HTML system text (a mail body) in the rich
+  editor, as the System texts screen does. Before, it used the single-line
+  editor, which dropped the headings, paragraphs and the activation link, so
+  the server refused every save.
 - The Plugins admin safe-mode alert names `php bin/console selfhelp:safe-mode
   --disable` (the removed `selfhelp:plugin:safe-mode` command is gone).
 - `npm run e2e:up` no longer opens console windows on Windows.
@@ -1199,7 +1310,7 @@ navigation contract v2 plus the `show-user-input` → `entry-table` rename).
 ### Removed
 - `config` handling on menus (`config.footer_layout` replaced by the preset).
 - Child-source / auto-include UI assumptions and the legacy
-  `src/types/navigation/navigation.types.ts` vocabulary file.
+  `navigation.types.ts` vocabulary file.
 - v1.0 bundle import support and fixtures.
 - The pill-tab-only child-page navigation (now one of the `children_nav`
   modes) and the old header `AdminButton`.
@@ -2317,7 +2428,7 @@ stays `>= 0.1.21`.
 
 ### Removed
 - **Duplicate HeroUI-named style folder.** Deleted
-  `src/app/components/frontend/styles/mantine/heroui/` (13 renderers + a local
+  the `heroui/` folder of the Mantine styles (13 renderers + a local
   `intentColor.ts`). The frontend renders Mantine only; those styles (`dialog`,
   `popover`, `menu`, `menu-item`, `toast`, `skeleton`, `skeleton-group`,
   `spinner`, `tag`, `tag-group`, `search-field`, `input-group`, `input-otp`) are
@@ -2693,7 +2804,7 @@ stays `>= 0.1.21`.
 
 ### Changed
 - **System/update types now come from `@selfhelp/shared@1.6.0`**: the
-  in-tree mirror (`src/types/responses/admin/system.types.ts`) is deleted —
+  in-tree mirror (`system.types.ts`) is deleted —
   it only existed while the published shared package predated the system
   contracts. `ISystemVersion`, `IUpdatePreflight`, `IUpdateStatus`,
   `IUpdateStatusManager`, … are imported from the shared bridge
@@ -2956,7 +3067,7 @@ See [docs/developer/system-maintenance-admin.md](docs/developer/system-maintenan
   pushed over the same Mercure SSE connection: clicking **Stop** in
   one tab clears the banner in every other tab and on every other
   device of the same user within milliseconds. Wire contract is
-  documented in `docs/architecture/ssr-bff-architecture.md` and at the
+  documented in `ssr-bff-architecture.md` and at the
   top of `useAclEventStream.ts`.
 - `useStopImpersonate` mutation hook (in `src/hooks/useUsers.ts`) that
   the impersonation banner now uses for the **Stop** button. The hook
@@ -3078,7 +3189,7 @@ See [docs/developer/system-maintenance-admin.md](docs/developer/system-maintenan
   rewritten to `mantine_group_wrap` (`'wrap'` → `'1'`, `'nowrap'` →
   `'0'`) and `mantine_spacing` on `simple-grid` is removed (only
   `mantine_vertical_spacing` is registered). A new idempotent script,
-  `scripts/fix-ai-examples.mjs`, patches both patterns across every
+  `fix-ai-examples.mjs`, patches both patterns across every
   curated example.
 
 ## v0.1.0 — 2026-04
@@ -3222,7 +3333,7 @@ TanStack Query.
   `REAL_TIME`, `DEFAULT`. Every `useQuery` picks one tier; no legacy
   alias remains.
 - Pages are fetched by **keyword** instead of by numeric id. Rationale
-  in `docs/architecture/ssr-bff-architecture.md` §5.
+  in `ssr-bff-architecture.md` §5.
 - Admin store keeps `selectedKeyword` (a string) instead of a deep page
   object, so inspector edits no longer re-render the tree.
 - Language selection writes `sh_lang` cookie and scopes invalidation to
@@ -3268,8 +3379,8 @@ TanStack Query.
   seeded into the CMS by a backend Doctrine migration and rendered by
   the slug catch-all. The hardcoded `/privacy` link in
   `WebsiteFooter.tsx` was also removed.
-- `src/app/no-access/page.tsx` and
-  `src/app/two-factor-authentication/page.tsx` — both were static
+- The `page.tsx` files of `no-access` and
+  `two-factor-authentication` — both were static
   re-exports that took precedence over the slug catch-all and
   prevented the CMS-managed pages from rendering. The static
   `/auth/login` and `/auth/two-factor-authentication` routes are
@@ -3286,7 +3397,7 @@ TanStack Query.
 - `CORS_CONFIG` block, `isRefreshing` dead code in `AuthButton`,
   `useInvalidateUserData`, the standalone `/api/auth/refresh` and
   `/api/auth/me` routes (folded into the catch-all), and the
-  pre-existing `src/api/server.api.ts`.
+  pre-existing `server.api.ts`.
 - Direct `dompurify` import — every sanitizer now goes through
   `isomorphic-dompurify`.
 
