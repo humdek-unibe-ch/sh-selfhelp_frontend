@@ -5,8 +5,10 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useState, type ReactNode } from 'react';
-import { Button, Card, Group, Stack } from '@mantine/core';
-import { IconRefresh, IconRestore } from '@tabler/icons-react';
+import { Badge, Button, Card, Collapse, Group, Stack } from '@mantine/core';
+import { useReducedMotion } from '@mantine/hooks';
+import { IconFilter, IconRefresh, IconRestore } from '@tabler/icons-react';
+import { useFilterCardOpen } from '../../../store/filterCard.store';
 
 function isEmptyFilterValue(value: unknown): boolean {
   return value === undefined || value === null || value === '';
@@ -34,6 +36,24 @@ export function sameFilterValues(draft: object, applied: object): boolean {
     if (!sameFilterValue(a[key], b[key])) return false;
   }
   return true;
+}
+
+/** Keys of a list's params that page or sort the list rather than filter it. */
+const NOT_FILTERS = new Set(['page', 'pageSize', 'page_size', 'sort', 'sortBy', 'sortDirection', 'sort_direction']);
+
+/**
+ * How many filters differ from the screen's defaults, for the count on the Filters button. Paging and sorting
+ * keys do not count; a default that filters (e.g. "open" items only) does not count either.
+ */
+export function appliedFilterCount(applied: object, defaults: object): number {
+  const a = applied as Record<string, unknown>;
+  const d = defaults as Record<string, unknown>;
+  const keys = new Set([...Object.keys(a), ...Object.keys(d)]);
+  let count = 0;
+  for (const key of keys) {
+    if (!NOT_FILTERS.has(key) && !sameFilterValue(a[key], d[key])) count += 1;
+  }
+  return count;
 }
 
 interface FilterActionsProps {
@@ -106,6 +126,11 @@ interface IFilterCardProps {
   children: ReactNode;
   /** Usually `<FilterActions />`. */
   actions: ReactNode;
+  /**
+   * The list screen's id: the card is folded until the screen's `FilterToggleButton` (same id) opens it, and the
+   * choice is kept per browser. Without it the card is always shown (e.g. inside a modal).
+   */
+  screenId?: string;
 }
 
 /**
@@ -113,8 +138,10 @@ interface IFilterCardProps {
  * when they do not fit, and the buttons on a line of their own at the right, so a half-filled line never mixes
  * fields and buttons. A field that should take the free width sets `style={{ flex: '1 1 <min>px' }}`.
  */
-export function FilterCard({ children, actions }: IFilterCardProps) {
-  return (
+export function FilterCard({ children, actions, screenId }: IFilterCardProps) {
+  const reduceMotion = useReducedMotion();
+  const folding = useFilterCardOpen(screenId ?? '');
+  const card = (
     <Card withBorder p="md">
       <Stack gap="md">
         <Group gap="md" align="flex-end">
@@ -123,5 +150,42 @@ export function FilterCard({ children, actions }: IFilterCardProps) {
         <Group justify="flex-end">{actions}</Group>
       </Stack>
     </Card>
+  );
+  if (!screenId) return card;
+  return (
+    <Collapse expanded={folding.opened} id={`${screenId}-filters`} transitionDuration={reduceMotion ? 0 : 250}>
+      {card}
+    </Collapse>
+  );
+}
+
+interface IFilterToggleButtonProps {
+  /** The same id as the screen's `FilterCard`. */
+  screenId: string;
+  /** How many filters are applied (`appliedFilterCount`), shown so a folded card still says the list is filtered. */
+  appliedCount: number;
+}
+
+/** The header button that opens and folds the screen's filter card (DESIGN.md filter card). */
+export function FilterToggleButton({ screenId, appliedCount }: IFilterToggleButtonProps) {
+  const { opened, toggle } = useFilterCardOpen(screenId);
+  return (
+    <Button
+      variant={opened ? 'light' : 'default'}
+      leftSection={<IconFilter size={16} />}
+      rightSection={
+        appliedCount > 0 ? (
+          <Badge size="sm" circle aria-hidden="true">
+            {appliedCount}
+          </Badge>
+        ) : undefined
+      }
+      aria-label={appliedCount > 0 ? `Filters, ${appliedCount} applied` : 'Filters'}
+      aria-expanded={opened}
+      aria-controls={`${screenId}-filters`}
+      onClick={toggle}
+    >
+      Filters
+    </Button>
   );
 }

@@ -2,11 +2,11 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
-import { FilterActions, FilterCard, sameFilterValues } from '../FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../FilterControls';
 
 function renderActions(props: Partial<Parameters<typeof FilterActions>[0]> = {}) {
     return renderWithProviders(
@@ -71,5 +71,57 @@ describe('FilterCard', () => {
         expect(buttonsLine).not.toBe(fieldsLine);
         expect(fieldsLine?.contains(screen.getByRole('button', { name: 'Apply Filters' }))).toBe(false);
         expect(fieldsLine?.compareDocumentPosition(buttonsLine as Node) ?? 0).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+});
+
+describe('FilterToggleButton', () => {
+    beforeEach(() => localStorage.clear());
+
+    it('starts with the filter card folded and opens and folds it, telling assistive tech which card it controls', async () => {
+        renderWithProviders(
+            <>
+                <FilterToggleButton screenId="list" appliedCount={0} />
+                <FilterCard screenId="list" actions={null}>
+                    <span>Search field</span>
+                </FilterCard>
+            </>,
+        );
+        const button = screen.getByRole('button', { name: 'Filters' });
+        const card = document.getElementById('list-filters');
+        expect(button).toHaveAttribute('aria-controls', 'list-filters');
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+        expect(card).toHaveAttribute('aria-hidden', 'true');
+
+        await userEvent.click(button);
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        expect(card).not.toHaveAttribute('aria-hidden', 'true');
+
+        await userEvent.click(button);
+        expect(card).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('shows how many filters are applied, so a folded card still says the list is filtered', () => {
+        renderWithProviders(<FilterToggleButton screenId="list" appliedCount={2} />);
+        expect(screen.getByRole('button', { name: 'Filters, 2 applied' })).toHaveTextContent('2');
+    });
+
+    it('a card without a screen id (e.g. in a modal) is always shown', () => {
+        renderWithProviders(
+            <FilterCard actions={null}>
+                <span>Search field</span>
+            </FilterCard>,
+        );
+        expect(screen.getByText('Search field')).toBeVisible();
+    });
+});
+
+describe('appliedFilterCount', () => {
+    it('counts filters that differ from the defaults, not paging or sorting', () => {
+        expect(appliedFilterCount({ page: 3, pageSize: 50, sort: 'name', search: '', status: undefined }, {})).toBe(0);
+        expect(appliedFilterCount({ search: 'ann', status: 'active', page: 1 }, {})).toBe(2);
+    });
+
+    it('does not count a default that filters', () => {
+        expect(appliedFilterCount({ status: 'missing', kind: 'page' }, { status: 'missing', kind: '' })).toBe(1);
     });
 });
