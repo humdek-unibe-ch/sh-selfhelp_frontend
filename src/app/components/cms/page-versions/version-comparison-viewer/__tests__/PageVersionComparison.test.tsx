@@ -15,9 +15,13 @@ const FIELD_INFO = {
     button: { open_in_new_tab: { title: 'Open in New Tab', type: 'checkbox', translatable: false } },
 };
 
-function section(id: number, styleName: string, name: string, translations: Record<string, Record<string, string>> = {}, children: unknown[] = []) {
+/** A stored section: the texts by language id, its properties by name, the five settings flat on it. */
+function section(
+    id: number, styleName: string, name: string, translations: Record<string, Record<string, string>> = {}, children: unknown[] = [],
+    properties: Record<string, string> = {},
+) {
     return {
-        id, style_name: styleName, section_name: name, css: null, condition: null, data_config: null, children,
+        id, style_name: styleName, section_name: name, css: null, condition: null, data_config: null, children, properties,
         translations: Object.fromEntries(Object.entries(translations).map(([language, fields]) => [
             language, Object.fromEntries(Object.entries(fields).map(([field, content]) => [field, { content }])),
         ])),
@@ -25,7 +29,7 @@ function section(id: number, styleName: string, name: string, translations: Reco
 }
 
 function render(older: unknown, newer: unknown) {
-    const changes = compareVersionStructures(older, newer, { fieldInfo: FIELD_INFO, languageNames: { 2: 'German', 3: 'English' } });
+    const changes = compareVersionStructures(older, newer, { fieldInfo: FIELD_INFO, languageNames: { 1: 'German', 2: 'English' } });
     return renderWithProviders(
         <PageVersionComparison changes={changes} summary={summarizePageChanges(changes, 'Version 5')} olderJson={older} newerJson={newer} />,
     );
@@ -33,13 +37,13 @@ function render(older: unknown, newer: unknown) {
 
 describe('PageVersionComparison', () => {
     const older = { page: { keyword: 'welcome', sections: [
-        section(1, 'card', 'welcome', {}, [section(2, 'text', 'intro', { 2: { text: 'Hallo' }, 3: { text: 'Hello' } })]),
+        section(1, 'card', 'welcome', {}, [section(2, 'text', 'intro', { 1: { text: 'Hallo' }, 2: { text: 'Hello' } })]),
         section(9, 'image', 'logo'),
     ] } };
     const newer = { page: { keyword: 'welcome', sections: [
         section(1, 'card', 'welcome', {}, [
-            section(2, 'text', 'intro', { 2: { text: 'Hallo zusammen' }, 3: { text: 'Hello' } }),
-            section(3, 'button', 'save', { 1: { open_in_new_tab: '1' } }),
+            section(2, 'text', 'intro', { 1: { text: 'Hallo zusammen' }, 2: { text: 'Hello' } }),
+            section(3, 'button', 'save', {}, [], { open_in_new_tab: '1' }),
         ]),
     ] } };
 
@@ -92,8 +96,8 @@ describe('PageVersionComparison', () => {
     });
 
     it('marks every row of a language that mixes kinds, the added one green with a hidden "Added" label', async () => {
-        const mixedOlder = { page: { sections: [section(2, 'text', 'intro', { 2: { text: 'Hallo' } }), section(4, 'text', 'note')] } };
-        const mixedNewer = { page: { sections: [section(2, 'text', 'intro', { 2: { text: 'Hallo zusammen' } }), section(4, 'text', 'note', { 2: { text: 'Neu' } })] } };
+        const mixedOlder = { page: { sections: [section(2, 'text', 'intro', { 1: { text: 'Hallo' } }), section(4, 'text', 'note')] } };
+        const mixedNewer = { page: { sections: [section(2, 'text', 'intro', { 1: { text: 'Hallo zusammen' } }), section(4, 'text', 'note', { 1: { text: 'Neu' } })] } };
         render(mixedOlder, mixedNewer);
 
         await userEvent.click(screen.getByRole('button', { name: /German/ }));
@@ -105,7 +109,7 @@ describe('PageVersionComparison', () => {
 
     it('keeps the rows of a language that is only added plain: its header says it', async () => {
         const plainOlder = { page: { sections: [section(2, 'text', 'intro'), section(4, 'text', 'note')] } };
-        const plainNewer = { page: { sections: [section(2, 'text', 'intro', { 3: { text: 'Hello' } }), section(4, 'text', 'note', { 3: { text: 'New' } })] } };
+        const plainNewer = { page: { sections: [section(2, 'text', 'intro', { 2: { text: 'Hello' } }), section(4, 'text', 'note', { 2: { text: 'New' } })] } };
         render(plainOlder, plainNewer);
 
         const control = screen.getByRole('button', { name: /English/ });
@@ -121,13 +125,13 @@ describe('PageVersionComparison', () => {
             page: { sections: [
                 ...Array.from({ length: 12 }, (_, i): unknown => section(100 + i, 'text', `t${i}`, texts(i))),
                 {
-                    ...section(1, 'button', 'save', { 1: { open_in_new_tab: css ? '1' : '0' } }),
+                    ...section(1, 'button', 'save', {}, [], { open_in_new_tab: css ? '1' : '0' }),
                     css, css_mobile: css, condition: css ? '{"==":[1,1]}' : null, data_config: css ? '[]' : null, section_name: css ? 'save-new' : 'save',
                 },
             ] },
         });
-        const older = sections((i) => ({ 2: { text: `Alt ${i}` } }), '');
-        const newer = sections((i) => ({ 2: { text: `Neu ${i}` } }), 'p-4');
+        const older = sections((i) => ({ 1: { text: `Alt ${i}` } }), '');
+        const newer = sections((i) => ({ 1: { text: `Neu ${i}` } }), 'p-4');
         const removedOnly = { page: { sections: [] } };
         render(older, newer);
 

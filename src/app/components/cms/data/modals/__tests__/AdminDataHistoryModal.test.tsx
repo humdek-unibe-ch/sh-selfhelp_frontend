@@ -190,7 +190,7 @@ describe('AdminDataHistoryModal (contract 6)', () => {
 
     it('shows the server reason when a restore is refused', async () => {
         restoreMock.mockResolvedValueOnce(preview([titleChange], []));
-        restoreMock.mockRejectedValueOnce({ response: { status: 403, data: { error: 'Missing update grant on news' } } });
+        restoreMock.mockRejectedValueOnce({ response: { status: 403, data: { error: 'access_denied', message: 'Missing update grant on news' } } });
         const panel = await openPreview();
         await userEvent.click(await within(panel).findByRole('button', { name: 'Restore' }));
         expect(await screen.findByText('Missing update grant on news')).toBeInTheDocument();

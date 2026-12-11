@@ -5,7 +5,6 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { Alert, Badge, Group, Stack, Text } from '@mantine/core';
-import { isLanguageIndependent } from '@selfhelp/shared';
 import type {
     IFormListHistoricalFile,
     IFormListRestoreBlocker,
@@ -14,8 +13,9 @@ import type {
 import { RESTORE_BLOCKER_WORDS, RESTORE_TEXT, restoreBlockerKey } from './restore-preview';
 import styles from './RestorePreview.module.css';
 
+/** A cell without a language (id 0) names none. */
 function languageBadge(languageId: number) {
-    return !isLanguageIndependent(languageId)
+    return languageId > 0
         ? <Badge size="xs" variant="outline">language {languageId}</Badge>
         : null;
 }

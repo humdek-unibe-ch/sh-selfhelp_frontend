@@ -10,13 +10,14 @@ SPDX-License-Identifier: MPL-2.0
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AdminRevisionHistoryApi } from '../api/admin/revision-history.api';
+import { isHistoryItemId } from '../utils/revision-history.utils';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
 import type { TRevisionHistoryKind } from '../types/common/revision-history.types';
 
 export const REVISION_HISTORY_QUERY_KEYS = {
     all: REACT_QUERY_CONFIG.QUERY_KEYS.REVISION_HISTORY_ALL,
-    item: (kind: TRevisionHistoryKind, id: number) => [...REVISION_HISTORY_QUERY_KEYS.all, kind, id] as const,
-    page: (kind: TRevisionHistoryKind, id: number, page: number, pageSize: number) =>
+    item: (kind: TRevisionHistoryKind, id: number | string | null) => [...REVISION_HISTORY_QUERY_KEYS.all, kind, id] as const,
+    page: (kind: TRevisionHistoryKind, id: number | string | null, page: number, pageSize: number) =>
         [...REVISION_HISTORY_QUERY_KEYS.item(kind, id), page, pageSize] as const,
 };
 
@@ -26,7 +27,7 @@ export const REVISION_HISTORY_QUERY_KEYS = {
  */
 export function useRevisionHistory(
     kind: TRevisionHistoryKind,
-    id: number,
+    id: number | string | null,
     { page = 1, pageSize = 20, enabled = true }: { page?: number; pageSize?: number; enabled?: boolean } = {},
 ) {
     return useQuery({
@@ -34,6 +35,6 @@ export function useRevisionHistory(
         queryFn: () => AdminRevisionHistoryApi.list(kind, id, page, pageSize),
         ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
         placeholderData: keepPreviousData,
-        enabled: enabled && id > 0,
+        enabled: enabled && isHistoryItemId(kind, id),
     });
 }

@@ -9,11 +9,12 @@ SPDX-License-Identifier: MPL-2.0
  * and a few plain sentences for the top of the comparison dialog.
  *
  * Sections are matched by id. A field that holds one value per language
- * (a content field) is listed per language; every other field is a setting
- * of its section.
+ * (a content field, stored under `translations`) is listed per language; every
+ * other field is a property of its section (stored under `properties`, the
+ * five settings flat on the section) and one value for everybody.
  */
 
-import { LANGUAGE_INDEPENDENT_ID } from '@selfhelp/shared';
+import { parseTextItemKey } from '@selfhelp/shared';
 import { type TPageFieldInfo } from '../../../../../types/responses/admin/page-version.types';
 
 /** A value ready to show; `code` is shown in a monospace font. */
@@ -99,12 +100,9 @@ interface IFlatSection {
     order: number[];
 }
 
-/** The language id of property fields (the language-independent row): one value for every language. */
-const ALL_LANGUAGES = String(LANGUAGE_INDEPENDENT_ID);
-
 // Section keys that are no fields: structure, ids and what the tree already shows.
 const STRUCTURE_KEYS = new Set([
-    'id', 'path', 'level', 'position', 'children', 'id_styles', 'style_name', 'can_have_children', 'translations', 'debug',
+    'id', 'path', 'level', 'position', 'children', 'id_styles', 'style_name', 'can_have_children', 'translations', 'properties', 'debug',
 ]);
 
 // Section settings that every style has; they are stored on the section, not as style fields.
@@ -150,6 +148,19 @@ function humanize(name: string): string {
 /** `entry-list` -> `Entry list`. */
 function humanizeStyleName(styleName: string): string {
     return humanize(styleName);
+}
+
+/**
+ * The name of a text of an item of a structured property (`options.open`, `list_columns.section_240`) as the editor
+ * says it: the property's title, a dot and the item's id; a plain field name is humanized as before.
+ */
+function textLabel(field: string, titleOf: (property: string) => string | undefined): string {
+    const item = parseTextItemKey(field);
+    if (item === null) {
+        return titleOf(field) ?? humanizeFieldName(field);
+    }
+    const property = titleOf(item.property) ?? humanizeFieldName(item.property);
+    return item.member === null ? `${property} · ${item.itemId}` : `${property} · ${item.itemId} · ${item.member}`;
 }
 
 /** `web_text_variant` -> `Text variant (web)`; the fallback when the style gives a field no title. */
@@ -227,11 +238,15 @@ function translationsOf(section: TJson): Record<string, TJson> {
     return result;
 }
 
+/** The stored properties of a section: name -> value, the five settings not included (they stay flat on the section). */
+function propertiesOf(section: TJson): TJson {
+    return isPlainObject(section.properties) ? section.properties : {};
+}
+
 /** A short visible text of the section, used when its name says nothing more than its style. */
 function textSnippet(section: TJson, fieldInfo: Record<string, { translatable: boolean }> | undefined): string | null {
     const translations = translationsOf(section);
-    for (const [language, fields] of Object.entries(translations)) {
-        if (language === ALL_LANGUAGES) continue;
+    for (const fields of Object.values(translations)) {
         for (const [field, value] of Object.entries(fields)) {
             if (fieldInfo && fieldInfo[field] && !fieldInfo[field].translatable) continue;
             const content = contentOf(value);
@@ -335,25 +350,31 @@ export function compareVersionStructures(older: unknown, newer: unknown, helpers
         for (const [field, values] of Object.entries(fields)) if (isPlainObject(values)) result[field] = values;
         return result;
     };
+    const pageProperties = (json: TJson): TJson => (isPlainObject(json.properties) ? json.properties : {});
+    const oldPageProperties = pageProperties(oldPage);
+    const newPageProperties = pageProperties(newPage);
+    for (const field of new Set([...Object.keys(oldPageProperties), ...Object.keys(newPageProperties)])) {
+        if (sameValue(oldPageProperties[field], newPageProperties[field])) continue;
+        const type = field === 'open_in_modal' ? 'checkbox' : null;
+        page.push({
+            field, label: PAGE_FIELD_LABELS[field] ?? humanizeFieldName(field),
+            oldValue: formatValue(oldPageProperties[field], type), newValue: formatValue(newPageProperties[field], type),
+        });
+    }
     const oldPageFields = pageFields(oldPage);
     const newPageFields = pageFields(newPage);
     for (const field of new Set([...Object.keys(oldPageFields), ...Object.keys(newPageFields)])) {
         const label = PAGE_FIELD_LABELS[field] ?? humanizeFieldName(field);
-        const type = field === 'open_in_modal' ? 'checkbox' : null;
         const oldValues = oldPageFields[field] ?? {};
         const newValues = newPageFields[field] ?? {};
         for (const language of new Set([...Object.keys(oldValues), ...Object.keys(newValues)])) {
             const oldValue = oldValues[language];
             const newValue = newValues[language];
             if (sameValue(oldValue, newValue)) continue;
-            if (language === ALL_LANGUAGES) {
-                page.push({ field, label, oldValue: formatValue(oldValue, type), newValue: formatValue(newValue, type) });
-            } else {
-                addText(language, {
-                    placeKey: 'page', place: 'Page', styleName: null, path: [], field, label,
-                    kind: textKind(oldValue, newValue), oldValue: formatValue(oldValue, type), newValue: formatValue(newValue, type),
-                });
-            }
+            addText(language, {
+                placeKey: 'page', place: 'Page', styleName: null, path: [], field, label,
+                kind: textKind(oldValue, newValue), oldValue: formatValue(oldValue, null), newValue: formatValue(newValue, null),
+            });
         }
     }
 
@@ -391,7 +412,9 @@ export function compareVersionStructures(older: unknown, newer: unknown, helpers
 
         const oldTranslations = translationsOf(previous.json);
         const newTranslations = translationsOf(section.json);
-        const fieldNames = new Set<string>();
+        const oldProperties = propertiesOf(previous.json);
+        const newProperties = propertiesOf(section.json);
+        const fieldNames = new Set<string>([...Object.keys(oldProperties), ...Object.keys(newProperties)]);
         for (const json of [previous.json, section.json]) {
             for (const [field, value] of Object.entries(json)) {
                 if (!STRUCTURE_KEYS.has(field) && !(field in SECTION_SETTINGS) && isPlainObject(value) && 'content' in value) fieldNames.add(field);
@@ -403,22 +426,21 @@ export function compareVersionStructures(older: unknown, newer: unknown, helpers
 
         for (const field of fieldNames) {
             const info = styleInfo[field];
-            const label = info?.title ?? humanizeFieldName(field);
+            const label = info?.title ?? textLabel(field, (property) => styleInfo[property]?.title ?? undefined);
             const type = info?.type ?? null;
             const inLanguages = [oldTranslations, newTranslations].some((translations) =>
-                Object.entries(translations).some(([language, fields]) => language !== ALL_LANGUAGES && field in fields));
+                Object.values(translations).some((fields) => field in fields));
             const translatable = info ? info.translatable : inLanguages;
             if (!translatable) {
-                // The section's own value already falls back to the style's default.
-                const oldValue = contentOf(oldTranslations[ALL_LANGUAGES]?.[field] ?? previous.json[field]);
-                const newValue = contentOf(newTranslations[ALL_LANGUAGES]?.[field] ?? section.json[field]);
+                // The stored property, else the section's own value, which falls back to the style's default.
+                const oldValue = contentOf(oldProperties[field] ?? previous.json[field]);
+                const newValue = contentOf(newProperties[field] ?? section.json[field]);
                 if (!sameValue(oldValue, newValue)) {
                     changes.push({ field, label, oldValue: formatValue(oldValue, type), newValue: formatValue(newValue, type) });
                 }
                 continue;
             }
             const languageIds = new Set([...Object.keys(oldTranslations), ...Object.keys(newTranslations)]);
-            languageIds.delete(ALL_LANGUAGES);
             for (const language of languageIds) {
                 const oldValue = contentOf(oldTranslations[language]?.[field]);
                 const newValue = contentOf(newTranslations[language]?.[field]);

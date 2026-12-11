@@ -9,6 +9,7 @@ import { Alert, Group, Loader, Pagination, Stack, Text } from '@mantine/core';
 import { ModalWrapper } from '../common/CustomModal/CustomModal';
 import { RevisionHistoryList } from './RevisionHistoryList';
 import { useRevisionHistory } from '../../../../hooks/useRevisionHistory';
+import { isHistoryItemId } from '../../../../utils/revision-history.utils';
 import type { TRevisionHistoryKind } from '../../../../types/common/revision-history.types';
 import { ARMS_HIDDEN_EXPLANATION, describeApiError, isApiErrorCode } from '../../../../utils/api-error-texts';
 import type { IRevisionHistoryItem } from '../../../../shared';
@@ -19,8 +20,11 @@ interface IRevisionHistoryModalProps {
     opened: boolean;
     onClose: () => void;
     kind: TRevisionHistoryKind;
-    /** The item whose history is shown (a group id, a role id, an asset id, a page id, a user id, an action id). */
-    itemId: number | null;
+    /**
+     * The item whose history is shown (a group id, a role id, an asset id, a page id, a user id, an action id, a menu
+     * item id, a menu key); null for the menu settings and the global values, which are one record each.
+     */
+    itemId: number | string | null;
     /** "History · group Study team". */
     title: string;
     size?: string;
@@ -47,10 +51,10 @@ export function RevisionHistoryModal({
     footer,
 }: IRevisionHistoryModalProps) {
     const [page, setPage] = useState(1);
-    const history = useRevisionHistory(kind, itemId ?? 0, {
+    const history = useRevisionHistory(kind, itemId, {
         page,
         pageSize: PAGE_SIZE,
-        enabled: opened && itemId !== null,
+        enabled: opened && isHistoryItemId(kind, itemId),
     });
 
     const close = () => {

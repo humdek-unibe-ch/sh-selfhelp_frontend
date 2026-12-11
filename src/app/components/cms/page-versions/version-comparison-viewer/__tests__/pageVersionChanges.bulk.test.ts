@@ -10,6 +10,13 @@ SPDX-License-Identifier: MPL-2.0
  * edited through the admin API only; the expectations below are that edit
  * log, so every real change must appear once, in the right place, and
  * nothing else may appear.
+ *
+ * The two page_jsons were recorded before the text store and are converted to
+ * the shape a snapshot has now: the texts of a section under 	ranslations and
+ * its properties under properties (the five settings flat on the section), the
+ * texts of the page under page.fields and its properties under
+ * page.properties, and the languages numbered from 1 (no language-independent
+ * row: 1 = Deutsch, 2 = English).
  */
 import { describe, expect, it } from 'vitest';
 import bulk from './fixtures/bulk-version-comparing.json';
@@ -18,7 +25,7 @@ import { type TPageFieldInfo } from '../../../../../../types/responses/admin/pag
 
 const changes = compareVersionStructures(bulk.older, bulk.newer, {
     fieldInfo: bulk.field_info as TPageFieldInfo,
-    languageNames: { 2: 'Deutsch (Schweiz)', 3: 'English (GB)' },
+    languageNames: { 1: 'Deutsch (Schweiz)', 2: 'English (GB)' },
 });
 
 const line = (label: string, oldText: string, newText: string): string => `${label}: ${oldText} → ${newText}`;

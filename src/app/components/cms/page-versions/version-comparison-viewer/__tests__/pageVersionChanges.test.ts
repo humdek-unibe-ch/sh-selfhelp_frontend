@@ -16,7 +16,10 @@ import { type TPageFieldInfo } from '../../../../../../types/responses/admin/pag
 
 type TFields = Record<string, Record<string, string>>;
 
-/** A stored section: `fields` is language id => field => content, like a version's `translations`. */
+/**
+ * A stored section: `fields` is language id => field => content (the texts), like a version's `translations`; the
+ * properties of the section come with `extra.properties`, the five settings flat on the section.
+ */
 function section(id: number, styleName: string, name: string, fields: TFields = {}, children: unknown[] = [], extra: Record<string, unknown> = {}) {
     const translations: Record<string, Record<string, { content: string }>> = {};
     for (const [language, values] of Object.entries(fields)) {
@@ -39,11 +42,11 @@ const FIELD_INFO: TPageFieldInfo = {
     image: { alt: { title: null, type: 'text', translatable: true } },
 };
 
-const helpers: IPageCompareHelpers = { fieldInfo: FIELD_INFO, languageNames: { 2: 'German', 3: 'English' } };
+const helpers: IPageCompareHelpers = { fieldInfo: FIELD_INFO, languageNames: { 1: 'German', 2: 'English' } };
 
 describe('compareVersionStructures', () => {
     it('reports two identical versions as having no changes', () => {
-        const same = page([section(1, 'text', 'intro', { 2: { text: 'Hallo' } })]);
+        const same = page([section(1, 'text', 'intro', { 1: { text: 'Hallo' } })]);
         const changes = compareVersionStructures(same, same, helpers);
         expect(changes.hasChanges).toBe(false);
         expect(changes.sections).toEqual([]);
@@ -98,8 +101,8 @@ describe('compareVersionStructures', () => {
     });
 
     it('names a changed setting by its inspector title, shows a yes/no field as Yes/No, and falls back to a readable name', () => {
-        const older = page([section(1, 'button', 'save', { 1: { open_in_new_tab: '0', web_compact: '0' } }, [], { css: 'p-2' })]);
-        const newer = page([section(1, 'button', 'save', { 1: { open_in_new_tab: '1', web_compact: '1' } }, [], { css: 'p-4 rounded' })]);
+        const older = page([section(1, 'button', 'save', {}, [], { css: 'p-2', properties: { open_in_new_tab: '0', web_compact: '0' } })]);
+        const newer = page([section(1, 'button', 'save', {}, [], { css: 'p-4 rounded', properties: { open_in_new_tab: '1', web_compact: '1' } })]);
 
         const [button] = compareVersionStructures(older, newer, helpers).sections;
 
@@ -112,10 +115,10 @@ describe('compareVersionStructures', () => {
     });
 
     it('lists texts once per language, grouped by section, and never as a section setting', () => {
-        const older = page([section(1, 'text', 'intro', { 2: { text: '<p>Hallo</p>' }, 3: { text: 'Hello' } })]);
-        const newer = page([section(1, 'text', 'intro', { 2: { text: '<p>Hallo <b>alle</b></p>' }, 3: { text: 'Hello' } }), section(2, 'image', 'logo')]);
+        const older = page([section(1, 'text', 'intro', { 1: { text: '<p>Hallo</p>' }, 2: { text: 'Hello' } })]);
+        const newer = page([section(1, 'text', 'intro', { 1: { text: '<p>Hallo <b>alle</b></p>' }, 2: { text: 'Hello' } }), section(2, 'image', 'logo')]);
         const olderWithImage = page([...older.page.sections, section(2, 'image', 'logo')]);
-        const newerWithAlt = page([newer.page.sections[0], section(2, 'image', 'logo', { 3: { alt: 'Our logo' } })]);
+        const newerWithAlt = page([newer.page.sections[0], section(2, 'image', 'logo', { 2: { alt: 'Our logo' } })]);
 
         const changes = compareVersionStructures(olderWithImage, newerWithAlt, helpers);
 
@@ -135,8 +138,8 @@ describe('compareVersionStructures', () => {
     });
 
     it('puts page settings in their own block and the page title per language with the texts', () => {
-        const older = page([], { url: '/welcome', fields: { title: { 2: 'Willkommen' }, open_in_modal: { 1: '0' } } });
-        const newer = page([], { url: '/hello', fields: { title: { 2: 'Hallo', 3: 'Hello' }, open_in_modal: { 1: '1' } } });
+        const older = page([], { url: '/welcome', fields: { title: { 1: 'Willkommen' } }, properties: { open_in_modal: '0' } });
+        const newer = page([], { url: '/hello', fields: { title: { 1: 'Hallo', 2: 'Hello' } }, properties: { open_in_modal: '1' } });
 
         const changes = compareVersionStructures(older, newer, helpers);
 
@@ -155,8 +158,8 @@ describe('compareVersionStructures', () => {
     });
 
     it('names a section by a short text when its name only repeats the style', () => {
-        const older = page([section(1, 'text', '1794904888-text', { 2: { text: 'Willkommen bei uns' } }, [], { css: '' })]);
-        const newer = page([section(1, 'text', '1794904888-text', { 2: { text: 'Willkommen bei uns' } }, [], { css: 'mt-4' })]);
+        const older = page([section(1, 'text', '1794904888-text', { 1: { text: 'Willkommen bei uns' } }, [], { css: '' })]);
+        const newer = page([section(1, 'text', '1794904888-text', { 1: { text: 'Willkommen bei uns' } }, [], { css: 'mt-4' })]);
         expect(compareVersionStructures(older, newer, helpers).sections[0]?.heading).toBe('Text “Willkommen bei uns”');
     });
 
