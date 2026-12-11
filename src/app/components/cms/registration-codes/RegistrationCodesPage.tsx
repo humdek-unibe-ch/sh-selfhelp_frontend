@@ -308,8 +308,8 @@ export function RegistrationCodesPage() {
                     <PageHeader
                         title="Registration Codes"
                         subtitle="Manage invitation codes required for user registration when open registration is disabled"
-                        badge={data?.pagination.totalCount}
-                        badgeLoading={data === undefined && isFetching}
+                        badge={statsData?.total}
+                        badgeLoading={isLoadingStats}
                         badgeAriaLabel="codes"
                         badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'registration-codes-counts' }}
                     >

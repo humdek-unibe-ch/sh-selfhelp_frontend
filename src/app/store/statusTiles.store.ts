@@ -6,26 +6,26 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-/** Which list screens have their count tiles folded away, per browser (like the column choices). */
+/** Which list screens have their count tiles opened, per browser (like the column choices). Folded by default. */
 interface IStatusTilesState {
-    hidden: Record<string, boolean>;
+    opened: Record<string, boolean>;
     toggle: (screenId: string) => void;
 }
 
 const useStatusTilesStore = create<IStatusTilesState>()(
     persist(
         (set) => ({
-            hidden: {},
-            toggle: (screenId) => set((state) => ({ hidden: { ...state.hidden, [screenId]: !state.hidden[screenId] } })),
+            opened: {},
+            toggle: (screenId) => set((state) => ({ opened: { ...state.opened, [screenId]: !state.opened[screenId] } })),
         }),
         // Read after mount (see the hook) so the server render and the first client render agree.
-        { name: 'admin-status-tiles', skipHydration: true },
+        { name: 'admin-status-tiles-opened', skipHydration: true },
     ),
 );
 
-/** Whether a screen shows its count tiles (shown by default) and the toggle the header count uses. */
+/** Whether a screen shows its count tiles (folded by default) and the toggle the header count uses. */
 export function useStatusTilesOpen(screenId: string): { opened: boolean; toggle: () => void } {
-    const opened = !useStatusTilesStore((state) => state.hidden[screenId]);
+    const opened = useStatusTilesStore((state) => state.opened[screenId] ?? false);
     const toggleScreen = useStatusTilesStore((state) => state.toggle);
 
     useEffect(() => {

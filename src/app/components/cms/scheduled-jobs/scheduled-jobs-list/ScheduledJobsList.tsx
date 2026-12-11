@@ -660,7 +660,8 @@ export function ScheduledJobsList({
             <PageHeader
             title="Scheduled Jobs"
             subtitle="Manage and monitor scheduled jobs"
-            badge={pagination.totalCount}
+            badge={statsData?.total}
+            badgeLoading={isStatsLoading}
             badgeAriaLabel="jobs"
             badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'scheduled-jobs-counts' }}
             >

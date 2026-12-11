@@ -663,8 +663,8 @@ export function UsersList({
         <PageHeader
           title="Users Management"
           subtitle="Manage user accounts, permissions, and settings"
-          badge={usersData?.pagination.totalCount}
-          badgeLoading={usersData === undefined && isFetching}
+          badge={statsData?.total}
+          badgeLoading={isLoadingStats}
           badgeAriaLabel="users"
           badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'users-counts' }}
         >
