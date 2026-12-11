@@ -16,6 +16,7 @@ SPDX-License-Identifier: MPL-2.0
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
     ADMIN_SCREENS,
+    canOpenAdminScreen,
     type IAdminScreen,
     type TAdminScreenGroup,
 } from '../../src/config/admin-screens';
@@ -104,8 +105,13 @@ export interface IReadPersona {
     /** The one read permission it holds besides `admin.access`, e.g. `admin.page_version.read`. */
     permission: string;
     email: string;
-    /** Every registry screen that this permission opens. */
+    /** Every registry screen that this permission opens, a screen of several read rights (Translations) included. */
     screens: IAdminScreen[];
+}
+
+/** True when a caller holding `held` may open `screen` (its one read right, or any one of `read_permissions`). */
+export function screenOpensWith(screen: IAdminScreen, held: ReadonlySet<string>): boolean {
+    return canOpenAdminScreen(screen, (permission) => held.has(permission));
 }
 
 /** `admin.page_version.read` -> `qa.read.page-version@selfhelp.test` (persona contract). */
@@ -117,14 +123,15 @@ export function readPersonaEmail(permission: string): string {
 
 /** One persona per distinct `admin.<area>.read` of the registry (the dashboard's `admin.access` has none). */
 export function readPersonas(): IReadPersona[] {
-    const byPermission = new Map<string, IAdminScreen[]>();
-    for (const screen of ADMIN_SCREENS as readonly IAdminScreen[]) {
-        if (!/^admin\.[a-z0-9_]+\.read$/.test(screen.read_permission)) continue;
-        byPermission.set(screen.read_permission, [...(byPermission.get(screen.read_permission) ?? []), screen]);
-    }
-    return [...byPermission.entries()]
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([permission, screens]) => ({ permission, email: readPersonaEmail(permission), screens }));
+    const screens = ADMIN_SCREENS as readonly IAdminScreen[];
+    const permissions = new Set(screens.map((screen) => screen.read_permission).filter((p) => /^admin\.[a-z0-9_]+\.read$/.test(p)));
+    return [...permissions]
+        .sort((a, b) => (a < b ? -1 : 1))
+        .map((permission) => ({
+            permission,
+            email: readPersonaEmail(permission),
+            screens: screens.filter((screen) => screenOpensWith(screen, new Set([permission]))),
+        }));
 }
 
 /** Permissions the read/update persona holds (contract): access, every read and update right the web knows. */
@@ -314,6 +321,11 @@ export const WRITE_CONTROL_EXCEPTIONS: readonly IWriteControlException[] = [
         pattern: /^run dry run$/,
         reason: 'a dry run writes nothing (C5): it only shows what the planner would do',
     },
+    {
+        screen: '*',
+        pattern: /^edit .+ \([a-z]{2,3}(-[a-z0-9]+)?\)(, translated)?$/,
+        reason: 'the language switch of a text editor (`LocaleTabBadges`) chooses the editing language, writes nothing',
+    },
 ];
 
 export interface IWriteControlRight {
@@ -349,7 +361,7 @@ export const WRITE_CONTROL_RIGHTS: readonly IWriteControlRight[] = [
         permission: 'admin.navigation.update',
         reason: 'menu item create and delete need admin.navigation.update',
     },
-    // Import apply (C12) is "any one of" the four item write rights; Export stays read-only.
+    // Import apply (C12) is "any one of" the item write rights (`TRANSLATIONS_WRITE_PERMISSIONS`); Export stays read-only.
     {
         screen: 'translations',
         pattern: /^import$/,
@@ -373,6 +385,18 @@ export const WRITE_CONTROL_RIGHTS: readonly IWriteControlRight[] = [
         pattern: /^import$/,
         permission: 'admin.data.read',
         reason: 'POST /admin/translations/import/apply accepts admin.data.read among the four apply rights',
+    },
+    {
+        screen: 'translations',
+        pattern: /^import$/,
+        permission: 'admin.asset.update',
+        reason: 'POST /admin/translations/import/apply accepts admin.asset.update (asset texts)',
+    },
+    {
+        screen: 'translations',
+        pattern: /^import$/,
+        permission: 'admin.text.update',
+        reason: 'POST /admin/translations/import/apply accepts admin.text.update (system texts and global values)',
     },
     {
         screen: 'translations',

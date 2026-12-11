@@ -163,6 +163,11 @@ function columnsRows(page: Page): Locator {
     return page.getByRole('group', { name: /^Column [^:]+$/ });
 }
 
+/** The text in a text input of the inspector: a plain box or the editor that offers data variables. */
+async function expectBoxText(box: Locator, text: string): Promise<void> {
+    await expect.poll(() => box.evaluate((element) => ('value' in element ? String((element as HTMLInputElement).value) : element.textContent ?? '').trim())).toBe(text);
+}
+
 test.describe('golden: an entry list built with the builders (web)', () => {
     test.skip(!isAdminConfigured(), 'Set QA_ADMIN_EMAIL + QA_ADMIN_PASSWORD (and run a QA stack) to execute the builder golden E2E.');
     test.describe.configure({ mode: 'serial' });
@@ -235,7 +240,7 @@ test.describe('golden: an entry list built with the builders (web)', () => {
         // 4. A column the list does not have: the server names it and does not save the list.
         const columns = page.getByRole('radiogroup', { name: 'Edit the columns as rows or as JSON' });
         await columns.getByText('JSON', { exact: true }).click();
-        await page.getByRole('textbox', { name: 'Columns', exact: true }).fill('[{"field":"builder_nonexistent","label":"Nope"}]');
+        await page.getByRole('textbox', { name: 'Columns', exact: true }).fill('[{"field":"builder_nonexistent"}]');
         const refused = await saveSection(page);
         expect(refused.status).toBe(400);
         expect(refused.text).toContain('invalid_list_config');
@@ -257,11 +262,11 @@ test.describe('golden: an entry list built with the builders (web)', () => {
         await expect(columnsRows(page)).toHaveCount(2);
         const titleColumn = columnsRows(page).nth(0);
         const statusColumn = columnsRows(page).nth(1);
-        // A header starts as the name of the field; the author words them for the page.
-        await expect(titleColumn.getByRole('textbox', { name: 'Header' })).toHaveValue('builder_title');
+        // A header starts empty (visitors see the name of the field); the author words them for the page.
+        await expectBoxText(titleColumn.getByRole('textbox', { name: 'Header' }), '');
         await titleColumn.getByRole('textbox', { name: 'Header' }).fill('Entry title');
         await titleColumn.getByRole('checkbox', { name: 'Search looks in it' }).check();
-        await expect(statusColumn.getByRole('textbox', { name: 'Header' })).toHaveValue('builder_status');
+        await expectBoxText(statusColumn.getByRole('textbox', { name: 'Header' }), '');
         await statusColumn.getByRole('textbox', { name: 'Header' }).fill('Progress');
 
         await page.getByRole('combobox', { name: 'Add a control' }).click();
@@ -273,8 +278,8 @@ test.describe('golden: an entry list built with the builders (web)', () => {
         await page.getByRole('button', { name: 'Add a quick action' }).click();
         // The group of the condition is named "Action ...: only when"; the colon tells them apart.
         const action = page.getByRole('group', { name: /^Action [^:]+$/ });
+        // The id is generated when the action is added; the author only words the button.
         await action.getByRole('textbox', { name: 'Button label' }).fill('Mark done');
-        await action.getByRole('textbox', { name: 'Id', exact: true }).fill('mark_done');
         await action.getByRole('combobox', { name: /field 1$/ }).click();
         await page.getByRole('option', { name: 'builder_status', exact: true }).click();
         await action.getByRole('textbox', { name: /value 1$/ }).fill('done');
@@ -298,19 +303,21 @@ test.describe('golden: an entry list built with the builders (web)', () => {
         await expandTree(page);
         await openSection(page, LIST_SECTION);
         await expect(columnsRows(page)).toHaveCount(2);
-        await expect(columnsRows(page).nth(0).getByRole('textbox', { name: 'Header' })).toHaveValue('Entry title');
-        await expect(columnsRows(page).nth(1).getByRole('textbox', { name: 'Header' })).toHaveValue('Progress');
+        await expectBoxText(columnsRows(page).nth(0).getByRole('textbox', { name: 'Header' }), 'Entry title');
+        await expectBoxText(columnsRows(page).nth(1).getByRole('textbox', { name: 'Header' }), 'Progress');
         await expect(page.getByRole('group', { name: /^Control [^:]+$/ })).toHaveCount(1);
-        await expect(page.getByRole('group', { name: 'Action Mark done', exact: true })).toBeVisible();
+        const savedAction = page.getByRole('group', { name: 'Action 1', exact: true });
+        await expectBoxText(savedAction.getByRole('textbox', { name: 'Button label' }), 'Mark done');
         await expect(page.getByRole('spinbutton', { name: 'Records per page' })).toHaveValue('2');
 
         const target = await listTarget(page, KEYWORD, LIST_KEY);
         const stored = await apiGet(page, `/api/admin/pages/${target.pageId}/sections/${target.listId}`);
         expect(stored.status).toBe(200);
         const config = JSON.stringify(stored.json);
-        for (const expected of ['mark_done', 'builder_items', 'Mark done', 'options_from', '"page_size"']) {
+        for (const expected of ['builder_items', 'Mark done', 'options_from', '"page_size"']) {
             expect(config, `the server holds ${expected}`).toContain(expected);
         }
+        expect(config, 'the quick action has a generated id').toMatch(/a[0-9a-f]{8}/);
         expect(config).not.toContain('builder_nonexistent');
     });
 
@@ -419,7 +426,6 @@ test.describe('golden: an entry list built with the builders (web)', () => {
         await page.getByRole('button', { name: 'Add a quick action' }).click();
         const action = page.getByRole('group', { name: /^Action [^:]+$/ });
         await action.getByRole('textbox', { name: 'Button label' }).fill('Approve');
-        await action.getByRole('textbox', { name: 'Id', exact: true }).fill('approve');
         await action.getByRole('combobox', { name: /field 1$/ }).click();
         await page.getByRole('option', { name: 'builder_status', exact: true }).click();
         await action.getByRole('textbox', { name: /value 1$/ }).fill('approved');
@@ -447,12 +453,10 @@ test.describe('golden: an entry list built with the builders (web)', () => {
         const adminTarget = await listTarget(page, ADMIN_KEYWORD, ADMIN_LIST_KEY);
         const storedB = await apiGet(page, `/api/admin/pages/${adminTarget.pageId}/sections/${adminTarget.listId}`);
         expect(storedB.status).toBe(200);
-        const storedFields = ((storedB.json as { data?: { fields?: Array<{ name?: string; translations?: Array<{ content?: string | null }> }> } })
+        const storedFields = ((storedB.json as { data?: { fields?: Array<{ name?: string; value?: string | null }> } })
             ?.data?.fields ?? []);
-        const storedProp = (name: string): string => {
-            const field = storedFields.find((candidate) => candidate.name === name);
-            return String(field?.translations?.[0]?.content ?? '');
-        };
+        // A property (not a text) carries its one stored value.
+        const storedProp = (name: string): string => String(storedFields.find((candidate) => candidate.name === name)?.value ?? '');
         expect(storedProp('data_table'), 'B is bound to A\'s table').toBe(String(tableId));
         expect(storedProp('own_entries_only'), 'B has own entries off').toBe('0');
         expect(storedProp('allow_create'), 'B has Allow add off').toBe('0');

@@ -213,13 +213,18 @@ async function styleIdOf(admin: BackendPersona, name: string): Promise<number> {
 /** Write the content (and optionally the `data_config`) of the page's text section into the draft. */
 export async function setSectionText(admin: BackendPersona, page: IMadePage, text: string, dataConfig?: unknown): Promise<void> {
     const languages = await languagesOf(admin);
+    const propertyFields: Array<{ fieldId: number; value: string }> = [];
+    if (dataConfig !== undefined) {
+        // data_config is a property of the section like any other: one value, sent with its field id.
+        const detail = await admin.ok<{ fields: Array<{ id: number; name: string }> }>('GET', `/admin/pages/${page.id}/sections/${page.sectionId}`);
+        const field = detail.fields.find((candidate) => candidate.name === 'data_config');
+        expect(field, 'every section has a data_config field').toBeDefined();
+        propertyFields.push({ fieldId: (field as { id: number }).id, value: JSON.stringify(dataConfig) });
+    }
     const body: Record<string, unknown> = {
         contentFields: languages.map((languageId) => ({ fieldId: page.textFieldId, languageId, value: text })),
-        propertyFields: [],
+        propertyFields,
     };
-    if (dataConfig !== undefined) {
-        body.globalFields = { data_config: JSON.stringify(dataConfig) };
-    }
     await admin.draftWriteOk(page.id, 'PUT', `/admin/pages/${page.id}/sections/${page.sectionId}`, body);
 }
 

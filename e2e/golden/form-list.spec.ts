@@ -22,6 +22,7 @@ SPDX-License-Identifier: MPL-2.0
  *   - a stale save keeps the draft; saving over theirs is a choice
  *   - another account never sees the records of the first
  *   - the read-only view has no write control and forged writes are refused
+ *   - a German visitor reads the built-in labels (German overrides) and a filled column label in German
  *   - desktop 1366x768 and phone 390x844: overflow, axe, keyboard focus
  *
  * Requires a prepared QA stack and the QA env (see `e2e/utils/env.ts`); the
@@ -32,6 +33,7 @@ import { expectNoSeriousA11yViolations, expectNoSeriousA11yViolationsIn } from '
 import { isQaConfigured, qaEnv } from '../utils/env';
 import {
     apiDelete,
+    apiGet,
     apiPost,
     apiPut,
     createRecord,
@@ -48,6 +50,8 @@ import {
     type IListTarget,
 } from '../utils/formList';
 import { loginAs } from '../utils/loginAs';
+import { pageShots } from '../utils/shots';
+import { adminCreds } from '../utils/targets';
 
 const env = formListEnv();
 const TAG = runTag();
@@ -78,6 +82,29 @@ async function signedIn(
 
 function searchParam(page: Page, name: string): string | null {
     return new URL(page.url()).searchParams.get(name);
+}
+
+/**
+ * German overrides of built-in labels the list draws itself (the install ships them in English only); reset after the
+ * test. "Add entry" and "Search" are not among them: the server fills the list's own labels with defaults.
+ */
+const GERMAN_LIST_TEXTS = {
+    'web.form_list.reset_filters': 'Suche und Filter zurücksetzen',
+    'web.form_list.filter_any': 'Alle',
+} as const;
+
+/** Word the header of the entries list's title column in the editing language the inspector opens on (de-CH). */
+async function setTitleHeader(adminPage: Page, text: string): Promise<void> {
+    await adminPage.goto(`/admin/pages/${env.entriesKeyword}`);
+    await adminPage.getByRole('link', { name: /qa-entries-list / }).first().click();
+    await expect(adminPage.getByRole('heading', { level: 3, name: 'qa-entries-list' })).toBeVisible({ timeout: 20_000 });
+    const header = adminPage.getByRole('group', { name: /^Column [^:]+$/ }).first().getByRole('textbox', { name: 'Header' });
+    await header.fill(text);
+    const [response] = await Promise.all([
+        adminPage.waitForResponse((candidate) => candidate.request().method() === 'PUT' && /\/admin\/pages\/\d+\/sections\/\d+$/.test(candidate.url())),
+        adminPage.getByRole('button', { name: 'Save', exact: true }).first().click(),
+    ]);
+    expect(response.status(), `save the header "${text}": ${await response.text()}`).toBe(200);
 }
 
 test.describe('golden: entry lists (web)', () => {
@@ -257,6 +284,9 @@ test.describe('golden: entry lists (web)', () => {
         await expect(list.getByRole('row').filter({ hasText: `${TAG} paging` })).toHaveCount(2);
         await page.reload();
         await expect(list.getByRole('row').filter({ hasText: `${TAG} paging` })).toHaveCount(2);
+        // The server-rendered rows show before the app router has hydrated; a Back pressed in that
+        // window is overwritten with the URL the router rendered.
+        await waitUntilSettled(page);
 
         // Back returns to the first page.
         await page.goBack();
@@ -495,6 +525,59 @@ test.describe('golden: entry lists (web)', () => {
             expect(after.rows[0]?.values).toEqual(first?.values);
         } finally {
             await guest.close();
+        }
+    });
+
+    // -- German labels --------------------------------------------------------------
+
+    test('a German visitor reads the built-in labels and the column labels in German', async ({ browser }) => {
+        test.setTimeout(240_000);
+        const admin = adminCreds();
+        const adminContext = await browser.newContext({ baseURL: BASE_URL, locale: LOCALE, viewport: { width: 1366, height: 900 } });
+        const adminPage = await adminContext.newPage();
+        let germanId: number | null = null;
+        let headerChanged = false;
+        try {
+            await loginAs(adminPage, admin.email, admin.password, admin.loginKeyword);
+            await waitUntilSettled(adminPage);
+            const catalogue = await apiGet(adminPage, '/api/admin/texts/system');
+            expect(catalogue.status).toBe(200);
+            const first = (catalogue.json as { data?: { entries?: Array<{ values: Array<{ language_id: number; locale: string }> }> } }).data?.entries?.[0];
+            germanId = first?.values.find((value) => value.locale === 'de-CH')?.language_id ?? null;
+            expect(germanId, 'the QA install has de-CH').toEqual(expect.any(Number));
+
+            // The built-in labels: German overrides of the shipped English.
+            const saved = await apiPut(adminPage, '/api/admin/texts/system', {
+                entries: Object.entries(GERMAN_LIST_TEXTS).map(([key, content]) => ({ key, language_id: germanId, content })),
+            });
+            expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+
+            // A filled column label: the author words the German header of the title column in the page editor.
+            await setTitleHeader(adminPage, 'Titel');
+            headerChanged = true;
+
+            await createRecord(page, entries, { qa_entry_title: `${TAG} german`, qa_entry_status: 'open', qa_entry_notes: '' });
+            const shots = pageShots(page);
+            await page.goto(`${ENTRIES_PATH}?entries.q=${encodeURIComponent(`${TAG} german`)}`);
+            await waitUntilSettled(page);
+            const root = listRoot(page, 'entries');
+            await expect(root.getByRole('button', { name: GERMAN_LIST_TEXTS['web.form_list.reset_filters'] })).toBeVisible();
+            await expect(root.getByPlaceholder(GERMAN_LIST_TEXTS['web.form_list.filter_any'])).toBeVisible();
+            await expect(root.getByRole('columnheader', { name: /Titel/ })).toBeVisible();
+            await expect(root.getByRole('row').filter({ hasText: `${TAG} german` })).toHaveCount(1);
+            await shots.take('form-list-german', 'desktop', 'built-in-and-column-labels');
+            await shots.take('form-list-german', 'phone', 'built-in-and-column-labels');
+            expect(shots.problems()).toEqual([]);
+        } finally {
+            if (headerChanged) {
+                await setTitleHeader(adminPage, 'Title');
+            }
+            if (germanId !== null) {
+                await apiPut(adminPage, '/api/admin/texts/system', {
+                    entries: Object.keys(GERMAN_LIST_TEXTS).map((key) => ({ key, language_id: germanId, content: null })),
+                });
+            }
+            await adminContext.close();
         }
     });
 

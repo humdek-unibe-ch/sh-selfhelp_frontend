@@ -59,6 +59,7 @@ import {
     readPersonaEmail,
     readPersonas,
     readUpdatePermissions,
+    screenOpensWith,
     visibleMenuGroupLabels,
     visibleSecret,
     waitForAdminMenu,
@@ -85,6 +86,25 @@ test.describe('access walk helpers', () => {
         expect(emails).toContain('qa.read.section@selfhelp.test');
         expect(emails).not.toContain(READ_UPDATE_EMAIL);
         expect(new Set(emails).size).toBe(emails.length);
+    });
+
+    test('a persona opens every screen its one read right opens, Translations by any one of its read rights', () => {
+        const screensOf = (permission: string) => readPersonas().find((p) => p.permission === permission)?.screens.map((s) => s.id) ?? [];
+        expect(screensOf('admin.text.read')).toEqual(expect.arrayContaining(['system-texts', 'translations']));
+        expect(screensOf('admin.action.read')).toEqual(expect.arrayContaining(['actions', 'translations']));
+        expect(screensOf('admin.user.read')).not.toContain('translations');
+        const translations = SCREENS.find((s) => s.id === 'translations')!;
+        expect(screenOpensWith(translations, new Set(['admin.asset.read']))).toBe(true);
+        expect(screenOpensWith(translations, new Set(['admin.group.read']))).toBe(false);
+    });
+
+    test('the language switch of a text editor is not a write control', () => {
+        const controls = [
+            { name: 'Edit Deutsch (Schweiz) (de-CH)', kind: 'button' },
+            { name: 'Edit English (GB) (en-GB), translated', kind: 'button' },
+            { name: 'Edit text', kind: 'button' },
+        ];
+        expect(matchWriteControls(controls, 'system-texts').map((c) => c.name)).toEqual(['Edit text']);
     });
 
     test('the matcher names write verbs and spares filter resets', () => {
@@ -263,22 +283,24 @@ async function openAllMenuGroups(page: Page): Promise<void> {
 }
 
 /**
- * The menu shows exactly the screens in `held` (a set of read permissions) and
+ * The menu shows exactly the screens that `held` (a set of read permissions) opens
+ * (`canOpenAdminScreen`: Translations opens on any one of its read rights) and
  * their group headings. Pages lists pages, not a link to `/admin/pages`, so for
  * it only the group heading is compared.
  */
 async function assertMenu(page: Page, held: ReadonlySet<string>, problems: string[]): Promise<void> {
     await openAllMenuGroups(page);
     for (const screen of MENU_SCREENS) {
-        const allowed = held.has(screen.read_permission);
+        const allowed = screenOpensWith(screen, held);
         if (screen.id === 'pages') continue;
+        const rights = (screen.read_permissions ?? [screen.read_permission]).join(' or ');
         const present = (await menuEntry(page, screen).count()) > 0;
-        if (allowed && !present) problems.push(`menu: "${screen.label}" is missing (${screen.read_permission} held)`);
-        if (!allowed && present) problems.push(`menu: "${screen.label}" is shown without ${screen.read_permission}`);
+        if (allowed && !present) problems.push(`menu: "${screen.label}" is missing (${rights} held)`);
+        if (!allowed && present) problems.push(`menu: "${screen.label}" is shown without ${rights}`);
     }
     const expectedGroups = new Set<string>();
     for (const screen of MENU_SCREENS) {
-        if (!held.has(screen.read_permission)) continue;
+        if (!screenOpensWith(screen, held)) continue;
         const label = MENU_GROUP_LABEL[screen.group];
         if (label) expectedGroups.add(label);
         if (screen.group === 'cms-apps') expectedGroups.add('App configs');
