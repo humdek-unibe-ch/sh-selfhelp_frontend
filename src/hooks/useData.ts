@@ -4,7 +4,6 @@ SPDX-License-Identifier: MPL-2.0
 */
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
-import { LANGUAGE_INDEPENDENT_ID } from '@selfhelp/shared';
 import { AdminDataApi } from '../api/admin/data.api';
 import { AdminRestoreApi } from '../api/admin/restore.api';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
@@ -44,7 +43,7 @@ export const DATA_QUERY_KEYS = {
       tableName: params.table_name,
       userId: params.user_id ?? -1,
       excludeDeleted: params.exclude_deleted ?? true,
-      languageId: params.language_id ?? LANGUAGE_INDEPENDENT_ID,
+      languageId: params.language_id ?? null,
       includeTest: params.include_test ?? false,
       includeExcluded: params.include_excluded ?? false,
     },

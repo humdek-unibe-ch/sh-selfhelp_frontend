@@ -32,6 +32,14 @@ import { AdminApi } from '../api/admin';
  */
 const EMPTY_LANGUAGES: readonly ILanguage[] = Object.freeze([]) as readonly ILanguage[];
 
+/**
+ * The CMS default language: the row the server marks `isDefault` (D261). The first row stands in only for a server
+ * that does not send the flag.
+ */
+export function pickDefaultLanguage(languages: readonly ILanguage[] | undefined): ILanguage | null {
+    return languages?.find((language) => language.isDefault) ?? languages?.[0] ?? null;
+}
+
 
 /**
  * Hook for fetching admin languages from /admin/languages endpoint
@@ -56,6 +64,7 @@ export function useAdminLanguages() {
         languages: (data ?? EMPTY_LANGUAGES) as ILanguage[],
         isLoading,
         error,
+        defaultLanguage: pickDefaultLanguage(data),
     };
 }
 
@@ -82,6 +91,6 @@ export function usePublicLanguages() {
         isLoading,
         error,
         refetch,
-        defaultLanguage: data?.[0] ?? null,
+        defaultLanguage: pickDefaultLanguage(data),
     };
 }
