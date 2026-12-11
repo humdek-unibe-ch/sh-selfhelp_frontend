@@ -33,7 +33,7 @@ const asset = (id: number, name: string, asset_type: string, mime_type: string |
     url: `/cms-api/v1/assets/00000000-0000-4000-8000-${String(id).padStart(12, '0')}`,
     mime_type,
     size: 1,
-    alt: null,
+    translations: [],
     groups: [],
     can_view: true,
     can_update: true,

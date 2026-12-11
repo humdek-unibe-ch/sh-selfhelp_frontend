@@ -59,7 +59,7 @@ const asset = (id: number, name: string, rights: { can_view?: boolean; can_updat
     url: `/cms-api/v1/assets/${String(id).repeat(8)}-1111-4111-8111-111111111111`,
     mime_type: 'image/png',
     size: 10,
-    alt: null,
+    translations: [],
     folder_id: null,
     roles: [],
     groups: [],

@@ -45,17 +45,18 @@ describe('AdminAssetApi', () => {
         });
     });
 
-    it('uploads with a name label, alt and comma-separated groups, and no file name (the uuid is the file name)', async () => {
+    it('uploads with a name label, alt texts and comma-separated groups, and no file name (the uuid is the file name)', async () => {
         const file = new File(['x'], 'photo.png', { type: 'image/png' });
 
-        await AdminAssetApi.createAsset({ file, name: 'Team photo', alt: 'The team', group_ids: [2, 3] });
+        await AdminAssetApi.createAsset({ file, name: 'Team photo', translations: [{ language_id: 1, alt: 'The team' }], group_ids: [2, 3] });
 
         const form = formDataOf();
         expect(postMock.mock.calls[0][0]).toBe(API_CONFIG.ENDPOINTS.ADMIN_ASSETS_CREATE);
         expect(form.get('file')).toBe(file);
         expect(form.get('name')).toBe('Team photo');
         expect(form.has('file_name')).toBe(false);
-        expect(form.get('alt')).toBe('The team');
+        expect(form.has('alt')).toBe(false);
+        expect(form.get('translations')).toBe('[{"language_id":1,"alt":"The team"}]');
         expect(form.get('group_ids')).toBe('2,3');
         expect(form.has('overwrite')).toBe(false);
     });
@@ -120,13 +121,14 @@ describe('AdminAssetApi', () => {
     it('edits an asset by POSTing multipart to its id, with an optional replacement file', async () => {
         const replacement = new File(['new'], 'photo-v2.png');
 
-        await AdminAssetApi.updateAsset(9, { file: replacement, alt: '' });
+        await AdminAssetApi.updateAsset(9, { file: replacement, translations: [] });
 
         const [endpoint, form, assetId, config] = postMock.mock.calls[0];
         expect(endpoint).toBe(API_CONFIG.ENDPOINTS.ADMIN_ASSETS_UPDATE);
         expect(assetId).toBe(9);
         expect((form as FormData).get('file')).toBe(replacement);
-        expect((form as FormData).get('alt')).toBe('');
+        // An empty list removes every alt text
+        expect((form as FormData).get('translations')).toBe('[]');
         expect((form as FormData).has('group_ids')).toBe(false);
         expect(config).toMatchObject({ headers: { 'Content-Type': 'multipart/form-data' } });
     });

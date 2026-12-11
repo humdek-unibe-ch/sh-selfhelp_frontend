@@ -23,7 +23,7 @@ const asset: IAsset = {
   url: '/cms-api/v1/assets/banner',
   mime_type: 'image/png',
   size: 1,
-  alt: null,
+  translations: [],
   folder_id: null,
   roles: [],
   groups: [],

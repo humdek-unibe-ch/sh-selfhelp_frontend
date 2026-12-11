@@ -28,6 +28,8 @@ import {
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { useExportAssets, useImportAssets } from '../../../../../hooks/useAssets';
 import { parseApiError } from '../../../../../utils/mutation-error-handler';
+import { bundleProblemsOf, type IBundleProblems } from '../../../../../utils/export-import.utils';
+import { BundleProblemList } from '../../shared/bundle-problems/BundleProblemList';
 
 interface IExportImportAssetsModalProps {
   opened: boolean;
@@ -52,6 +54,7 @@ function downloadBlob(blob: Blob, fileName: string): void {
 export function ExportImportAssetsModal({ opened, onClose, assetIds = [], canImport = true }: IExportImportAssetsModalProps) {
   const [tab, setTab] = useState<string | null>('export');
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [importProblems, setImportProblems] = useState<IBundleProblems | null>(null);
 
   const exportMutation = useExportAssets();
   const importMutation = useImportAssets();
@@ -62,6 +65,7 @@ export function ExportImportAssetsModal({ opened, onClose, assetIds = [], canImp
   const handleClose = () => {
     if (exportMutation.isPending || importMutation.isPending) return;
     setImportFile(null);
+    setImportProblems(null);
     setTab('export');
     onClose();
   };
@@ -81,6 +85,7 @@ export function ExportImportAssetsModal({ opened, onClose, assetIds = [], canImp
 
   const handleImport = async () => {
     if (!importFile) return;
+    setImportProblems(null);
     try {
       const result = await importMutation.mutateAsync(importFile);
       const failed = result.errors?.length ?? 0;
@@ -102,6 +107,11 @@ export function ExportImportAssetsModal({ opened, onClose, assetIds = [], canImp
       }
       handleClose();
     } catch (error) {
+      const problems = bundleProblemsOf(error);
+      if (problems) {
+        setImportProblems(problems);
+        return;
+      }
       const { errorTitle, errorMessage } = parseApiError(error);
       notifications.show({ title: errorTitle, message: errorMessage, color: 'red' });
     }
@@ -209,6 +219,8 @@ export function ExportImportAssetsModal({ opened, onClose, assetIds = [], canImp
                 </Group>
               </Paper>
             )}
+
+            {importProblems ? <BundleProblemList errors={importProblems.errors} warnings={importProblems.warnings} /> : null}
 
             <Text size="xs" c="dimmed">
               Import never replaces existing files: assets that already exist here (same id) are skipped.

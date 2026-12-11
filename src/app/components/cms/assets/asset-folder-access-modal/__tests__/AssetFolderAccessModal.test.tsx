@@ -136,7 +136,7 @@ describe('AssetFolderAccessModal', () => {
 
     it('shows the server message and stays open when it refuses', async () => {
         const onClose = vi.fn();
-        setAccess.mockRejectedValue({ response: { status: 403, data: { error: 'You may not manage "qa-admin-only".' } } });
+        setAccess.mockRejectedValue({ response: { status: 403, data: { error: 'forbidden', message: 'You may not manage "qa-admin-only".' } } });
         renderWithProviders(<AssetFolderAccessModal opened onClose={onClose} folder={folder} />);
 
         await userEvent.click(switchFor('Change who can see'));
@@ -152,7 +152,7 @@ describe('AssetFolderAccessModal', () => {
         'You can only change or delete a role whose rights you all hold.',
     ])('shows the role-hold refusal "%s" unchanged and stays open', async (text) => {
         const onClose = vi.fn();
-        setAccess.mockRejectedValue({ response: { status: 403, data: { error: text } } });
+        setAccess.mockRejectedValue({ response: { status: 403, data: { error: 'forbidden', message: text } } });
         renderWithProviders(<AssetFolderAccessModal opened onClose={onClose} folder={folder} />);
 
         await userEvent.click(switchFor('Change who can manage'));

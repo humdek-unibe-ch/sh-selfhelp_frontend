@@ -59,7 +59,7 @@ const ASSET: IAsset = {
     url: '/assets/00000000-0000-4000-8000-000000000005',
     mime_type: 'image/png',
     size: 10,
-    alt: null,
+    translations: [],
     folder_id: null,
     roles: [],
     groups: [],

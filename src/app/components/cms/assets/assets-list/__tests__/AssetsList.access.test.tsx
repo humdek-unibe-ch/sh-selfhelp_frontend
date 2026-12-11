@@ -31,7 +31,7 @@ const asset = (id: number, name: string | null, groups: { id: number; name: stri
     url: `/cms-api/v1/assets/00000000-0000-4000-8000-${String(id).padStart(12, '0')}`,
     mime_type: 'application/pdf',
     size: 1,
-    alt: null,
+    translations: [],
     groups,
     can_view: true,
     can_update: true,

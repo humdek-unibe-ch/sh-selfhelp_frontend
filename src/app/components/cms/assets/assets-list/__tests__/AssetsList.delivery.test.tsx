@@ -31,7 +31,7 @@ vi.mock('../../../../../../hooks/useAssets', () => ({
                 url: '/cms-api/v1/assets/0b8f4c2e-7a1d-4e5f-9a3b-2c6d8e0f1a2b',
                 mime_type: 'image/webp',
                 size: 2048,
-                alt: null,
+                translations: [],
                 groups: [{ id: 4, name: 'subject' }],
                 can_view: true,
                 can_update: false,

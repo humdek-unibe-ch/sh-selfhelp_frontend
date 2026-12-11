@@ -42,6 +42,22 @@ vi.mock('../../../../../../hooks/useGroups', () => ({
 vi.mock('../../../../../../hooks/useRoles', () => ({
     useAllRoles: () => state.roles,
 }));
+vi.mock('../../../../../../hooks/useLanguages', () => ({
+    usePublicLanguages: () => ({
+        languages: [
+            { id: 1, locale: 'de-CH', language: 'German' },
+            { id: 2, locale: 'en-GB', language: 'English' },
+        ],
+        defaultLanguage: { id: 1, locale: 'de-CH', language: 'German' },
+        isLoading: false,
+    }),
+}));
+// The text control (a rich mention editor in the app, which needs a browser) is stood in by a plain input
+vi.mock('../../../shared/field-renderer/FieldRenderer', () => ({
+    FieldRenderer: ({ field, value, onChange }: { field: { name: string; title: string | null }; value: string; onChange: (value: string) => void }) => (
+        <input aria-label={field.title ?? field.name} value={value} onChange={(event) => onChange(event.target.value)} />
+    ),
+}));
 vi.mock('../../../../../../hooks/useAssets', () => ({
     useCreateAsset: () => ({ mutateAsync: createMock, isPending: false }),
     useUpdateAsset: () => ({ mutateAsync: updateMock, isPending: false }),
@@ -59,7 +75,7 @@ const existing: IAsset = {
     mime_type: 'image/png',
     extension: 'png',
     size: 100,
-    alt: 'The team',
+    translations: [{ language_id: 1, locale: 'de-CH', alt: 'The team' }],
     groups: [{ id: 3, name: 'subject' }],
     folder_id: 10,
     roles: [{ id: 5, name: 'qa_researcher' }],
@@ -139,7 +155,8 @@ describe('AssetFormModal', () => {
             const payload = createMock.mock.calls[0][0];
             expect(payload.file.name).toBe('photo.png');
             expect(payload.name).toBe('photo');
-            expect(payload.alt).toBe('A photo');
+            // One alt per file, in the default language.
+            expect(payload.translations).toEqual([{ language_id: 1, alt: 'A photo' }]);
             expect(payload.group_ids).toEqual([]);
             // No roles picked: omitted, so the backend grants the uploader's roles.
             expect(payload.role_ids).toBeUndefined();
@@ -182,7 +199,7 @@ describe('AssetFormModal', () => {
 
         it('sends one request per file, each with its own name, and keeps a failed file for a retry', async () => {
             createMock.mockImplementation(async ({ file }: { file: File }) => {
-                if (file.name === 'b.png') throw { response: { status: 400, data: { error: 'The file content does not match its extension.' } } };
+                if (file.name === 'b.png') throw { response: { status: 400, data: { error: 'invalid_file', message: 'The file content does not match its extension.' } } };
                 return {};
             });
             const onClose = vi.fn();
@@ -274,7 +291,7 @@ describe('AssetFormModal', () => {
         });
 
         it('stops and says why when a folder cannot be created, and uploads nothing', async () => {
-            saveFolderMock.mockRejectedValue({ response: { status: 403, data: { error: 'You may not create folders.' } } });
+            saveFolderMock.mockRejectedValue({ response: { status: 403, data: { error: 'forbidden', message: 'You may not create folders.' } } });
             renderWithProviders(<AssetFormModal opened onClose={vi.fn()} />);
 
             await userEvent.upload(fileInput(), png('photo.png'));
@@ -378,10 +395,27 @@ describe('AssetFormModal', () => {
             expect(createMock).not.toHaveBeenCalled();
             const { assetId, data } = updateMock.mock.calls[0][0];
             expect(assetId).toBe(7);
-            expect(data).toEqual({ file: undefined, name: 'Team photo', alt: 'Our team', folder_id: 10 });
+            expect(data).toEqual({ file: undefined, name: 'Team photo', translations: [{ language_id: 1, alt: 'Our team' }], folder_id: 10 });
             // A rename must not rewrite who sees or manages the asset.
             expect(data.group_ids).toBeUndefined();
             expect(data.role_ids).toBeUndefined();
+        });
+
+        it('edits the alt per language: English shows the German alt greyed and sends both texts', async () => {
+            renderWithProviders(<AssetFormModal opened onClose={vi.fn()} asset={existing} />);
+            await screen.findByDisplayValue('The team');
+
+            fireEvent.click(screen.getByText('en-GB'));
+            expect(screen.getByLabelText('Alt text of team')).toHaveValue('');
+            expect(screen.getByTestId('text-entry-inherited')).toHaveTextContent('The team');
+            fireEvent.change(screen.getByLabelText('Alt text of team'), { target: { value: 'Our team' } });
+            fireEvent.click(screen.getByRole('button', { name: 'Save asset' }));
+
+            await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1));
+            expect(updateMock.mock.calls[0][0].data.translations).toEqual([
+                { language_id: 1, alt: 'The team' },
+                { language_id: 2, alt: 'Our team' },
+            ]);
         });
 
         it('sends the managing roles when the admin changed them', async () => {
@@ -443,7 +477,7 @@ describe('AssetFormModal', () => {
             fireEvent.click(screen.getByRole('button', { name: 'Save asset' }));
             await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(1));
             const { data } = updateMock.mock.calls[0][0];
-            expect(data.alt).toBe('Our team');
+            expect(data.translations).toEqual([{ language_id: 1, alt: 'Our team' }]);
             expect(data.group_ids).toBeUndefined();
             expect(data.role_ids).toBeUndefined();
         });
@@ -479,7 +513,7 @@ describe('AssetFormModal', () => {
         'You can only give a role rights you hold yourself: Asset 41',
         'You can only change or delete a role whose rights you all hold.',
     ])('when the server refuses a managing role with "%s"', (text) => {
-        const refusal = { response: { status: 403, data: { error: text } } };
+        const refusal = { response: { status: 403, data: { error: 'forbidden', message: text } } };
 
         it('keeps the file in the upload table with the refusal and does not close', async () => {
             createMock.mockRejectedValue(refusal);

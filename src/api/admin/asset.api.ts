@@ -6,6 +6,7 @@ import { permissionAwareApiClient } from '../base.api';
 import { API_CONFIG } from '../../config/api.config';
 import type { IBaseApiResponse } from '../../types/responses/common/response-envelope.types';
 import type { IMarkableDeleted, TDeletedFilter } from '../../types/common/deleted.types';
+import type { IAssetTranslation } from '@selfhelp/shared';
 
 interface IAssetGroupRef {
   id: number;
@@ -55,7 +56,8 @@ export interface IAsset extends IMarkableDeleted {
   extension?: string | null;
   /** The name a download is saved under: `<name>-<uuid>.<extension>`. */
   file_name?: string | null;
-  alt: string | null;
+  /** The alt text per language (`language_id`, `locale`, `alt`); a language without one is not listed. */
+  translations: IAssetTranslation[];
   folder_id: number | null;
   roles: IAssetGroupRef[];
   groups: IAssetGroupRef[];
@@ -100,7 +102,8 @@ export interface IAssetFoldersListParams {
  */
 interface IAssetFields {
   name?: string;
-  alt?: string;
+  /** Replaces the alt texts: a language not listed loses its alt, an empty alt is none. */
+  translations?: Array<{ language_id: number; alt: string }>;
   group_ids?: number[];
   role_ids?: number[];
   folder_id?: number | null;
@@ -145,7 +148,7 @@ const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
  */
 function appendAssetFields(formData: FormData, fields: IAssetFields): void {
   if (fields.name !== undefined) formData.append('name', fields.name);
-  if (fields.alt !== undefined) formData.append('alt', fields.alt);
+  if (fields.translations !== undefined) formData.append('translations', JSON.stringify(fields.translations));
   if (fields.group_ids !== undefined) formData.append('group_ids', fields.group_ids.join(','));
   if (fields.role_ids !== undefined) formData.append('role_ids', fields.role_ids.join(','));
   if (fields.folder_id !== undefined) formData.append('folder_id', fields.folder_id ? String(fields.folder_id) : '');

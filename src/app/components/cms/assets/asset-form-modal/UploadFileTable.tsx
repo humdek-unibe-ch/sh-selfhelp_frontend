@@ -20,6 +20,8 @@ export interface IUploadRow {
   alt: string;
   /** Only images have alt text. */
   isImage: boolean;
+  /** Shown instead of the alt input when the alt is edited elsewhere (per language, under the table). */
+  altNote?: string;
   sizeLabel: string;
   /** A note under the name, e.g. the file that will replace the asset's file. */
   note?: string;
@@ -99,7 +101,9 @@ export function UploadFileTable({ rows, showStatus, disabled, onName, onAlt, onR
                   {row.note && <Text size="xs" c="dimmed" truncate mt={2}>{row.note}</Text>}
                 </Table.Td>
                 <Table.Td>
-                  {row.isImage ? (
+                  {row.isImage && row.altNote ? (
+                    <Text size="xs" c="dimmed">{row.altNote}</Text>
+                  ) : row.isImage ? (
                     <TextInput
                       size="xs"
                       aria-label={`Alt text of ${row.fileName}`}

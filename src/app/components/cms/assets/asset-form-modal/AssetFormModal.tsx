@@ -14,7 +14,11 @@ import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { useAssetFolders, useCreateAsset, useSaveAssetFolder, useUpdateAsset } from '../../../../../hooks/useAssets';
 import { AdminAssetApi, type IAsset } from '../../../../../api/admin/asset.api';
 import { parseApiError } from '../../../../../utils/mutation-error-handler';
+import { usePublicLanguages } from '../../../../../hooks/useLanguages';
+import { LocaleTabBadges } from '../../shared/locale-tabs/LocaleTabBadges';
+import { TextEntryInput, textField } from '../../shared/text-entry/TextEntryInput';
 import {
+  assetAltsByLanguage,
   assetLabel,
   fileBaseName,
   findChildFolder,
@@ -97,7 +101,11 @@ export function AssetFormModal({ opened, onClose, onEdited, asset, defaultFolder
   // Edit: the row is the asset; a dropped file replaces its bytes.
   const [replacement, setReplacement] = useState<File | null>(null);
   const [editName, setEditName] = useState('');
-  const [editAlt, setEditAlt] = useState('');
+  // Edit: the alt text per language id; an upload gives each file one alt in the default language.
+  const [editAlts, setEditAlts] = useState<Record<number, string>>({});
+  const { languages, defaultLanguage } = usePublicLanguages();
+  const [altLanguageId, setAltLanguageId] = useState('');
+  const altLanguage = languages.find((language) => String(language.id) === altLanguageId) ?? defaultLanguage ?? languages[0];
   const [groupIds, setGroupIds] = useState<string[]>([]);
   const [roleIds, setRoleIds] = useState<string[]>([]);
   // null = not touched: the folder the form opened on.
@@ -115,7 +123,7 @@ export function AssetFormModal({ opened, onClose, onEdited, asset, defaultFolder
     setRows([]);
     setReplacement(null);
     setEditName(asset?.name ?? '');
-    setEditAlt(asset?.alt ?? '');
+    setEditAlts(assetAltsByLanguage(asset));
     setGroupIds((asset?.groups ?? []).map((group) => String(group.id)));
     setRoleIds((asset?.roles ?? []).map((role) => String(role.id)));
     setFolderPath(null);
@@ -232,7 +240,9 @@ export function AssetFormModal({ opened, onClose, onEdited, asset, defaultFolder
         const created = await createAsset.mutateAsync({
           file: row.file,
           name: row.name.trim() || undefined,
-          alt: looksLikeImage(row.file) ? row.alt.trim() || undefined : undefined,
+          translations: looksLikeImage(row.file) && row.alt.trim() !== '' && defaultLanguage
+            ? [{ language_id: defaultLanguage.id, alt: row.alt.trim() }]
+            : undefined,
           group_ids: groupIds.map(Number),
           role_ids: createRoleIds,
           folder_id: folderId,
@@ -270,7 +280,9 @@ export function AssetFormModal({ opened, onClose, onEdited, asset, defaultFolder
         data: {
           file: replacement ?? undefined,
           name: editName.trim() || undefined,
-          alt: editAlt.trim(),
+          translations: Object.entries(editAlts)
+            .filter(([, alt]) => alt.trim() !== '')
+            .map(([languageId, alt]) => ({ language_id: Number(languageId), alt: alt.trim() })),
           // Absent = unchanged (see the component note).
           group_ids: groupsChanged ? groupIds.map(Number) : undefined,
           role_ids: rolesChanged ? roleIds.map(Number) : undefined,
@@ -289,6 +301,8 @@ export function AssetFormModal({ opened, onClose, onEdited, asset, defaultFolder
     }
   };
 
+  const editIsImage = asset ? (replacement ? looksLikeImage(replacement) : isImageAsset(asset)) : false;
+
   const typeIcon = (info: ReturnType<typeof getAssetTypeInfo>) => (
     <div style={{ color: `var(--mantine-color-${info.color}-6)`, display: 'flex' }} aria-hidden>{info.icon}</div>
   );
@@ -302,8 +316,9 @@ export function AssetFormModal({ opened, onClose, onEdited, asset, defaultFolder
           : asset)),
         fileName: assetLabel(asset),
         name: editName,
-        alt: editAlt,
-        isImage: replacement ? looksLikeImage(replacement) : isImageAsset(asset),
+        alt: '',
+        isImage: editIsImage,
+        altNote: 'Per language, below',
         sizeLabel: formatFileSize(replacement ? replacement.size : asset.size ?? 0),
         note: replacement ? `Replaced by ${replacement.name}` : undefined,
         status: 'idle',
@@ -326,7 +341,16 @@ export function AssetFormModal({ opened, onClose, onEdited, asset, defaultFolder
       });
 
   const onName = (key: string, value: string) => (isEdit ? setEditName(value) : patchRow(key, { name: value }));
-  const onAlt = (key: string, value: string) => (isEdit ? setEditAlt(value) : patchRow(key, { alt: value }));
+  const onAlt = (key: string, value: string) => patchRow(key, { alt: value });
+  const setEditAlt = (languageId: number, value: string) => setEditAlts((current) => {
+    const next = { ...current };
+    if (value === '') {
+      delete next[languageId];
+    } else {
+      next[languageId] = value;
+    }
+    return next;
+  });
   const onRemove = (key: string) => (isEdit ? setReplacement(null) : setRows((prev) => prev.filter((row) => row.key !== key)));
 
   return (
@@ -386,6 +410,36 @@ export function AssetFormModal({ opened, onClose, onEdited, asset, defaultFolder
                 maxHeight={TABLE_MAX_HEIGHT}
               />
             )}
+
+            {asset && editIsImage && altLanguage ? (
+              <Stack gap={4}>
+                {languages.length > 1 && (
+                  <LocaleTabBadges
+                    languages={languages.map((language) => ({
+                      id: language.id,
+                      language: language.language,
+                      locale: language.locale,
+                      hasTranslation: (editAlts[language.id] ?? '').trim() !== '',
+                    }))}
+                    activeLanguageId={String(altLanguage.id)}
+                    onActiveLanguageChange={setAltLanguageId}
+                  />
+                )}
+                <TextEntryInput
+                  field={textField('alt', `Alt text of ${assetLabel(asset)}`, 'Describes the image')}
+                  language={altLanguage}
+                  value={editAlts[altLanguage.id] ?? ''}
+                  onChange={(next) => setEditAlt(altLanguage.id, next)}
+                  inherited={defaultLanguage && defaultLanguage.id !== altLanguage.id
+                    ? { language: defaultLanguage, value: editAlts[defaultLanguage.id] ?? '' }
+                    : null}
+                  onReset={defaultLanguage && defaultLanguage.id !== altLanguage.id
+                    ? () => setEditAlt(altLanguage.id, '')
+                    : undefined}
+                  disabled={isPending}
+                />
+              </Stack>
+            ) : null}
           </Stack>
         </Grid.Col>
 

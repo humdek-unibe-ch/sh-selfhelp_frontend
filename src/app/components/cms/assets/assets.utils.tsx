@@ -176,6 +176,27 @@ export function isImageAsset(asset: Pick<IAsset, 'mime_type' | 'name' | 'extensi
   return IMAGE_EXTENSIONS.includes(extensionOf(asset));
 }
 
+/**
+ * The alt text of an asset in a list: the default language's alt when it has one, else the first language that has
+ * one (empty when none has).
+ */
+export function assetAlt(asset: Pick<IAsset, 'translations'>, defaultLanguageId?: number | null): string {
+  const filled = (asset.translations ?? []).filter((translation) => (translation.alt ?? '').trim() !== '');
+  const preferred = defaultLanguageId != null ? filled.find((translation) => translation.language_id === defaultLanguageId) : undefined;
+  return (preferred ?? filled[0])?.alt ?? '';
+}
+
+/** The alt texts of an asset by language id. */
+export function assetAltsByLanguage(asset: Pick<IAsset, 'translations'> | null | undefined): Record<number, string> {
+  const result: Record<number, string> = {};
+  for (const translation of asset?.translations ?? []) {
+    if ((translation.alt ?? '') !== '') {
+      result[translation.language_id] = translation.alt ?? '';
+    }
+  }
+  return result;
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes === 0) return '0 Bytes';
   const k = 1024;
