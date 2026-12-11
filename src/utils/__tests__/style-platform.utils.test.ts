@@ -42,8 +42,6 @@ function makeStyle(name: string, renderTarget?: TStylePlatform): IStyle {
         id: 1,
         name,
         description: null,
-        typeId: 1,
-        type: 'component',
         renderTarget,
         relationships: { allowedChildren: [], allowedParents: [] },
     };

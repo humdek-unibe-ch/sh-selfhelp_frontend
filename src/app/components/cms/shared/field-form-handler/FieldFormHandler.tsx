@@ -25,7 +25,10 @@ export interface IFormField {
     help: string | null;
     disabled: boolean;
     hidden: number;
-    display: boolean;
+    /** true: a text per language (`translations`); false: a property, one value for everybody (`value`). */
+    translatable: boolean;
+    /** The stored value of a property field (null: not set). */
+    value?: string | null;
     translations: IFieldTranslation[];
 }
 
@@ -50,9 +53,9 @@ export function useFieldFormHandler({ fields, languages }: IFieldFormHandlerProp
             };
         }
 
-        // Separate content fields (display: true) from property fields (display: false)
-        const contentFields = fields.filter(field => field.display);
-        const propertyFields = fields.filter(field => !field.display);
+        // Separate content fields (translatable) from property fields (one value for everybody)
+        const contentFields = fields.filter(field => field.translatable);
+        const propertyFields = fields.filter(field => !field.translatable);
 
         // Process content fields (translatable)
         const contentFieldsObject: Record<string, Record<number, string>> = {};
@@ -82,10 +85,8 @@ export function useFieldFormHandler({ fields, languages }: IFieldFormHandlerProp
         const propertyFieldsObject: Record<string, string | boolean> = {};
         propertyFields.forEach(field => {
 
-            // For property fields, use the first translation or empty
-            const propertyTranslation = field.translations.length > 0 ? field.translations[0] : null;
-
-            const value = propertyTranslation?.content || field.default_value || '';
+            // For property fields, use the stored value, else the default
+            const value = field.value || field.default_value || '';
 
             // Convert to appropriate type based on field type
             if (field.type === 'checkbox') {

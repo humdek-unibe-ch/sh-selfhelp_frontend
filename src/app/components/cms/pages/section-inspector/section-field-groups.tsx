@@ -21,30 +21,41 @@ interface ISectionGlobalFieldsProps {
     dataVariables?: Record<string, string>;
 }
 
+interface ISectionSettingProps {
+    fieldType: GlobalFieldType;
+    dataVariables?: Record<string, string>;
+}
+
+/** One of the five section settings, connected to its property in the form store (only it re-renders on a change). */
+const SectionSetting = React.memo(function SectionSetting({ fieldType, dataVariables }: ISectionSettingProps) {
+    const value = useSectionFormStore(
+        (state) => state.properties[fieldType] ?? (fieldType === 'debug' ? false : ''),
+    );
+    const setPropertyField = useSectionFormStore((state) => state.setPropertyField);
+
+    return (
+        <GlobalFieldRenderer
+            fieldType={fieldType}
+            value={value}
+            onChange={(next) => setPropertyField(fieldType, next)}
+            dataVariables={dataVariables}
+            className={styles.fullWidthLabel}
+        />
+    );
+});
+
 /**
- * Group component for section global fields
- * Subscribes to the entire globalFields object since these fields are related
- * and often change together. This isolates global field changes from the rest of the form.
+ * The settings area of the section inspector: the settings every section has (css, css_mobile, debug; condition and
+ * data_config are edited inline). They are properties of the section like any other, stored one value for everybody.
  */
 export const SectionGlobalFields = React.memo(function SectionGlobalFields({
     globalFieldTypes,
     dataVariables
 }: ISectionGlobalFieldsProps) {
-    // Subscribe to globalFields - isolated from other form changes
-    const globalFields = useSectionFormStore((state) => state.globalFields);
-    const setGlobalField = useSectionFormStore((state) => state.setGlobalField);
-
     return (
         <Stack gap="md">
             {globalFieldTypes.map(fieldType => (
-                <GlobalFieldRenderer
-                    key={fieldType}
-                    fieldType={fieldType}
-                    value={globalFields[fieldType]}
-                    onChange={(value) => setGlobalField(fieldType, value)}
-                    dataVariables={dataVariables}
-                    className={styles.fullWidthLabel}
-                />
+                <SectionSetting key={fieldType} fieldType={fieldType} dataVariables={dataVariables} />
             ))}
         </Stack>
     );
@@ -89,9 +100,9 @@ function PropertyFieldList({
 
 /**
  * Properties — `common`-scoped, cross-platform behavior/data config + portable
- * presentation fields (display=0, unprefixed) the shared mapper consumes for
+ * presentation fields (not translatable, unprefixed) the shared mapper consumes for
  * both renderers. Driven solely by the backend field scope, never by the field
- * name or the `display` flag.
+ * name or the `translatable` flag.
  */
 export const SectionProperties = React.memo(function SectionProperties({
     fields,
@@ -220,15 +231,11 @@ export const SectionInfoPanel = React.memo(function SectionInfoPanel({
                         />
                     </Box>
 
-                    {/* Style / Type / ID as three bordered sub-cells (mockup). */}
+                    {/* Style / ID as two bordered sub-cells (mockup). */}
                     <Group gap="xs" grow wrap="nowrap" align="stretch">
                         <Box className={styles.infoCell}>
                             <Text size="xs" c="dimmed">Style</Text>
                             <Text size="sm" fw={600} truncate>{section.style.name}</Text>
-                        </Box>
-                        <Box className={styles.infoCell}>
-                            <Text size="xs" c="dimmed">Type</Text>
-                            <Text size="sm" fw={600} truncate>{section.style.type || '—'}</Text>
                         </Box>
                         <Box className={styles.infoCell}>
                             <Text size="xs" c="dimmed">Section ID</Text>

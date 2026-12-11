@@ -16,7 +16,9 @@ import {
     isFieldScope,
     isPlatformCardVisible,
     offPlatformFieldsWithValues,
+    isSectionSetting,
     resolveFieldScope,
+    SECTION_SETTING_NAMES,
     type TFieldScope,
 } from '../section-field-classify';
 
@@ -42,13 +44,14 @@ describe('classifySectionField (backend scope only)', () => {
         expect(classifySectionField(f('mobile_keyboard_type', 'mobile'))).toBe('mobile');
     });
 
-    it('relies on scope, not the field name or display flag', () => {
+    it('relies on scope, not the field name or the translatable flag', () => {
         // A field literally named with a web_ prefix but classified content by the
         // backend must group as content — proving no name-based inference remains.
         expect(classifySectionField({ name: 'web_card_shadow', scope: 'content' })).toBe('content');
-        // display is never consulted: a common-scoped field stays a Property even
-        // if a (legacy) display flag is attached to the object.
-        expect(classifySectionField({ name: 'value', display: true, scope: 'common' })).toBe('property');
+        // translatable is never consulted: a common-scoped field stays a Property
+        // even if the object carries the flag (the flag only says how many
+        // values the field has, not where it is drawn).
+        expect(classifySectionField({ name: 'value', translatable: true, scope: 'common' })).toBe('property');
     });
 
     it('treats an absent or invalid scope as a contract error (dev/test)', () => {
@@ -56,6 +59,17 @@ describe('classifySectionField (backend scope only)', () => {
         expect(() =>
             classifySectionField({ name: 'mystery', scope: 'bogus' }),
         ).toThrow(/missing a valid backend scope/);
+    });
+});
+
+describe('isSectionSetting', () => {
+    it('names the five settings every section has, and nothing else', () => {
+        expect([...SECTION_SETTING_NAMES].sort()).toEqual(['condition', 'css', 'css_mobile', 'data_config', 'debug']);
+        for (const name of SECTION_SETTING_NAMES) {
+            expect(isSectionSetting(name)).toBe(true);
+        }
+        expect(isSectionSetting('label')).toBe(false);
+        expect(isSectionSetting('web_css')).toBe(false);
     });
 });
 

@@ -19,8 +19,6 @@ export interface IStyle {
     id: number;
     name: string;
     description: string | null;
-    typeId: number;
-    type: string;
     /**
      * Style render target from the backend catalog (`styleRenderTargets` lookup:
      * `web` | `mobile` | `both`). This is the authoritative per-style value the

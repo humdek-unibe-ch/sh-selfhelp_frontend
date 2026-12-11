@@ -16,23 +16,27 @@ import { type IUpdateSectionRequest } from '../../../../types/requests/admin/upd
  * reported. The catalog key prefix is `['admin','interpolation','variables']`
  * (every context/id), matching `REACT_QUERY_CONFIG.QUERY_KEYS.INTERPOLATION_VARIABLES`.
  */
-const { updateSection } = vi.hoisted(() => ({ updateSection: vi.fn() }));
+const { updateSection, showNotification } = vi.hoisted(() => ({ updateSection: vi.fn(), showNotification: vi.fn() }));
 
 vi.mock('../../../../api/admin/section.api', () => ({
     AdminSectionApi: { updateSection },
 }));
+vi.mock('@mantine/notifications', () => ({
+    notifications: { show: showNotification },
+}));
 
-import { useUpdateSectionMutation } from '../useUpdateSectionMutation';
+import { reusedValuesMessage, useUpdateSectionMutation } from '../useUpdateSectionMutation';
 
+// data_config is a property of the section like the others: a save names it by field id
 const SECTION_DATA: IUpdateSectionRequest = {
     contentFields: [],
-    propertyFields: [],
-    globalFields: { data_config: '[{"scope":"qa","table":"qa_form"}]' },
+    propertyFields: [{ fieldId: 8, value: '[{"scope":"qa","table":"qa_form"}]' }],
 };
 
 describe('useUpdateSectionMutation — interpolation cache invalidation', () => {
     beforeEach(() => {
         updateSection.mockReset();
+        showNotification.mockReset();
     });
 
     it('prefix-invalidates the interpolation variable catalog after a section save', async () => {
@@ -59,5 +63,59 @@ describe('useUpdateSectionMutation — interpolation cache invalidation', () => 
         expect(invalidateSpy).toHaveBeenCalledWith({
             queryKey: ['admin', 'interpolation', 'variables'],
         });
+    });
+});
+
+describe('useUpdateSectionMutation — option values that records already hold', () => {
+    beforeEach(() => {
+        updateSection.mockReset();
+        showNotification.mockReset();
+    });
+
+    function renderMutation() {
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        function wrapper({ children }: { children: ReactNode }) {
+            return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+        }
+        return renderHook(() => useUpdateSectionMutation({ showNotifications: true }), { wrapper });
+    }
+
+    it('warns about an added option value that records already hold', async () => {
+        updateSection.mockResolvedValueOnce({
+            section: { id: 230 },
+            fields: [],
+            reused_values: [{ field: 'options', values: ['b', 'c'] }],
+        });
+
+        const { result } = renderMutation();
+        result.current.mutate({ pageId: 7, sectionId: 230, sectionData: SECTION_DATA });
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+        const titles = showNotification.mock.calls.map(([notification]) => notification.title);
+        expect(titles).toContain('Option values already in use');
+        expect(titles).toContain('Section Updated');
+        const warning = showNotification.mock.calls
+            .map(([notification]) => notification)
+            .find((notification) => notification.title === 'Option values already in use');
+        expect(warning.message).toContain('options: "b", "c"');
+        expect(warning.color).toBe('yellow');
+    });
+
+    it('stays quiet when a save added no option value that records hold', async () => {
+        updateSection.mockResolvedValueOnce({ section: { id: 230 }, fields: [] });
+
+        const { result } = renderMutation();
+        result.current.mutate({ pageId: 7, sectionId: 230, sectionData: SECTION_DATA });
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+        const titles = showNotification.mock.calls.map(([notification]) => notification.title);
+        expect(titles).not.toContain('Option values already in use');
+    });
+
+    it('names every field with its values in the notice', () => {
+        expect(reusedValuesMessage([
+            { field: 'options', values: ['a'] },
+            { field: 'radio_options', values: ['x', 'y'] },
+        ])).toBe('options: "a"; radio_options: "x", "y"');
     });
 });

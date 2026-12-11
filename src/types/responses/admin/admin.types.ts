@@ -52,11 +52,11 @@ export interface ISectionField {
     name: string;
     /**
      * Backend-derived field scope (mobile rendering plan, section 6.4): `content`
-     * (translatable copy, display=1), `common` (unprefixed behavior/data +
-     * portable presentation property, display=0), `web`/`mobile` (prefixed
+     * (translatable copy), `common` (unprefixed behavior/data + portable
+     * presentation property, not translatable), `web`/`mobile` (prefixed
      * platform-only presentation properties). The CMS section inspector groups
      * fields by this value and must not re-derive it from the field name or
-     * display flag. Optional only to tolerate cached responses; treated as a
+     * the translatable flag. Optional only to tolerate cached responses; treated as a
      * contract error when absent in dev/tests.
      */
     scope?: 'content' | 'common' | 'web' | 'mobile';
@@ -66,8 +66,13 @@ export interface ISectionField {
     help: string | null;
     disabled: boolean;
     hidden: number;
-    display: boolean;
+    /** true: the field holds a text per language (`translations`); false: a property, one value for everybody (`value`). */
+    translatable: boolean;
+    /** The stored value of a property field (null: not set); absent for a translatable field. */
+    value?: string | null;
     translations: ISectionFieldTranslation[];
+    /** Only for a structured property (options, list columns): the texts of its items, one entry per item and text member. */
+    item_texts?: ISectionFieldItemText[];
     config?: IFieldConfig;
 }
 
@@ -77,12 +82,21 @@ export interface ISectionFieldTranslation {
     content: string | null;
 }
 
+/** The texts of one item of a structured property (an option's label), with the text of every language that has one. */
+export interface ISectionFieldItemText {
+    /** The lasting id of the item (an option's value). */
+    item_id: string;
+    /** The id of the child item (a choice of a list control); null or absent for the item itself. */
+    child_id?: string | null;
+    /** The text member of the item; null for its first (usually only) text. */
+    part: string | null;
+    translations: ISectionFieldTranslation[];
+}
+
 export interface ISectionStyle {
     id: number;
     name: string;
     description: string;
-    typeId: number;
-    type: string;
     canHaveChildren: boolean;
     relationships?: {
         allowedChildren: Array<{
@@ -96,19 +110,11 @@ export interface ISectionStyle {
     };
 }
 
-export interface ISectionGlobalFields {
-    condition: string | null;
-    data_config: string | null;
-    css: string | null;
-    css_mobile: string | null;
-    debug: boolean;
-}
 
 export interface ISectionDetails {
     id: number;
     name: string;
     style: ISectionStyle;
-    global_fields: ISectionGlobalFields;
 }
 
 /**
@@ -150,9 +156,18 @@ export interface IFormListSource {
     row_fields: IFormListSourceRowField[];
 }
 
+/** Option values a save added that records of the input already hold (item identity: old answers read as the new option). */
+export interface IReusedOptionValues {
+    /** The option catalogue field (options, radio_options, combobox_options, segmented_control_data). */
+    field: string;
+    values: string[];
+}
+
 export interface ISectionDetailsData {
     section: ISectionDetails;
     fields: ISectionField[];
+    /** Only in the answer of a save: the added option values that records already hold. */
+    reused_values?: IReusedOptionValues[];
     data_table?: ISectionDataTableInfo;
     /** Only for `entry-form-list` and `data-view` sections whose table can be found. */
     list_source?: IFormListSource;

@@ -32,6 +32,9 @@ vi.mock('../../../../../../hooks/useSectionDetails', () => ({
         error: null,
     }),
 }));
+vi.mock('../../../../../../hooks/usePreferences', () => ({
+    useCmsPreferences: () => ({ data: { default_language_id: 1 } }),
+}));
 vi.mock('../../../../../../hooks/useSectionDataVariables', () => ({
     useSectionDataVariables: () => ({ data: {} }),
 }));
@@ -82,8 +85,7 @@ function details(name: string) {
         section: {
             id: 5,
             name,
-            style: { name: 'text', canHaveChildren: false, typeId: 1 },
-            global_fields: { condition: null, data_config: null, css: '', css_mobile: '', debug: false },
+            style: { name: 'text', canHaveChildren: false },
         },
         fields: [],
     };

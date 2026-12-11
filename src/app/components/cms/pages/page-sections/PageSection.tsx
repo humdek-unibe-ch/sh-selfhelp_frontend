@@ -6,6 +6,8 @@ SPDX-License-Identifier: MPL-2.0
 
 import { forwardRef, useMemo, useState, type ComponentPropsWithRef } from 'react';
 import { Box, Text, Paper, Group, Badge, ActionIcon, Tooltip, Checkbox, Menu } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { useQueryClient } from '@tanstack/react-query';
 import {
     IconChevronRight,
     IconChevronDown,
@@ -21,6 +23,8 @@ import {
 import { type IPageSectionWithFields } from '../../../../../types/common/pages.type';
 import { getStyleVisual } from '../../../../../utils/style-visuals';
 import { useUpdateSectionMutation } from '../../../../../hooks/mutations';
+import { AdminSectionApi } from '../../../../../api/admin/section.api';
+import { REACT_QUERY_CONFIG } from '../../../../../config/react-query.config';
 import { ConditionBuilderModal } from '../../shared/condition-builder-modal/ConditionBuilderModal';
 import { DataConfigModal, type IDataSource } from '../../shared/data-config-modal/DataConfigModal';
 import { RemoveSectionModal } from './RemoveSectionModal';
@@ -164,11 +168,52 @@ export const PageSection = forwardRef<HTMLDivElement, IPageSectionProps>(({
         setRemoveModalOpened(false);
     };
 
-    // Inline global-field editing: the condition / data-config icons open the
+    // Inline settings editing: the condition / data-config icons open the
     // SAME builders the inspector uses, then persist via the section update
-    // mutation (only the touched global field is sent; content/property fields
-    // are left untouched with empty arrays).
-    const updateGlobalFieldMutation = useUpdateSectionMutation({ pageId, showNotifications: true });
+    // mutation (only the touched setting is sent as a property; the texts and
+    // the other properties are left untouched).
+    const queryClient = useQueryClient();
+    const updateSettingMutation = useUpdateSectionMutation({
+        pageId,
+        showNotifications: true,
+        onSuccess: () => {
+            // The inspector reads the setting from the section's details
+            void queryClient.invalidateQueries({
+                queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.SECTION_DETAILS(pageId, section.id),
+            });
+        },
+    });
+
+    /**
+     * Saves one of the two inline settings. A setting is a field like the others (`condition` and `data_config`
+     * are properties of the section), and a save names a field by id: the ids come with the section's details.
+     */
+    const saveSetting = (name: 'condition' | 'data_config', value: string | null) => {
+        void (async () => {
+            try {
+                const details = await queryClient.fetchQuery({
+                    queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.SECTION_DETAILS(pageId, section.id),
+                    queryFn: () => AdminSectionApi.getSectionDetails(pageId, section.id),
+                    staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
+                });
+                const field = details.fields.find((candidate) => candidate.name === name);
+                if (!field) {
+                    throw new Error(`The setting "${name}" is not available for this section`);
+                }
+                updateSettingMutation.mutate({
+                    pageId,
+                    sectionId: section.id,
+                    sectionData: { contentFields: [], propertyFields: [{ fieldId: field.id, value }] },
+                });
+            } catch (error) {
+                notifications.show({
+                    title: 'Update Failed',
+                    message: error instanceof Error ? error.message : 'Failed to update section. Please try again.',
+                    color: 'red',
+                });
+            }
+        })();
+    };
 
     const openConditionModal = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -183,21 +228,13 @@ export const PageSection = forwardRef<HTMLDivElement, IPageSectionProps>(({
     };
 
     const handleConditionSave = (jsonLogic: string | null) => {
-        updateGlobalFieldMutation.mutate({
-            pageId,
-            sectionId: section.id,
-            sectionData: { contentFields: [], propertyFields: [], globalFields: { condition: jsonLogic } }
-        });
+        saveSetting('condition', jsonLogic);
         setConditionModalOpened(false);
     };
 
     const handleDataConfigSave = (dataConfig: IDataSource[]) => {
         const serialized = dataConfig.length > 0 ? JSON.stringify(dataConfig) : null;
-        updateGlobalFieldMutation.mutate({
-            pageId,
-            sectionId: section.id,
-            sectionData: { contentFields: [], propertyFields: [], globalFields: { data_config: serialized } }
-        });
+        saveSetting('data_config', serialized);
         setDataConfigModalOpened(false);
     };
 

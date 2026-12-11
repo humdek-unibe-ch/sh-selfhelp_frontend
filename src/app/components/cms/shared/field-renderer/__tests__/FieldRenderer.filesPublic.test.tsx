@@ -36,12 +36,14 @@ const FILES_PUBLIC = {
     type: 'checkbox',
     default_value: '0',
     help: 'Make files uploaded through this field readable by anyone. Off: only the uploader and users who can read the form data can open them.',
-    display: false,
+    translatable: false,
+    value: null as string | null,
     translations: [] as Array<{ language_id: number; content: string | null }>,
 };
 
+// A property has one stored value, for everybody (no language)
 function stored(content: string | null) {
-    return { ...FILES_PUBLIC, translations: [{ language_id: 1, content }] };
+    return { ...FILES_PUBLIC, value: content };
 }
 
 describe('FieldRenderer: files_public on a file-input', () => {

@@ -23,7 +23,7 @@ import { useSectionDetails } from '../../../../../hooks/useSectionDetails';
 import { useSectionDataVariables } from '../../../../../hooks/useSectionDataVariables';
 import { usePublicLanguages } from '../../../../../hooks/useLanguages';
 import { useUpdateSectionMutation, useDeleteSectionMutation } from '../../../../../hooks/mutations';
-import { type IUpdateSectionRequest, type IUpdateSectionGlobalFields } from '../../../../../types/requests/admin/update-section.types';
+import { type IUpdateSectionRequest } from '../../../../../types/requests/admin/update-section.types';
 import { useSectionPages } from '../../../../../hooks/useSectionUtility';
 import { exportSection } from '../../../../../api/admin/section.api';
 import { downloadJsonFile, generateExportFilename } from '../../../../../utils/export-import.utils';
@@ -31,18 +31,25 @@ import { validateName, getNameValidationError } from '../../../../../utils/name-
 import { formListFieldLabel, getFormListConfigProblems, type IFormListConfigProblem } from '../../../../../utils/form-list-config-problems.utils';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
-import { isLanguageIndependent, OPTION_STYLE_CONFIGS, type TOptionStyleName } from '@selfhelp/shared';
+import { OPTION_STYLE_CONFIGS, type TOptionStyleName } from '@selfhelp/shared';
 import { REACT_QUERY_CONFIG } from '../../../../../config/react-query.config';
 import { InspectorLayout } from '../../shared/inspector-layout/InspectorLayout';
 import { SectionInspectorHeader } from './SectionInspectorHeader';
-import { useSectionFormStore } from '../../../../store/sectionFormStore';
+import { useSectionFormStore, type ISectionFormState, type TItemTexts } from '../../../../store/sectionFormStore';
 import { SectionInfoPanel } from './section-field-groups';
 import { SectionFieldPanels } from './SectionFieldPanels';
 import { usePageEditRights } from '../page-rights/PageRightsContext';
 import { isStaleConflictHeld } from '../../../../../utils/page-edit-conflict.utils';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
-import { validateSerializedOptionConfiguration } from '../../shared/field-components/option-catalog-editor.utils';
+import {
+    buildItemTextEntries,
+    itemTextsFromAnswer,
+    labelsFromItemTexts,
+    validateSerializedOptionConfiguration,
+} from '../../shared/field-components/option-catalog-editor.utils';
+import { buildStructureItemTextEntries } from '../../shared/text-entry/structure-texts.utils';
+import { StructureTextsProvider, type IStructureTextsContextValue } from '../../shared/text-entry/StructureTextInput';
 import { FormListSourceProvider } from '../../shared/field-components/form-list/FormListSourceContext';
 import { useLiveFormListSource } from '../../shared/field-components/form-list/useLiveFormListSource';
 
@@ -51,18 +58,6 @@ interface ISectionInspectorProps {
     sectionId: number | null;
 }
 
-interface ISectionFormState {
-    sectionName: string;
-    properties: Record<string, string | boolean>;
-    fields: Record<string, Record<number, string>>;
-    globalFields: {
-        condition: string;
-        data_config: string;
-        css: string;
-        css_mobile: string;
-        debug: boolean;
-    };
-}
 
 export const SectionInspector = React.memo(function SectionInspector({ pageId, sectionId }: ISectionInspectorProps) {
     const router = useRouter();
@@ -86,13 +81,7 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
         sectionName: '',
         properties: {},
         fields: {},
-        globalFields: {
-            condition: '',
-            data_config: '',
-            css: '',
-            css_mobile: '',
-            debug: false
-        }
+        itemTexts: {},
     });
 
     // Fetch section details
@@ -108,7 +97,8 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
     const { data: dataVariablesData } = useSectionDataVariables(sectionId, !!sectionId);
 
     // Fetch languages
-    const { languages: languagesData, isLoading: languagesLoading } = usePublicLanguages();
+    // The language visitors fall back to when the editing language has no text: the CMS default the server marks (D261).
+    const { languages: languagesData, isLoading: languagesLoading, defaultLanguage } = usePublicLanguages();
 
     // Update mutation
     const updateSectionMutation = useUpdateSectionMutation({
@@ -168,44 +158,37 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
         if (isStaleConflictHeld(pageId)) return;
 
         const { section, fields } = sectionDetailsData;
-        const globalFields = section.global_fields || {
-            condition: null,
-            data_config: null,
-            css: null,
-            css_mobile: null,
-            debug: false
-        };
 
-        const contentFields = fields.filter(field => field.display);
-        const propertyFields = fields.filter(field => !field.display);
+        const contentFields = fields.filter(field => field.translatable);
+        const propertyFields = fields.filter(field => !field.translatable);
 
-        // Build content fields
+        // Build content fields: only the texts that are stored. A language without a text stays empty (it inherits
+        // the default language's text and shows the field's default as placeholder).
         const contentFieldsObject: Record<string, Record<number, string>> = {};
         contentFields.forEach(field => {
             contentFieldsObject[field.name] = {};
             languagesData.forEach(lang => {
-                contentFieldsObject[field.name][lang.id] = field.default_value || '';
+                contentFieldsObject[field.name][lang.id] = '';
             });
 
             if (field.translations && field.translations.length > 0) {
                 field.translations.forEach(translation => {
                     const language = languagesData.find(l => l.id === translation.language_id);
                     if (language) {
-                        contentFieldsObject[field.name][language.id] = translation.content || field.default_value || '';
+                        contentFieldsObject[field.name][language.id] = translation.content ?? '';
                     }
                 });
             }
         });
 
-        // Build property fields
+        // Build property fields: the stored value, else the field's default. The five settings (condition,
+        // data_config, css, css_mobile, debug) are properties like the others.
         const propertyFieldsObject: Record<string, string | boolean> = {};
+        const itemTextsObject: TItemTexts = {};
         propertyFields.forEach(field => {
-            let value = field.default_value || '';
-            if (field.translations && field.translations.length > 0) {
-                const propertyTranslation = field.translations.find(t => isLanguageIndependent(t.language_id));
-                if (propertyTranslation?.content !== undefined && propertyTranslation?.content !== null) {
-                    value = propertyTranslation.content;
-                }
+            const value = field.value ?? field.default_value ?? '';
+            if (field.item_texts !== undefined) {
+                itemTextsObject[field.name] = itemTextsFromAnswer(field.item_texts);
             }
 
             if (field.type === 'checkbox') {
@@ -219,13 +202,7 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
             sectionName: section.name,
             properties: propertyFieldsObject,
             fields: contentFieldsObject,
-            globalFields: {
-                condition: globalFields.condition || '',
-                data_config: globalFields.data_config || '',
-                css: globalFields.css || '',
-                css_mobile: globalFields.css_mobile || '',
-                debug: globalFields.debug || false
-            }
+            itemTexts: itemTextsObject,
         };
 
         setFormValues(newFormValues);
@@ -240,16 +217,29 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
     );
 
     const contentFields = useMemo(() =>
-        sectionDetailsData?.fields?.filter(field => field.display) || [],
+        sectionDetailsData?.fields?.filter(field => field.translatable) || [],
         [sectionDetailsData?.fields]
     );
 
     const propertyFields = useMemo(() =>
-        sectionDetailsData?.fields?.filter(field => !field.display) || [],
+        sectionDetailsData?.fields?.filter(field => !field.translatable) || [],
         [sectionDetailsData?.fields]
     );
 
     const fields = sectionDetailsData?.fields || [];
+    const structureTexts = useMemo<IStructureTextsContextValue | null>(() => {
+        const language = languagesData.find((entry) => String(entry.id) === activeLanguageTab) ?? languagesData[0];
+        if (!language) {
+            return null;
+        }
+        const savedValues: Record<string, string | null | undefined> = {};
+        for (const field of sectionDetailsData?.fields ?? []) {
+            if (!field.translatable) {
+                savedValues[field.name] = field.value;
+            }
+        }
+        return { language, defaultLanguage, savedValues, dataVariables };
+    }, [languagesData, activeLanguageTab, defaultLanguage, sectionDetailsData?.fields, dataVariables]);
     const liveListSource = useLiveFormListSource(sectionDetailsData?.list_source);
     const fieldErrors = useMemo(() => {
         const map: Record<string, string> = {};
@@ -287,8 +277,9 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
             const storeState = useSectionFormStore.getState();
             const validationIssues = validateSerializedOptionConfiguration(
                 String(storeState.properties[optionStyleConfig.catalogField] ?? ''),
-                storeState.fields.option_labels ?? {},
+                labelsFromItemTexts(storeState.itemTexts[optionStyleConfig.catalogField]),
                 languagesData,
+                defaultLanguage,
             );
             if (validationIssues.length > 0) {
                 const visibleIssues = validationIssues.slice(0, 3).map((issue) => issue.message);
@@ -308,7 +299,6 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
         const submitData: IUpdateSectionRequest = {
             contentFields: [],
             propertyFields: [],
-            globalFields: {}
         };
 
         if (currentSectionName !== originalValuesRef.current.sectionName) {
@@ -335,14 +325,24 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
             });
         });
 
-        const cleanGlobalFields: IUpdateSectionGlobalFields = {};
-        const cleanGlobalFieldsView = cleanGlobalFields as Record<string, string | boolean | null>;
-        const storeState = useSectionFormStore.getState();
-        Object.keys(storeState.globalFields).forEach(key => {
-            const value = storeState.globalFields[key as keyof typeof storeState.globalFields];
-            cleanGlobalFieldsView[key] = (value === '' || value === null) ? null : value;
+        // The texts of the items of structured properties (option labels, list control labels, column headers):
+        // kept beside the property, written after it is stored
+        const itemTextsState = useSectionFormStore.getState();
+        const languageIds = languagesData.map((language) => language.id);
+        const itemTextEntries = propertyFields.flatMap((field) => {
+            const raw = String(itemTextsState.properties[field.name] ?? '');
+            const texts = itemTextsState.itemTexts[field.name] ?? {};
+            if (field.config?.text_keys && field.config.text_keys.length > 0) {
+                return buildStructureItemTextEntries(field.id, raw, field.config.text_keys, texts, languageIds, field.item_texts);
+            }
+            if (optionStyleConfig !== null && field.name === optionStyleConfig.catalogField) {
+                return buildItemTextEntries(field.id, raw, texts, languagesData, field.item_texts);
+            }
+            return [];
         });
-        submitData.globalFields = cleanGlobalFields;
+        if (itemTextEntries.length > 0) {
+            submitData.itemTexts = itemTextEntries;
+        }
 
         try {
             await updateSectionMutation.mutateAsync({
@@ -353,7 +353,7 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
         } catch {
             // Error handled by mutation
         }
-    }, [sectionId, sectionDetailsData, languagesData, pageId, updateSectionMutation, contentFields, propertyFields]);
+    }, [sectionId, sectionDetailsData, languagesData, defaultLanguage, pageId, updateSectionMutation, contentFields, propertyFields]);
 
     const handleDeleteSection = useCallback(() => {
         if (!sectionId || !sectionDetailsData || !pageId) return;
@@ -383,7 +383,6 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
         return [
             { label: section.style.name.toUpperCase(), color: 'blue' },
             ...(section.style.canHaveChildren ? [{ label: 'CAN HAVE CHILDREN', color: 'green' }] : []),
-            { label: `TYPE ID · ${section.style.typeId ?? 'UNDEFINED'}`, color: 'gray' }
         ];
     }, [sectionDetailsData]);
 
@@ -481,6 +480,7 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
 
                 {/* Searchable field panels. An entry list's editors pick its columns by name from `list_source`
                     (live when Data table is changed but not yet saved). */}
+                <StructureTextsProvider value={structureTexts}>
                 <FormListSourceProvider source={liveListSource}>
                     <SectionFieldPanels
                         key={sectionId}
@@ -489,6 +489,7 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
                         styleName={section.style.name}
                         ownedDataTable={sectionDetailsData.data_table}
                         languagesData={languagesData}
+                        defaultLanguage={defaultLanguage}
                         activeLanguageTab={activeLanguageTab}
                         onLanguageTabChange={setActiveLanguageTab}
                         dataVariables={dataVariables}
@@ -496,6 +497,7 @@ export const SectionInspector = React.memo(function SectionInspector({ pageId, s
                         fieldErrors={fieldErrors}
                     />
                 </FormListSourceProvider>
+                </StructureTextsProvider>
             </InspectorLayout>
 
             {/* Delete Modal */}

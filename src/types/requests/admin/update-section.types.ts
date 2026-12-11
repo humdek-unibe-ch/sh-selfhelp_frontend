@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
  */
 
 /**
- * Content field update structure for translatable fields (display=1)
+ * Content field update structure for translatable fields (a text per language)
  */
 export interface IUpdateSectionContentField {
     /** ID of the field to update */
@@ -22,7 +22,7 @@ export interface IUpdateSectionContentField {
 }
 
 /**
- * Property field update structure for non-translatable fields (display=0)
+ * Property field update structure for non-translatable fields (one value for everybody; the five settings condition, data_config, css, css_mobile and debug included)
  */
 export interface IUpdateSectionPropertyField {
     /** ID of the field to update */
@@ -33,23 +33,26 @@ export interface IUpdateSectionPropertyField {
 }
 
 /**
- * Global fields structure for section-level properties
+ * Text of one item of a structured property (an option's label), written after the property is stored
  */
-export interface IUpdateSectionGlobalFields {
-    /** JavaScript/logic condition for section visibility */
-    condition?: string | null;
+export interface IUpdateSectionItemText {
+    /** ID of the structured property field (options, list_columns, ...) */
+    fieldId: number;
 
-    /** JSON configuration for section data handling */
-    data_config?: string | null;
+    /** The lasting id of the item (an option's value) */
+    itemId: string;
 
-    /** Custom CSS styles for the section */
-    css?: string | null;
+    /** The id of the child item (a choice of a list control); left out for the item itself */
+    childId?: string;
 
-    /** Mobile-specific CSS styles */
-    css_mobile?: string | null;
+    /** The text member of the item; left out for its first (usually only) text */
+    part?: string | null;
 
-    /** Debug mode flag */
-    debug?: boolean;
+    /** ID of the language of the text */
+    languageId: number;
+
+    /** The text; an empty text removes it */
+    value: string | null;
 }
 
 /**
@@ -60,14 +63,14 @@ export interface IUpdateSectionRequest {
     /** Optional section name update */
     sectionName?: string;
 
-    /** List of content field translations to update (display=1 fields) */
+    /** List of texts to update: translatable fields, one entry per field and language */
     contentFields: IUpdateSectionContentField[];
 
-    /** List of property field values to update (display=0 fields) */
+    /** List of property values to update: fields that are not translatable, the five settings included */
     propertyFields: IUpdateSectionPropertyField[];
 
-    /** Global section-level properties */
-    globalFields?: IUpdateSectionGlobalFields;
+    /** Texts of the items of structured properties (option labels) */
+    itemTexts?: IUpdateSectionItemText[];
 }
 
 /**

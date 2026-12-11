@@ -8,7 +8,6 @@ SPDX-License-Identifier: MPL-2.0
  * from the API response structure with translations array
  */
 
-import { isLanguageIndependent } from '@selfhelp/shared';
 import { type ILanguage } from '../types/responses/admin/languages.types';
 
 interface IFieldTranslation {
@@ -26,14 +25,17 @@ interface IFieldWithTranslations {
     help?: string;
     disabled?: boolean;
     hidden?: number;
-    display: boolean;
+    /** true: a text per language (`translations`); false: a property, one value for everybody (`value`). */
+    translatable: boolean;
+    /** The stored value of a property field (null: not set). */
+    value?: string | null;
     translations: IFieldTranslation[];
     config?: unknown;
 }
 
 /**
  * Extracts content field value for a specific language
- * Content fields are translatable (display = true) and support multiple languages
+ * Content fields are translatable and support multiple languages
  * 
  * @param field - Field object with translations array
  * @param languageId - The language ID to extract content for
@@ -57,25 +59,17 @@ export function getContentFieldValue(field: IFieldWithTranslations, languageId: 
 
 /**
  * Extracts property field value 
- * Property fields are non-translatable (display = false) and always use the
- * language-independent sentinel.
+ * Property fields are non-translatable: one stored value for everybody.
  *
- * @param field - Field object with translations array
- * @returns The field content from the language-independent row or empty string
+ * @param field - Field object with its stored `value`
+ * @returns The stored value, else the field's default, else an empty string
  */
 export function getPropertyFieldValue(field: IFieldWithTranslations): string {
-    if (!field.translations || !Array.isArray(field.translations)) {
-        return field.default_value || '';
+    if (field.value !== null && field.value !== undefined) {
+        return field.value;
     }
 
-    // Property fields are always stored under the language-independent row
-    const translation = field.translations.find(t => isLanguageIndependent(t.language_id));
-    
-    if (translation && translation.content !== null && translation.content !== undefined) {
-        return translation.content;
-    }
-
-    // Fallback to default value if no translation found
+    // Fallback to the default value when nothing is stored
     return field.default_value || '';
 }
 
@@ -83,7 +77,7 @@ export function getPropertyFieldValue(field: IFieldWithTranslations): string {
  * Extracts property field value as boolean
  * Useful for checkbox fields and other boolean property fields
  * 
- * @param field - Field object with translations array
+ * @param field - Field object with its stored value
  * @returns Boolean value based on the field content
  */
 export function getPropertyFieldValueAsBoolean(field: IFieldWithTranslations): boolean {
@@ -104,8 +98,8 @@ export function initializeContentFieldValues(
 ): Record<string, Record<number, string>> {
     const fieldValues: Record<string, Record<number, string>> = {};
 
-    // Only process content fields (display = true)
-    const contentFields = fields.filter(field => field.display);
+    // Only process content fields (translatable)
+    const contentFields = fields.filter(field => field.translatable);
 
     contentFields.forEach(field => {
         fieldValues[field.name] = {};
@@ -129,8 +123,8 @@ export function initializePropertyFieldValues(
 ): Record<string, string | boolean> {
     const fieldValues: Record<string, string | boolean> = {};
 
-    // Only process property fields (display = false)
-    const propertyFields = fields.filter(field => !field.display);
+    // Only process property fields (not translatable)
+    const propertyFields = fields.filter(field => !field.translatable);
 
     propertyFields.forEach(field => {
         if (field.type === 'checkbox') {
@@ -147,18 +141,18 @@ export function initializePropertyFieldValues(
  * Gets all content fields from a fields array
  * 
  * @param fields - Array of fields to filter
- * @returns Array of content fields (display = true)
+ * @returns Array of content fields (translatable)
  */
 export function getContentFields(fields: IFieldWithTranslations[]): IFieldWithTranslations[] {
-    return fields.filter(field => field.display);
+    return fields.filter(field => field.translatable);
 }
 
 /**
  * Gets all property fields from a fields array
  * 
  * @param fields - Array of fields to filter
- * @returns Array of property fields (display = false)
+ * @returns Array of property fields (not translatable)
  */
 export function getPropertyFields(fields: IFieldWithTranslations[]): IFieldWithTranslations[] {
-    return fields.filter(field => !field.display);
+    return fields.filter(field => !field.translatable);
 }

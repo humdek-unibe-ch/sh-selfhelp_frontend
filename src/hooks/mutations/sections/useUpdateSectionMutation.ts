@@ -11,6 +11,17 @@ import { IconCheck, IconX } from '@tabler/icons-react';
 import { AdminSectionApi } from '../../../api/admin/section.api';
 import { REACT_QUERY_CONFIG } from '../../../config/react-query.config';
 import { type IUpdateSectionMutationVariables } from '../../../types/requests/admin/update-section.types';
+import { type IReusedOptionValues } from '../../../types/responses/admin/admin.types';
+
+/**
+ * The notice for option values a save added that records of the input already hold (item identity: a value names
+ * one answer for as long as it exists, so the old answers with this code now read as the new option).
+ */
+export function reusedValuesMessage(reused: IReusedOptionValues[]): string {
+    return reused
+        .map((entry) => `${entry.field}: ${entry.values.map((value) => `"${value}"`).join(', ')}`)
+        .join('; ');
+}
 
 interface IUpdateSectionMutationOptions {
     showNotifications?: boolean;
@@ -52,6 +63,16 @@ export function useUpdateSectionMutation({
             // interpolation catalog (every context/id) so the picker reflects the
             // new variables immediately — no full page reload (issue #56 v2).
             void queryClient.invalidateQueries({ queryKey: ['admin', 'interpolation', 'variables'] });
+
+            const reused = data?.reused_values ?? [];
+            if (showNotifications && reused.length > 0) {
+                notifications.show({
+                    title: 'Option values already in use',
+                    message: `Records already hold answers with the code you added (${reusedValuesMessage(reused)}). Those answers now read as the new option.`,
+                    color: 'yellow',
+                    autoClose: false,
+                });
+            }
 
             if (showNotifications) {
                 notifications.show({

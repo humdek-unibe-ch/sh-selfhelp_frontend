@@ -12,8 +12,6 @@ function style(name: string, overrides: Partial<IStyle> = {}): IStyle {
         id: overrides.id ?? 1,
         name,
         description: null,
-        typeId: 1,
-        type: 'component',
         relationships: overrides.relationships ?? { allowedChildren: [], allowedParents: [] },
         ...overrides,
     };

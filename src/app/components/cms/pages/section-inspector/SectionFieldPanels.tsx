@@ -21,7 +21,12 @@ import {
 } from '../../shared/inspector-search';
 import { FieldLabelWithTooltip } from '../../ui/field-label-with-tooltip/FieldLabelWithTooltip';
 import { INSPECTOR_TYPES } from '../../../../../store/inspectorStore';
-import { SectionContentField, SectionOptionCatalogEditor, SectionFieldsMapEditor } from './section-field-connectors';
+import {
+    SectionContentField,
+    SectionFieldsMapEditor,
+    SectionLanguageSwitch,
+    SectionOptionCatalogEditor,
+} from './section-field-connectors';
 import {
     SectionGlobalFields,
     SectionProperties,
@@ -29,7 +34,7 @@ import {
     SectionMobileProperties,
     CrossPlatformFieldWarning,
 } from './section-field-groups';
-import { classifySectionField, isPlatformCardVisible } from './section-field-classify';
+import { classifySectionField, isPlatformCardVisible, isSectionSetting } from './section-field-classify';
 import { getStylePlatformByName } from '../../../../../utils/style-platform.utils';
 import { type ISectionField, type ISectionDataTableInfo } from '../../../../../types/responses/admin/admin.types';
 import { extractFieldHelpExample } from '../../../../../utils/field-help.utils';
@@ -51,6 +56,9 @@ interface ISectionFieldPanelsProps {
     ownedDataTable?: ISectionDataTableInfo;
 
     languagesData: ILanguage[];
+    /** The language visitors fall back to when the editing language has no text. */
+    defaultLanguage: ILanguage | null;
+    /** The editing language (its id as text): one language switch drives every text input of the section. */
     activeLanguageTab: string;
     onLanguageTabChange: (value: string) => void;
     dataVariables: Record<string, string>;
@@ -90,12 +98,16 @@ export function SectionFieldPanels({
     styleName,
     ownedDataTable,
     languagesData,
-    activeLanguageTab: _activeLanguageTab,
-    onLanguageTabChange: _onLanguageTabChange,
+    defaultLanguage,
+    activeLanguageTab,
+    onLanguageTabChange,
     dataVariables,
-    hasMultipleLanguages: _hasMultipleLanguages,
+    hasMultipleLanguages,
     fieldErrors,
 }: ISectionFieldPanelsProps) {
+    const activeLanguage = languagesData.find((language) => String(language.id) === activeLanguageTab)
+        ?? languagesData[0]
+        ?? null;
     // condition and data_config are now edited inline, not in the inspector.
     type TInspectorGlobalField = keyof typeof GLOBAL_FIELD_META;
     const globalFieldTypes: TInspectorGlobalField[] = ['css', 'css_mobile', 'debug'];
@@ -108,29 +120,23 @@ export function SectionFieldPanels({
         ? OPTION_STYLE_CONFIGS[styleName as TOptionStyleName]
         : null;
     const hasOptionEditorFields = optionStyleConfig !== null
-        && fields.some((field) => field.name === optionStyleConfig.catalogField)
-        && fields.some((field) => field.name === 'option_labels');
-    const combinedOptionFieldNames = new Set(
+        && fields.some((field) => field.name === optionStyleConfig.catalogField);
+    const combinedOptionFieldNames = new Set<string>(
         hasOptionEditorFields
-            ? [optionStyleConfig.catalogField, 'option_labels']
+            ? [optionStyleConfig.catalogField]
             : [],
     );
+    // The headers of the columns are texts of the items of `fields_map`, edited in the same panel
     const hasFieldsMapEditor = styleName === 'entry-table'
-        && fields.some((field) => field.name === FIELDS_MAP_STYLE_CONFIG.catalogField)
-        && fields.some((field) => field.name === FIELDS_MAP_STYLE_CONFIG.labelsField);
+        && fields.some((field) => field.name === FIELDS_MAP_STYLE_CONFIG.catalogField);
     const combinedFieldsMapNames = new Set<string>(
-        hasFieldsMapEditor
-            ? [FIELDS_MAP_STYLE_CONFIG.catalogField, FIELDS_MAP_STYLE_CONFIG.labelsField]
-            : [],
+        hasFieldsMapEditor ? [FIELDS_MAP_STYLE_CONFIG.catalogField] : [],
     );
 
     const catalogFieldMeta = hasOptionEditorFields
         ? fields.find((field) => field.name === optionStyleConfig.catalogField)
         : undefined;
-    const optionLabelsFieldMeta = hasOptionEditorFields
-        ? fields.find((field) => field.name === 'option_labels')
-        : undefined;
-    const optionHelpTooltip = [catalogFieldMeta?.help, optionLabelsFieldMeta?.help]
+    const optionHelpTooltip = [catalogFieldMeta?.help]
         .filter((text): text is string => Boolean(text && text.trim()))
         .join('\n\n');
     const optionHelpExample = extractFieldHelpExample(
@@ -142,12 +148,10 @@ export function SectionFieldPanels({
     const fieldsMapCatalogMeta = hasFieldsMapEditor
         ? fields.find((field) => field.name === FIELDS_MAP_STYLE_CONFIG.catalogField)
         : undefined;
-    const fieldsMapLabelsMeta = hasFieldsMapEditor
-        ? fields.find((field) => field.name === FIELDS_MAP_STYLE_CONFIG.labelsField)
-        : undefined;
-    const fieldsMapHelpTooltip = [fieldsMapCatalogMeta?.help, fieldsMapLabelsMeta?.help]
-        .filter((text): text is string => Boolean(text && text.trim()))
-        .join('\n\n');
+    // The stored help of `fields_map` still describes labels inside the JSON, which the server refuses
+    const fieldsMapHelpTooltip = fieldsMapCatalogMeta
+        ? 'The columns of the table, in order. The header of each column is a text in the editing language; empty shows the field name.'
+        : '';
 
     const optionSearchable: ISearchableField | null = hasOptionEditorFields
         ? {
@@ -155,7 +159,7 @@ export function SectionFieldPanels({
             label: 'Options',
             name: optionStyleConfig.catalogField,
             help: optionHelpTooltip,
-            keywords: ['option_labels', 'Options'],
+            keywords: ['labels', 'Options'],
         }
         : null;
 
@@ -165,12 +169,14 @@ export function SectionFieldPanels({
             label: 'Column mapping',
             name: FIELDS_MAP_STYLE_CONFIG.catalogField,
             help: fieldsMapHelpTooltip,
-            keywords: [FIELDS_MAP_STYLE_CONFIG.labelsField, 'Column mapping'],
+            keywords: ['header labels', 'Column mapping'],
         }
         : null;
 
+    // The five settings have their own area (Global Fields); the option catalogue and the column mapping their own editors
     const panelFields = fields.filter(
         (field) =>
+            !isSectionSetting(field.name) &&
             !combinedOptionFieldNames.has(field.name) &&
             !combinedFieldsMapNames.has(field.name),
     );
@@ -232,6 +238,15 @@ export function SectionFieldPanels({
             {/* Cross-platform validation: warn on drifted off-platform values. */}
             <CrossPlatformFieldWarning fields={fields} stylePlatform={stylePlatform} />
 
+            {/* The one language switch: it drives every text input of the section */}
+            {hasMultipleLanguages && activeLanguage && (contentFields.length > 0 || showOptionEditor) ? (
+                <SectionLanguageSwitch
+                    languages={languagesData}
+                    activeLanguageId={String(activeLanguage.id)}
+                    onActiveLanguageChange={onLanguageTabChange}
+                />
+            ) : null}
+
             {showOptionEditor && optionStyleConfig ? (
                 <CollapsibleSection
                     title="Options"
@@ -251,11 +266,17 @@ export function SectionFieldPanels({
                     ) : null}
                 >
                     <ReadOnlyFieldset readOnly={readOnly}>
-                    <SectionOptionCatalogEditor
-                        key={`${sectionId ?? 'new'}-${optionStyleConfig.catalogField}`}
-                        catalogField={optionStyleConfig.catalogField}
-                        languages={languagesData}
-                    />
+                    {activeLanguage ? (
+                        <SectionOptionCatalogEditor
+                            key={`${sectionId ?? 'new'}-${optionStyleConfig.catalogField}`}
+                            catalogField={optionStyleConfig.catalogField}
+                            savedCatalog={catalogFieldMeta?.value}
+                            language={activeLanguage}
+                            defaultLanguage={defaultLanguage}
+                            languages={languagesData}
+                            dataVariables={dataVariables}
+                        />
+                    ) : null}
                     </ReadOnlyFieldset>
                 </CollapsibleSection>
             ) : null}
@@ -279,13 +300,12 @@ export function SectionFieldPanels({
                     <ReadOnlyFieldset readOnly={readOnly}>
                     <SectionFieldsMapEditor
                         key={`${sectionId ?? 'new'}-fields-map`}
-                        languages={languagesData}
                     />
                     </ReadOnlyFieldset>
                 </CollapsibleSection>
             ) : null}
 
-            {/* Content fields: display=true, translatable per language */}
+            {/* Content fields: translatable, one text per language */}
             {contentFields.length > 0 && (
                 <CollapsibleSection
                     title="Content"
@@ -306,12 +326,15 @@ export function SectionFieldPanels({
                                         style={visible ? undefined : { display: 'none' }}
                                         aria-hidden={!visible}
                                     >
-                                        <SectionContentField
-                                            field={field}
-                                            languages={languagesData}
-                                            className={styles.fullWidthLabel}
-                                            dataVariables={dataVariables}
-                                        />
+                                        {activeLanguage ? (
+                                            <SectionContentField
+                                                field={field}
+                                                language={activeLanguage}
+                                                defaultLanguage={defaultLanguage}
+                                                className={styles.fullWidthLabel}
+                                                dataVariables={dataVariables}
+                                            />
+                                        ) : null}
                                     </Box>
                                 );
                             })}
@@ -338,7 +361,7 @@ export function SectionFieldPanels({
                 </CollapsibleSection>
             )}
 
-            {/* Properties: display=false, unprefixed config + portable semantic fields */}
+            {/* Properties: not translatable, unprefixed config + portable semantic fields */}
             {propertyFields.length > 0 && (
                 <CollapsibleSection
                     title="Properties"

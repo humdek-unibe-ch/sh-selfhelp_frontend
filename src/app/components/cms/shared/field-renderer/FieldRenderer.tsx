@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useId, useState } from 'react';
 import { Box, Text, Stack, Group, Select } from '@mantine/core';
-import { isLanguageIndependent, LANGUAGE_INDEPENDENT_LOCALE } from '@selfhelp/shared';
 import { FieldLabelWithTooltip } from '../../ui/field-label-with-tooltip/FieldLabelWithTooltip';
 import {
     GlobalCreatableSelectField,
@@ -63,7 +62,10 @@ export interface IFieldData {
     help: string | null;
     disabled?: boolean;
     hidden?: number;
-    display?: boolean;
+    /** true: a text per language (`translations`); false: a property, one value for everybody (`value`). */
+    translatable?: boolean;
+    /** The stored value of a property field (null: not set). */
+    value?: string | null;
     translations: Array<{
         language_id: number;
         language_code?: string | null;
@@ -232,23 +234,20 @@ export function FieldRenderer(props: IFieldRendererProps & { dataVariables?: Rec
             return typeof value === 'string' ? value : String(value);
         }
 
+        // For a property field (not translatable), use its one stored value
+        if (field.translatable === false) {
+            return field.value ? String(field.value) : (field.default_value ? String(field.default_value) : '');
+        }
+
         // Otherwise, extract from field translations (fallback for initial load)
         if (!field.translations || field.translations.length === 0) {
             return field.default_value ? String(field.default_value) : '';
         }
 
-        // For content fields (display = true), use the specific language
-        if (field.display && languageId) {
+        // For content fields (translatable), use the specific language
+        if (field.translatable && languageId) {
             const translation = field.translations.find(t => t.language_id === languageId);
             return translation?.content ? String(translation.content) : '';
-        }
-
-        // For property fields (display = false), use the language-independent row
-        const propertyTranslation = field.translations.find(t =>
-            isLanguageIndependent(t.language_id) || t.language_code === LANGUAGE_INDEPENDENT_LOCALE
-        );
-        if (propertyTranslation?.content) {
-            return String(propertyTranslation.content);
         }
 
         // Fallback to default value or empty string
@@ -440,8 +439,8 @@ export function FieldRenderer(props: IFieldRendererProps & { dataVariables?: Rec
     }
 
     // fields-map is edited only in the section inspector Column mapping panel
-    // (FieldsMapField writes fields_map + fields_map_labels together). The generic
-    // field list must not mount a second editor for the same property.
+    // (FieldsMapField writes fields_map and the header texts of its columns). The
+    // generic field list must not mount a second editor for the same property.
     if (field.type === 'fields-map') {
         return renderFieldWithBadge(
             <Text size="sm" c="dimmed">

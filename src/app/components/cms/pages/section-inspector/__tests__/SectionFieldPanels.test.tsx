@@ -30,6 +30,9 @@ import type { ISectionField, ISectionDetails } from '../../../../../../types/res
 vi.mock('../section-field-connectors', () => ({
     SectionContentField: ({ field }: { field: ISectionField }) => <div>content:{field.name}</div>,
     SectionPropertyField: ({ field }: { field: ISectionField }) => <div>field:{field.name}</div>,
+    SectionLanguageSwitch: () => <div>language-switch</div>,
+    SectionOptionCatalogEditor: ({ catalogField }: { catalogField: string }) => <div>options-editor:{catalogField}</div>,
+    SectionFieldsMapEditor: () => <div>fields-map-editor</div>,
 }));
 vi.mock('../../../shared', () => ({
     GlobalFieldRenderer: () => null,
@@ -40,7 +43,7 @@ import { SectionInfoPanel } from '../section-field-groups';
 
 function makeField(
     name: string,
-    display = false,
+    translatable = false,
     scope: ISectionField['scope'] = 'content',
     extras: Partial<ISectionField> = {},
 ): ISectionField {
@@ -54,15 +57,18 @@ function makeField(
         help: null,
         disabled: false,
         hidden: 0,
-        display,
+        translatable,
+        value: null,
         translations: [],
+        item_texts: [],
         ...extras,
     };
 }
 
 // Backend-shaped fixtures: every field carries the scope the backend emits
-// (two dimensions — display + prefix). `value` is an unprefixed display=0
-// property, so the backend classifies it `common` -> Properties card.
+// (two dimensions — translatable + prefix). `value` is an unprefixed
+// non-translatable property, so the backend classifies it `common` ->
+// Properties card.
 const baseFields: ISectionField[] = [
     makeField('label', true, 'content'),
     makeField('size', false, 'common'),
@@ -74,6 +80,7 @@ const baseFields: ISectionField[] = [
 const panelProps = {
     sectionId: 1,
     languagesData: [{ id: 1, language: 'English', locale: 'en' }],
+    defaultLanguage: { id: 1, language: 'English', locale: 'en' },
     activeLanguageTab: '1',
     onLanguageTabChange: () => {},
     dataVariables: {},
@@ -139,8 +146,10 @@ describe('SectionFieldPanels — platform-aware cards', () => {
         expect(screen.getByText('field:web_card_shadow')).toBeInTheDocument();
     });
 
-    // condition/data_config moved to inline editing — the inspector's Global
-    // Fields must no longer offer them.
+    // The five settings are fields like the others, but they have their own
+    // area: none of them is drawn as a card field, and condition/data_config
+    // moved to inline editing — the inspector's Global Fields must no longer
+    // offer them.
     it('does not offer condition or data_config in Global Fields', async () => {
         const user = userEvent.setup();
         renderWithProviders(<SectionFieldPanels {...panelProps} fields={baseFields} styleName="button" />);
@@ -157,6 +166,57 @@ describe('SectionFieldPanels — platform-aware cards', () => {
         await user.clear(search);
         await user.type(search, 'data_config');
         expect(screen.queryByText('Global Fields')).not.toBeInTheDocument();
+    });
+
+    it('never draws a setting as a card field', () => {
+        const withSettings: ISectionField[] = [
+            ...baseFields,
+            makeField('condition', false, 'common'),
+            makeField('data_config', false, 'common'),
+            makeField('css', false, 'common'),
+            makeField('css_mobile', false, 'common'),
+            makeField('debug', false, 'common'),
+        ];
+        renderWithProviders(<SectionFieldPanels {...panelProps} fields={withSettings} styleName="button" />);
+
+        for (const name of ['condition', 'data_config', 'css', 'css_mobile', 'debug']) {
+            expect(screen.queryByText(`field:${name}`)).not.toBeInTheDocument();
+            expect(screen.queryByText(`content:${name}`)).not.toBeInTheDocument();
+        }
+        expect(screen.getByText('field:size')).toBeInTheDocument();
+    });
+
+    it('offers one language switch for the whole section, and none with a single language', () => {
+        const { rerender } = renderWithProviders(
+            <SectionFieldPanels {...panelProps} fields={baseFields} styleName="button" />,
+        );
+        expect(screen.queryByText('language-switch')).not.toBeInTheDocument();
+
+        rerender(
+            <SectionFieldPanels
+                {...panelProps}
+                hasMultipleLanguages
+                languagesData={[
+                    { id: 1, language: 'Deutsch', locale: 'de-CH' },
+                    { id: 2, language: 'English', locale: 'en-GB' },
+                ]}
+                fields={baseFields}
+                styleName="button"
+            />,
+        );
+        expect(screen.getAllByText('language-switch')).toHaveLength(1);
+    });
+
+    it('edits the options of a select in the option editor, not as a property field', () => {
+        const optionFields: ISectionField[] = [
+            makeField('options', false, 'common', { type: 'json', value: '[{"value":"a","sort":1}]' }),
+            makeField('label', true, 'content'),
+        ];
+        renderWithProviders(<SectionFieldPanels {...panelProps} fields={optionFields} styleName="select" />);
+
+        expect(screen.getByText('options-editor:options')).toBeInTheDocument();
+        expect(screen.queryByText('field:options')).not.toBeInTheDocument();
+        expect(screen.getByText('content:label')).toBeInTheDocument();
     });
 
     it('matches fields by label and help text, not only by name', async () => {
