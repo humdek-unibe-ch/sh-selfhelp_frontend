@@ -4,7 +4,6 @@ SPDX-License-Identifier: MPL-2.0
 */
 import React, { useMemo, useState } from 'react';
 import { Box, Group, Input, SegmentedControl, Text, type BoxProps } from '@mantine/core';
-import { isLanguageIndependent } from '@selfhelp/shared';
 import { usePublicLanguages } from '../../../../../hooks/useLanguages';
 import { type ILanguage } from '../../../../../types/responses/admin/languages.types';
 
@@ -67,10 +66,8 @@ const LanguageTabsWrapper: React.FC<ILanguageTabsWrapperProps> = ({
 }) => {
     const { languages, isLoading } = usePublicLanguages();
 
-    const publicLanguages = useMemo(
-        () => languages.filter((lang) => !isLanguageIndependent(lang.id)),
-        [languages]
-    );
+    // Every language of the list is a real one: there is no language-independent row
+    const publicLanguages = languages;
 
     const [activeTab, setActiveTab] = useState<string>('');
 
@@ -92,13 +89,12 @@ const LanguageTabsWrapper: React.FC<ILanguageTabsWrapperProps> = ({
         }
 
         const entries = Array.isArray(value) ? value : [];
-        const seedFromAll = entries.find((entry) => isLanguageIndependent(entry.language_id))?.value ?? '';
 
         return publicLanguages.map((lang) => {
             const explicit = entries.find((entry) => entry.language_id === lang.id);
             return {
                 language_id: lang.id,
-                value: explicit?.value ?? seedFromAll,
+                value: explicit?.value ?? '',
             };
         });
     }, [value, translatable, publicLanguages]);
@@ -125,12 +121,10 @@ const LanguageTabsWrapper: React.FC<ILanguageTabsWrapperProps> = ({
     };
 
     if (!translatable) {
-        // Prefer a real language for the child context. Never invent the
-        // language-independent id labelled as English; an empty list gets a
+        // The first real language for the child context; an empty list gets a
         // neutral placeholder so the field still draws (forms, a11y).
         const fallbackLang: ILanguage =
-            languages.find((lang) => !isLanguageIndependent(lang.id))
-            ?? languages[0]
+            languages[0]
             ?? { id: 0, locale: '', language: '', csvSeparator: ',' };
         return (
             <Box className={className} {...(styleProps || {})} data-field-name={name || undefined}>

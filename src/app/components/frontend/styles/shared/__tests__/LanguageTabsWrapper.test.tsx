@@ -10,16 +10,15 @@ import LanguageTabsWrapper from '../LanguageTabsWrapper';
 vi.mock('../../../../../../hooks/useLanguages', () => ({
     usePublicLanguages: () => ({
         languages: [
-            { id: 1, locale: 'all', language: 'Independent', csvSeparator: ',' },
-            { id: 2, locale: 'de-CH', language: 'German', csvSeparator: ';' },
-            { id: 3, locale: 'en-GB', language: 'English', csvSeparator: ',' },
+            { id: 1, locale: 'de-CH', language: 'German', csvSeparator: ';' },
+            { id: 2, locale: 'en-GB', language: 'English', csvSeparator: ',' },
         ],
         isLoading: false,
     }),
 }));
 
 describe('LanguageTabsWrapper', () => {
-    it('shows separate values per public language tab when seeded from language id 1', () => {
+    it('seeds every language tab with a single value and reports the edited language', () => {
         const onChange = vi.fn();
         renderWithProviders(
             <LanguageTabsWrapper
@@ -45,31 +44,34 @@ describe('LanguageTabsWrapper', () => {
         expect(activeInput()).toHaveValue('Shared seed');
 
         fireEvent.change(activeInput(), { target: { value: 'English bio' } });
-        expect(onChange).toHaveBeenCalled();
+        expect(onChange).toHaveBeenLastCalledWith('bio', [
+            { language_id: 1, value: 'Shared seed' },
+            { language_id: 2, value: 'English bio' },
+        ]);
 
         fireEvent.click(screen.getByRole('radio', { name: 'DE-CH' }));
         expect(activeInput()).toHaveValue('Shared seed');
     });
 
-    it('merges explicit per-language values with the language-id-1 seed fallback', () => {
+    it('shows the explicit value of each language, and an empty one for a language without a value', () => {
         renderWithProviders(
             <LanguageTabsWrapper
                 translatable
                 name="bio"
-                value={[
-                    { language_id: 1, value: 'Seed text' },
-                    { language_id: 2, value: 'German bio' },
-                ]}
+                value={[{ language_id: 1, value: 'German bio' }]}
                 onChange={vi.fn()}
             >
                 {(_lang, currentValue) => (
-                    <div data-testid={`bio-${currentValue}`}>{currentValue}</div>
+                    <div data-testid="bio-value">{currentValue}</div>
                 )}
             </LanguageTabsWrapper>,
         );
 
         expect(screen.getByRole('radio', { name: 'DE-CH' })).toBeInTheDocument();
-        expect(screen.getByTestId('bio-German bio')).toBeInTheDocument();
+        expect(screen.getByTestId('bio-value')).toHaveTextContent('German bio');
+
+        fireEvent.click(screen.getByRole('radio', { name: 'EN-GB' }));
+        expect(screen.getByTestId('bio-value')).toHaveTextContent('');
     });
 
     it('renders the label inline with the locale switcher', () => {
@@ -108,7 +110,7 @@ describe('LanguageTabsWrapper', () => {
         expect(keys).toContain('section-locale-answer');
     });
 
-    it('uses the first real language for a non-translatable field, never id 1 labelled English', () => {
+    it('uses the first language of the list for a non-translatable field', () => {
         renderWithProviders(
             <LanguageTabsWrapper
                 translatable={false}
@@ -119,6 +121,6 @@ describe('LanguageTabsWrapper', () => {
                 {(lang) => <div data-testid="lang-context">{`${lang.id}:${lang.locale}`}</div>}
             </LanguageTabsWrapper>,
         );
-        expect(screen.getByTestId('lang-context')).toHaveTextContent('2:de-CH');
+        expect(screen.getByTestId('lang-context')).toHaveTextContent('1:de-CH');
     });
 });
