@@ -51,6 +51,7 @@ import {
     extendStyleRegistry,
     type IStyleRegistryEntry,
 } from '@selfhelp/shared/registry';
+import { resolveSystemText } from '@selfhelp/shared';
 import { AdminPluginApi } from '../../../../api/admin/plugins.api';
 import { sanitizeHtmlForBlock, sanitizeHtmlForParsing } from '../../../../utils/html-sanitizer.utils';
 import { setPluginSyncEntriesProvider } from '../../../../utils/plugin-sync-entries';
@@ -420,6 +421,7 @@ export class PluginRuntime {
     private readonly importPlugin: (runtimeUrl: string) => Promise<unknown>;
     private readonly injectStylesheet: (href: string, integrity?: string | null) => HTMLLinkElement | null;
     private readonly richTextEditor: IRichTextEditorAdapter;
+    private systemTexts: Readonly<Record<string, string>> | undefined;
     private snapshot: IPluginRuntimeSnapshot = {
         plugins: [],
         styleComponents: {},
@@ -465,6 +467,14 @@ export class PluginRuntime {
      */
     setRichTextEditor(adapter: IRichTextEditorAdapter): void {
         (this as unknown as { richTextEditor: IRichTextEditorAdapter }).richTextEditor = adapter;
+    }
+
+    /**
+     * The system texts of the visitor's language (`GET /texts/web`), read by `api.text()`.
+     * The host sets them whenever they load or change; until then a key returns itself.
+     */
+    setSystemTexts(texts: Readonly<Record<string, string>> | undefined): void {
+        this.systemTexts = texts;
     }
 
     subscribe(listener: TPluginRuntimeListener): () => void {
@@ -844,6 +854,11 @@ export class PluginRuntime {
             },
             settings: {
                 get: (): Promise<IPluginSettingsView> => AdminPluginApi.getSettings(entry.pluginId),
+            },
+            text: (key: string, params?: Readonly<Record<string, string | number>>): string => {
+                const fullKey = `${entry.pluginId}.${key}`;
+                const resolved = resolveSystemText(this.systemTexts, fullKey, params);
+                return resolved === fullKey ? key : resolved;
             },
             log: this.logger,
         };

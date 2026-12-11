@@ -35,6 +35,7 @@ import {
     type IPluginVersionWarning,
 } from './PluginRuntime';
 import { populatePluginRuntimeGlobals } from './runtime-globals.client';
+import { useSystemTexts } from '../../../../hooks/useSystemText';
 
 interface IPluginsContextValue {
     snapshot: IPluginRuntimeSnapshot;
@@ -141,6 +142,11 @@ function PluginsProvider({ apiBaseUrl = '/api', initialManifest, children }: IPl
             unsubscribe();
         };
     }, [data, runtime]);
+
+    const systemTexts = useSystemTexts();
+    useEffect(() => {
+        runtime.setSystemTexts(systemTexts);
+    }, [runtime, systemTexts]);
 
     const value: IPluginsContextValue = useMemo(
         () => ({
