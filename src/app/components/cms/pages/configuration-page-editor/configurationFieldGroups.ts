@@ -5,91 +5,83 @@ SPDX-License-Identifier: MPL-2.0
 
 export const MAIL_CONFIG_KEYWORD = 'sh-mail-config';
 export const MOBILE_CONFIG_KEYWORD = 'sh-mobile-config';
-
-export interface IConfigFieldGroup {
-    title: string;
-    prefix: string;
-}
+/** The settings page whose content are the global values (`{{globals.<name>}}`), texts of the store, not fields. */
+export const GLOBAL_VALUES_KEYWORD = 'sh-global-values';
 
 export type TConfigGroupIcon = 'mail' | 'mobile';
 
-export interface IConfigPageGrouping {
-    groups: IConfigFieldGroup[];
-    /** Stable order inside a card (lower first). */
-    fieldOrder: (name: string) => number;
+/** One card of system texts: the keys `<prefix><member>`, the members in this order. */
+export interface ISystemTextGroup {
+    title: string;
+    prefix: string;
+    members: readonly string[];
+}
+
+export interface IConfigSystemTexts {
+    /** The card above the cards, e.g. "Mail texts". */
+    title: string;
     icon: TConfigGroupIcon;
+    groups: readonly ISystemTextGroup[];
 }
 
-const MAIL_FIELD_GROUPS: IConfigFieldGroup[] = [
-    { title: 'Welcome e-mail', prefix: 'mail_welcome_' },
-    { title: 'Account confirmation', prefix: 'mail_confirm_' },
-    { title: 'Password recovery', prefix: 'mail_recovery_' },
-    { title: 'Password changed', prefix: 'mail_password_changed_' },
-    { title: 'Two-factor authentication', prefix: 'mail_2fa_' },
+const MAIL_TEXT_GROUPS: ISystemTextGroup[] = [
+    { title: 'Welcome e-mail', prefix: 'mail.welcome.', members: ['subject', 'body'] },
+    { title: 'Account confirmation', prefix: 'mail.confirm.', members: ['subject', 'body'] },
+    { title: 'Password recovery', prefix: 'mail.recovery.', members: ['subject', 'body'] },
+    { title: 'Password changed', prefix: 'mail.password_changed.', members: ['subject', 'body'] },
+    { title: 'Two-factor authentication', prefix: 'mail.2fa.', members: ['subject', 'body'] },
 ];
 
-const MOBILE_FIELD_GROUPS: IConfigFieldGroup[] = [
-    { title: 'Update required screen', prefix: 'mobile_update_required_' },
-    { title: 'Update available hint', prefix: 'mobile_update_available_' },
+const MOBILE_TEXT_GROUPS: ISystemTextGroup[] = [
+    {
+        title: 'Update required screen',
+        prefix: 'mobile.update_required.',
+        members: ['title', 'text', 'checking', 'store_button', 'try_again_button'],
+    },
+    {
+        title: 'Update available hint',
+        prefix: 'mobile.update_available.',
+        members: ['title', 'text', 'store_button', 'dismiss_button'],
+    },
 ];
-
-/** Subject before Body within a mail group. */
-function mailFieldOrder(name: string): number {
-    if (name.endsWith('_subject')) return 0;
-    if (name.endsWith('_body')) return 1;
-    return 2;
-}
-
-/** Title, then body text, then buttons / checking line within a mobile group. */
-function mobileFieldOrder(name: string): number {
-    if (name.endsWith('_title')) return 0;
-    if (name.endsWith('_text')) return 1;
-    return 2;
-}
 
 /**
- * Configuration pages that group content fields into titled cards by name
- * prefix. Keyed by page keyword; unmatched fields fall back to the normal grid.
+ * The configuration pages that show system texts in place, by page keyword. The texts are not fields of the page:
+ * they are system texts of the catalogue (`GET` / `PUT /admin/texts/system`).
  */
-export const CONFIG_PAGE_GROUPINGS: Record<string, IConfigPageGrouping> = {
-    [MAIL_CONFIG_KEYWORD]: {
-        groups: MAIL_FIELD_GROUPS,
-        fieldOrder: mailFieldOrder,
-        icon: 'mail',
-    },
-    [MOBILE_CONFIG_KEYWORD]: {
-        groups: MOBILE_FIELD_GROUPS,
-        fieldOrder: mobileFieldOrder,
-        icon: 'mobile',
-    },
+export const CONFIG_PAGE_SYSTEM_TEXTS: Readonly<Record<string, IConfigSystemTexts>> = {
+    [MAIL_CONFIG_KEYWORD]: { title: 'Mail texts', icon: 'mail', groups: MAIL_TEXT_GROUPS },
+    [MOBILE_CONFIG_KEYWORD]: { title: 'Mobile app texts', icon: 'mobile', groups: MOBILE_TEXT_GROUPS },
 };
 
-export interface IGroupedConfigFields<T extends { name: string }> {
-    groups: Array<IConfigFieldGroup & { fields: T[] }>;
-    remaining: T[];
+export interface IGroupedSystemTexts<T extends { key: string }> {
+    title: string;
+    prefix: string;
+    entries: T[];
 }
 
 /**
- * Split content fields into the page's named cards (by prefix) and any leftover
- * fields for the plain grid. Returns null when the keyword has no grouping.
+ * The system texts of a configuration page in its cards: each card holds the keys `<prefix><member>` in the order of
+ * its members; a key of no card is left out, an empty card is dropped. Null when the page shows no system texts.
  */
-export function groupConfigurationFields<T extends { name: string }>(
-    keyword: string,
-    contentFields: T[],
-): IGroupedConfigFields<T> | null {
-    const grouping = CONFIG_PAGE_GROUPINGS[keyword];
-    if (!grouping) {
+export function groupSystemTexts<T extends { key: string }>(keyword: string, entries: readonly T[]): IGroupedSystemTexts<T>[] | null {
+    const config = CONFIG_PAGE_SYSTEM_TEXTS[keyword];
+    if (!config) {
         return null;
     }
+    const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+    return config.groups
+        .map((group) => ({
+            title: group.title,
+            prefix: group.prefix,
+            entries: group.members
+                .map((member) => byKey.get(group.prefix + member))
+                .filter((entry): entry is T => entry !== undefined),
+        }))
+        .filter((group) => group.entries.length > 0);
+}
 
-    const remaining = [...contentFields];
-    const groups = grouping.groups.map((group) => {
-        const groupFields = remaining
-            .filter((f) => f.name.startsWith(group.prefix))
-            .sort((a, b) => grouping.fieldOrder(a.name) - grouping.fieldOrder(b.name));
-        groupFields.forEach((f) => remaining.splice(remaining.indexOf(f), 1));
-        return { ...group, fields: groupFields };
-    }).filter((group) => group.fields.length > 0);
-
-    return { groups, remaining };
+/** The member of a key within its card (`mobile.update_required.title` -> `title`). */
+export function systemTextMember(key: string): string {
+    return key.slice(key.lastIndexOf('.') + 1);
 }

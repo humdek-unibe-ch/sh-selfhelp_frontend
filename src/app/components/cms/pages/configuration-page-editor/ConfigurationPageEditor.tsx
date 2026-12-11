@@ -19,7 +19,6 @@ import {
     Tabs,
     Container,
     Card,
-    SimpleGrid,
     Modal,
     TextInput,
 } from '@mantine/core';
@@ -30,8 +29,6 @@ import {
     IconChevronUp,
     IconLanguage,
     IconSettings,
-    IconMail,
-    IconDeviceMobile,
     IconTrash,
 } from '@tabler/icons-react';
 import { useForm } from '@mantine/form';
@@ -41,13 +38,13 @@ import { type IAdminPage } from '../../../../../types/responses/admin/admin.type
 import { usePageFields } from '../../../../../hooks/usePageDetails';
 import { REACT_QUERY_CONFIG } from '../../../../../config/react-query.config';
 import { useUpdatePageMutation } from '../../../../../hooks/mutations/useUpdatePageMutation';
-import { LANGUAGE_INDEPENDENT_ID } from '@selfhelp/shared';
 import { usePublicLanguages } from '../../../../../hooks/useLanguages';
 import { type IUpdatePageData, type IUpdatePageRequest } from '../../../../../types/requests/admin/update-page.types';
 import styles from './ConfigurationPageEditor.module.css';
 import { FieldRenderer, type IFieldData } from '../../shared/field-renderer/FieldRenderer';
 import { useQueryClient } from '@tanstack/react-query';
 import { 
+    NO_LANGUAGE_FORM_KEY,
     processAllFields,
     validateFieldProcessing,
     initializeFieldFormValues
@@ -58,11 +55,9 @@ import { PageReadOnlyBanner, ReadOnlyFieldset, usePageEditRights } from '../page
 import { useDeletePageMutation } from '../../../../../hooks/mutations/useDeletePageMutation';
 import { useRouter } from 'next/navigation';
 import { CAN_BE_RESTORED_TEXT } from '../../shared/deleted-items';
-import {
-    CONFIG_PAGE_GROUPINGS,
-    MAIL_CONFIG_KEYWORD,
-    groupConfigurationFields,
-} from './configurationFieldGroups';
+import { CONFIG_PAGE_SYSTEM_TEXTS, GLOBAL_VALUES_KEYWORD, MAIL_CONFIG_KEYWORD } from './configurationFieldGroups';
+import { ConfigSystemTextsPanel } from './ConfigSystemTextsPanel';
+import { ConfigGlobalValuesPanel } from './ConfigGlobalValuesPanel';
 
 interface ConfigurationPageEditorProps {
     page: IAdminPage;
@@ -70,13 +65,6 @@ interface ConfigurationPageEditorProps {
 
 interface IConfigFormValues {
     fields: Record<string, Record<number, string>>; // fields[fieldName][languageId] = content
-}
-
-function groupIcon(kind: 'mail' | 'mobile') {
-    if (kind === 'mobile') {
-        return <IconDeviceMobile size={18} color="var(--mantine-color-blue-6)" />;
-    }
-    return <IconMail size={18} color="var(--mantine-color-blue-6)" />;
 }
 
 export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) {
@@ -162,15 +150,18 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
     const contentFields = useMemo(() => {
         if (!pageFieldsData?.fields) return [];
         return pageFieldsData.fields.filter(field =>
-            field.display &&
+            field.translatable &&
             !['title', 'description'].includes(field.name.toLowerCase())
         );
     }, [pageFieldsData]);
 
     const propertyFields = useMemo(() => {
         if (!pageFieldsData?.fields) return [];
-        return pageFieldsData.fields.filter(field => !field.display);
+        return pageFieldsData.fields.filter(field => !field.translatable);
     }, [pageFieldsData]);
+
+    // A page without fields of its own (sh-mobile-config: only system texts in place) has no page save
+    const hasPageFields = contentFields.length > 0 || propertyFields.length > 0;
 
     // Check if we have multiple languages for content fields
     const hasMultipleLanguages = useMemo(() => {
@@ -202,7 +193,7 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
     useHotkeys([
         ['ctrl+S', (e) => {
             e.preventDefault();
-            if (canUpdate) handleSave();
+            if (canUpdate && hasPageFields) handleSave();
         }]
     ]);
 
@@ -262,7 +253,8 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
             type: field.type,
             default_value: field.default_value,
             help: field.help,
-            display: field.display,
+            translatable: field.translatable,
+            value: field.value,
             config: field.config,
             translations: field.translations || []
         };
@@ -286,47 +278,8 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
         );
     };
 
-    // Render the content fields for one language: grouped cards when the page
-    // keyword has a CONFIG_PAGE_GROUPINGS entry, otherwise the standard grid.
+    // The content fields of one language in the standard grid.
     const renderContentLayout = (languageId: number) => {
-        const grouped = groupConfigurationFields(page.keyword, contentFields);
-        const grouping = CONFIG_PAGE_GROUPINGS[page.keyword];
-
-        if (grouped && grouping) {
-            return (
-                <Stack gap="md">
-                    <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md" verticalSpacing="md">
-                        {grouped.groups.map(group => (
-                            <Paper
-                                key={group.prefix}
-                                withBorder
-                                radius="md"
-                                p="md"
-                                data-testid={`config-field-group-${group.prefix}`}
-                            >
-                                <Group gap="xs" mb="sm">
-                                    {groupIcon(grouping.icon)}
-                                    <Text fw={600} size="sm">{group.title}</Text>
-                                </Group>
-                                <Stack gap="md">
-                                    {group.fields.map(field => (
-                                        <div key={field.id}>{renderContentField(field, languageId)}</div>
-                                    ))}
-                                </Stack>
-                            </Paper>
-                        ))}
-                    </SimpleGrid>
-                    {grouped.remaining.length > 0 && (
-                        <div className={styles.fieldGrid}>
-                            {grouped.remaining.map(field => (
-                                <div key={field.id}>{renderContentField(field, languageId)}</div>
-                            ))}
-                        </div>
-                    )}
-                </Stack>
-            );
-        }
-
         return (
             <div className={styles.fieldGrid}>
                 {contentFields.map(field => (
@@ -338,8 +291,8 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
 
     // Render property field
     const renderPropertyField = (field: IPageField) => {
-        // Property fields use the language-independent sentinel
-        const langId = LANGUAGE_INDEPENDENT_ID;
+        // A property is one value for everybody: it has no language
+        const langId = NO_LANGUAGE_FORM_KEY;
         const fieldValue = form.values.fields?.[field.name]?.[langId] ?? '';
         
         // Convert IPageField to IFieldData
@@ -350,7 +303,8 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
             type: field.type,
             default_value: field.default_value,
             help: field.help,
-            display: field.display,
+            translatable: field.translatable,
+            value: field.value,
             config: field.config,
             translations: field.translations || []
         };
@@ -360,7 +314,7 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
             field={fieldData}
             value={fieldValue}
             onChange={(value) => {
-              form.setFieldValue(`fields.${field.name}.1`, String(value));
+              form.setFieldValue(`fields.${field.name}.${langId}`, String(value));
             }}
           />
         );
@@ -416,7 +370,7 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
                                     {page.keyword}
                                 </Title>
                             </Group>
-                            {canUpdate && (
+                            {canUpdate && hasPageFields && (
                                 <Button
                                     leftSection={<IconDeviceFloppy size="1rem" />}
                                     onClick={handleSave}
@@ -488,6 +442,12 @@ export function ConfigurationPageEditor({ page }: ConfigurationPageEditorProps) 
                             </Collapse>
                         </Card>
                     )}
+
+                    {CONFIG_PAGE_SYSTEM_TEXTS[page.keyword] ? (
+                        <ConfigSystemTextsPanel keyword={page.keyword} dataVariables={pageDataVariables} />
+                    ) : null}
+
+                    {page.keyword === GLOBAL_VALUES_KEYWORD ? <ConfigGlobalValuesPanel /> : null}
 
                     {/* Properties Section */}
                     {propertyFields.length > 0 && (
