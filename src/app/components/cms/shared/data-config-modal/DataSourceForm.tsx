@@ -20,7 +20,18 @@ import {
 } from '@mantine/core';
 import { IconPlus, IconTrash, IconFilter, IconAlertCircle, IconLock, IconLockOpen } from '@tabler/icons-react';
 import { FilterBuilderInline } from './FilterBuilderInline';
-import { type IDataSource } from './DataConfigModal';
+import { normalizeDataSource, type IDataSource } from './DataConfigModal';
+import { StructureTextInput, useStructureTexts } from '../text-entry/StructureTextInput';
+
+/** The data sources of a stored `data_config` value; nothing when it is empty or not a list. */
+function savedDataSources(raw: string | null | undefined): IDataSource[] {
+    try {
+        const parsed: unknown = JSON.parse(raw ?? '');
+        return Array.isArray(parsed) ? parsed.map((source) => normalizeDataSource(source as Partial<IDataSource>)) : [];
+    } catch {
+        return [];
+    }
+}
 import { useDataTables, useTableColumns } from '../../../../../hooks/useData';
 import { TextInputWithMentions } from '../field-components/TextInputWithMentions';
 import { MonacoEditorField } from '../field-components';
@@ -59,6 +70,17 @@ export function DataSourceForm({ dataSource, onChange, index, dataVariables }: I
     }, [tablesResp, dataSource.table]);
     const { data: columnsResp, isLoading: isColumnsLoading } = useTableColumns(dataSource.table);
 
+    // A saved scope and the saved field holders of that scope name stored texts: they are read-only
+    const structureTexts = useStructureTexts();
+    const savedConfig = structureTexts?.savedValues.data_config;
+    const { scopeSaved, savedHolders } = useMemo(() => {
+        const saved = savedDataSources(savedConfig).find((source) => source.scope !== '' && source.scope === dataSource.scope);
+        return {
+            scopeSaved: saved !== undefined,
+            savedHolders: new Set((saved?.fields ?? []).map((field) => field.field_holder).filter((holder) => holder !== '')),
+        };
+    }, [savedConfig, dataSource.scope]);
+
     const tableOptions = useMemo(() => {
         const tables = tablesResp?.dataTables || [];
         return tables.map((t) => ({ value: t.name, label: t.displayName ? `${t.displayName} (${t.name})` : t.name }));
@@ -91,7 +113,6 @@ export function DataSourceForm({ dataSource, onChange, index, dataVariables }: I
         const newField = {
             field_name: '',
             field_holder: '',
-            not_found_text: ''
         };
         const updatedFields = [...dataSource.fields, newField];
         handleFieldChange('fields', updatedFields);
@@ -177,8 +198,9 @@ export function DataSourceForm({ dataSource, onChange, index, dataVariables }: I
                         placeholder="Enter scope name"
                         value={dataSource.scope}
                         onChange={(e) => handleFieldChange('scope', e.currentTarget.value)}
+                        readOnly={scopeSaved}
                         required
-                        description="Set data source scope name"
+                        description={scopeSaved ? 'Saved: its texts are stored under this name' : 'Set data source scope name'}
                     />
                 </div>
 
@@ -342,28 +364,39 @@ export function DataSourceForm({ dataSource, onChange, index, dataVariables }: I
                                                 />
                                             </div>
                                             <div className={classes.gridCol4}>
-                                                <TextInputWithMentions
-                                                    fieldId={index * 100 + fieldIndex * 10 + 2}
-                                                    label="Field Holder"
-                                                    placeholder="var_name"
-                                                    value={field.field_holder}
-                                                    onChange={(value) => handleUpdateField(fieldIndex, 'field_holder', value)}
-                                                    required
-                                                    description="Variable name to use in templates ({{var_name}})"
-                                                    dataVariables={dataVariables}
-                                                />
+                                                {savedHolders.has(field.field_holder) ? (
+                                                    <TextInput
+                                                        label="Field Holder"
+                                                        value={field.field_holder}
+                                                        readOnly
+                                                        description="Saved: its texts are stored under this name"
+                                                    />
+                                                ) : (
+                                                    <TextInputWithMentions
+                                                        fieldId={index * 100 + fieldIndex * 10 + 2}
+                                                        label="Field Holder"
+                                                        placeholder="var_name"
+                                                        value={field.field_holder}
+                                                        onChange={(value) => handleUpdateField(fieldIndex, 'field_holder', value)}
+                                                        required
+                                                        description="Variable name to use in templates ({{var_name}})"
+                                                        dataVariables={dataVariables}
+                                                    />
+                                                )}
                                             </div>
                                             <div className={classes.gridCol4}>
-                                                <TextInputWithMentions
-                                                    fieldId={index * 100 + fieldIndex * 10 + 3}
-                                                    label="Not Found Text"
-                                                    placeholder="Field not found"
-                                                    value={field.not_found_text}
-                                                    onChange={(value) => handleUpdateField(fieldIndex, 'not_found_text', value)}
-                                                    required
-                                                    description="Text to show if field is not found"
-                                                    dataVariables={dataVariables}
-                                                />
+                                                {structureTexts === null ? (
+                                                    <Text size="xs" c="dimmed">The text shown when the field is not found is edited in the section inspector.</Text>
+                                                ) : dataSource.scope.trim() !== '' && field.field_holder.trim() !== '' ? (
+                                                    <StructureTextInput
+                                                        fieldName="data_config"
+                                                        slot={{ itemId: dataSource.scope, childId: field.field_holder, part: 'not_found_text' }}
+                                                        title="Not Found Text"
+                                                        help="Text to show if field is not found"
+                                                    />
+                                                ) : (
+                                                    <Text size="xs" c="dimmed">Set the scope and the field holder to add the text shown when the field is not found.</Text>
+                                                )}
                                             </div>
                                         </div>
                                     </div>

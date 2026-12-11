@@ -30,10 +30,10 @@ export interface IDataSource {
     table: string;
     retrieve: 'first' | 'last' | 'all' | 'all_as_array' | 'JSON';
     filter: string;
+    /** The "not found" text of a field is a text of the section (`data_config.<scope>.fields.<field_holder>.not_found_text`), never stored here. */
     fields: Array<{
         field_name: string;
         field_holder: string;
-        not_found_text: string;
     }>;
     map_fields: Array<{
         field_name: string;
@@ -66,7 +66,9 @@ export function normalizeDataSource(source: Partial<IDataSource>): IDataSource {
         retrieve: source.retrieve ?? defaults.retrieve,
         current_user: source.current_user ?? defaults.current_user,
         all_fields: source.all_fields ?? true,
-        fields: Array.isArray(source.fields) ? source.fields : [],
+        fields: Array.isArray(source.fields)
+            ? source.fields.map((field) => ({ field_name: field.field_name ?? '', field_holder: field.field_holder ?? '' }))
+            : [],
         map_fields: Array.isArray(source.map_fields) ? source.map_fields : [],
     };
 }
