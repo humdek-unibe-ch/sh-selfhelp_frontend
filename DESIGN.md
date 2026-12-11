@@ -184,6 +184,11 @@ Use the shared parts; do not copy them (paths under `src/app/components/`).
 - Fixed column widths (`meta.width`, one flexible column), so nothing moves when rows arrive.
 - Row actions in a fixed order: view, download, edit, delete. Rare or destructive ones go in a `Menu`, with delete last and red.
 
+### Dates and times
+`AdminDateTime` in `cms/shared/admin-date-time/` for every time on a screen; `formatAdminDateTime` / `formatAdminDateTimeFull` (`utils/date-time.utils.ts`) where only text fits, such as a tooltip.
+- One format in the viewer's local time: "Today, 14:05", "Yesterday, 09:12", "3 Dec, 12:47", the year only when it is not this year. Weekday, seconds and zone on hover.
+- A time without an offset is read as local time; pass `zoneless="utc"` only for an endpoint that sends UTC (registration codes).
+
 ### Count tiles
 `StatusTiles` in `cms/shared/status-tiles/`.
 - Read-only counts of everything the person can see (not the filtered list), with an "Other" tile so they always add up, and the applied status outlined. Filtering stays with the filter card.
