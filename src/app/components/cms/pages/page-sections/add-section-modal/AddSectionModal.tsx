@@ -12,7 +12,6 @@ import {
     Group,
     Stack,
     Card,
-    Badge,
     TextInput,
     ActionIcon,
     NumberInput,
@@ -397,8 +396,8 @@ export function AddSectionModal({
         setImportErrors([]);
 
         try {
-            // Read and parse the JSON file
-            const sectionsData = await readJsonFile(selectedFile);
+            // Read and parse the section bundle file
+            const bundle = await readJsonFile(selectedFile);
 
             const operationOptions: ISectionOperationOptions = {
                 specificPosition
@@ -407,10 +406,10 @@ export function AddSectionModal({
             // Import sections with position using the section operations hook
             if (parentSectionId !== null) {
                 // Import to parent section
-                await sectionOperations.importSectionsToSection(parentSectionId, sectionsData, operationOptions);
+                await sectionOperations.importSectionsToSection(parentSectionId, bundle, operationOptions);
             } else if (pageId) {
                 // Import to page
-                await sectionOperations.importSectionsToPage(sectionsData, operationOptions);
+                await sectionOperations.importSectionsToPage(bundle, operationOptions);
             }
 
             handleClose();
@@ -660,7 +659,6 @@ export function AddSectionModal({
                       <Text size="sm" fw={500} c="var(--mantine-color-blue-light-color)">
                         {item.style.name}
                       </Text>
-                      <Badge size="xs" variant="light" color="blue">{item.style.type}</Badge>
                     </Group>
 
                     <Group gap="xs">

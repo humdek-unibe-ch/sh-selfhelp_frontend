@@ -22,8 +22,6 @@ function makeStyle(name: string, renderTarget?: TStylePlatform): IStyle {
         id: name.length,
         name,
         description: `${name} description`,
-        typeId: 1,
-        type: 'component',
         renderTarget,
         relationships: { allowedChildren: [], allowedParents: [] },
     };
