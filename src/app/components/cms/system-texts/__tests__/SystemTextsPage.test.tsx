@@ -5,8 +5,12 @@ SPDX-License-Identifier: MPL-2.0
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
-import type { ISystemTextAdminEntry, ISystemTextsAdminResponse } from '../../../../../shared';
+import { permissionAwareApiClient } from '../../../../../api/base.api';
+import type { IRevisionHistoryData, ISystemTextAdminEntry, ISystemTextsAdminResponse } from '../../../../../shared';
 import { SystemTextsPage, groupSystemTextsByArea } from '../SystemTextsPage';
+import { changedSystemTextEntries } from '../useSystemTextEditing';
+
+const NOT_FOUND_HASH = 'b'.repeat(64);
 
 const { api, rights } = vi.hoisted(() => ({
     api: { getSystemTexts: vi.fn(), saveSystemTexts: vi.fn() },
@@ -48,8 +52,8 @@ function entry(key: string, overrides: Partial<ISystemTextAdminEntry> = {}): ISy
         placeholders: [],
         required_placeholders: [],
         values: [
-            { language_id: 1, locale: 'de-CH', value: `${key} de`, source: 'shipped', override: null },
-            { language_id: 2, locale: 'en-GB', value: `${key} en`, source: 'shipped', override: null },
+            { language_id: 1, locale: 'de-CH', value: `${key} de`, source: 'shipped', override: null, override_hash: '' },
+            { language_id: 2, locale: 'en-GB', value: `${key} en`, source: 'shipped', override: null, override_hash: '' },
         ],
         ...overrides,
     };
@@ -61,8 +65,8 @@ const answer = (): ISystemTextsAdminResponse => ({
         entry('mobile.update_required.title'),
         entry('server.errors.not_found', {
             values: [
-                { language_id: 1, locale: 'de-CH', value: 'Nicht gefunden', source: 'override', override: 'Nicht gefunden' },
-                { language_id: 2, locale: 'en-GB', value: 'Nicht gefunden', source: 'inherited_override', override: null },
+                { language_id: 1, locale: 'de-CH', value: 'Nicht gefunden', source: 'override', override: 'Nicht gefunden', override_hash: NOT_FOUND_HASH },
+                { language_id: 2, locale: 'en-GB', value: 'Nicht gefunden', source: 'inherited_override', override: null, override_hash: '' },
             ],
         }),
         entry('web.form_list.add'),
@@ -81,6 +85,22 @@ describe('groupSystemTextsByArea', () => {
             ['mobile', 'Mobile app', 1],
             ['mail', 'E-mails', 1],
             ['plugin:surveyjs', 'Plugin surveyjs', 1],
+        ]);
+    });
+});
+
+describe('changedSystemTextEntries', () => {
+    it('changedSystemTextEntries sends the override hash it showed', () => {
+        const entries = [entry('mail.welcome.subject', {
+            values: [
+                { language_id: 1, locale: 'de-CH', value: 'Hi', source: 'override', override: 'Hi', override_hash: 'a'.repeat(64) },
+                { language_id: 2, locale: 'en-GB', value: 'Welcome', source: 'shipped', override: null, override_hash: '' },
+            ],
+        })];
+
+        expect(changedSystemTextEntries(entries, { 'mail.welcome.subject': { 1: 'Hello', 2: 'Hallo' } })).toEqual([
+            { key: 'mail.welcome.subject', language_id: 1, content: 'Hello', seen_hash: 'a'.repeat(64) },
+            { key: 'mail.welcome.subject', language_id: 2, content: 'Hallo', seen_hash: '' },
         ]);
     });
 });
@@ -124,16 +144,68 @@ describe('SystemTextsPage', () => {
         openArea('Server messages');
         fireEvent.change(screen.getByLabelText('mobile.update_required.title'), { target: { value: 'Bitte aktualisieren' } });
         // The panel's collapse transition never ends in jsdom, so its content is not in the accessible tree: by label
-        fireEvent.click(screen.getByLabelText('Reset server.errors.not_found of server.errors.not_found to built-in'));
+        // B24: the key is named once when the title is the key
+        fireEvent.click(screen.getByLabelText('Reset server.errors.not_found to built-in'));
         fireEvent.click(screen.getByRole('button', { name: 'Save 2 changes' }));
 
         await waitFor(() => expect(api.saveSystemTexts).toHaveBeenCalledTimes(1));
         expect(api.saveSystemTexts.mock.calls[0][0]).toEqual({
             entries: [
-                { key: 'mobile.update_required.title', language_id: 1, content: 'Bitte aktualisieren' },
-                { key: 'server.errors.not_found', language_id: 1, content: null },
+                { key: 'mobile.update_required.title', language_id: 1, content: 'Bitte aktualisieren', seen_hash: '' },
+                { key: 'server.errors.not_found', language_id: 1, content: null, seen_hash: NOT_FOUND_HASH },
             ],
         });
+    });
+
+    it('a stale save shows the conflict and reload refetches', async () => {
+        api.saveSystemTexts.mockRejectedValue({
+            response: {
+                status: 409,
+                data: {
+                    error: 'text_changed',
+                    message: 'Someone else changed these texts since you opened them. Reload, then make your change again.',
+                    data: { entries: [{ key: 'mobile.update_required.title', language_id: 1 }] },
+                },
+            },
+        });
+        renderWithProviders(<SystemTextsPage />);
+        await screen.findByText('Server messages');
+        openArea('Mobile app');
+        fireEvent.change(screen.getByLabelText('mobile.update_required.title'), { target: { value: 'Bitte aktualisieren' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Save 1 change' }));
+
+        expect(await screen.findByText('Someone else changed these texts since you opened them. Reload, then make your change again.')).toBeInTheDocument();
+        expect(screen.getByLabelText('mobile.update_required.title')).toHaveValue('Bitte aktualisieren');
+        expect(api.getSystemTexts).toHaveBeenCalledTimes(1);
+
+        const reloaded = answer();
+        reloaded.entries[1].values[0] = {
+            language_id: 1, locale: 'de-CH', value: 'Neu laden bitte', source: 'override', override: 'Neu laden bitte', override_hash: 'c'.repeat(64),
+        };
+        api.getSystemTexts.mockResolvedValue(reloaded);
+        fireEvent.click(screen.getByRole('button', { name: 'Reload texts' }));
+
+        await waitFor(() => expect(api.getSystemTexts).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(screen.getByLabelText('mobile.update_required.title')).toHaveValue('Neu laden bitte'));
+        expect(screen.queryByText(/Someone else changed these texts/)).not.toBeInTheDocument();
+    });
+
+    it('the history icon opens the system texts history', async () => {
+        const history: IRevisionHistoryData = { current_version: 1, total: 0, page: 1, page_size: 20, items: [] };
+        const get = vi.spyOn(permissionAwareApiClient, 'get').mockResolvedValue({ data: { data: history } } as never);
+        try {
+            renderWithProviders(<SystemTextsPage />);
+            await screen.findByText('Server messages');
+            fireEvent.click(screen.getByRole('button', { name: 'History' }));
+
+            expect(await screen.findByTestId('revision-history-modal')).toBeInTheDocument();
+            expect(screen.getByText('History · system texts')).toBeInTheDocument();
+            await waitFor(() => expect(get).toHaveBeenCalled());
+            const endpoint = get.mock.calls[0][0] as { route: string };
+            expect(endpoint.route.endsWith('/admin/texts/system/history')).toBe(true);
+        } finally {
+            get.mockRestore();
+        }
     });
 
     it('is read only without admin.text.update', async () => {
