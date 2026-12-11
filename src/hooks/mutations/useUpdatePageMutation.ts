@@ -56,6 +56,11 @@ export function useUpdatePageMutation(options: IUpdatePageMutationOptions = {}) 
                 queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.FRONTEND_PAGES_ALL }),
                 // The section details carry the page-keyword picker, read per request (F56).
                 queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.SECTION_DETAILS_ALL }),
+                // A page save may be the CMS preferences page; the server clears every cache then (AdminPageWriter),
+                // so the default language and the preferences are read again.
+                queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.PUBLIC_LANGUAGES }),
+                queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.LANGUAGES }),
+                queryClient.invalidateQueries({ queryKey: REACT_QUERY_CONFIG.QUERY_KEYS.CMS_PREFERENCES }),
             ]);
 
             if (showNotifications) {

@@ -14,7 +14,7 @@ SPDX-License-Identifier: MPL-2.0
  *
  * Title / description resolution priority (per language):
  *   1. `page.title` / `page.description` from the content payload — the
- *      backend now resolves these from `pages_fields_translation` and
+ *      backend now resolves these from the page texts (`texts`) and
  *      returns them directly on the page object (primary source).
  *   2. Same fields from the `frontend-pages` nav list entry for this
  *      keyword — secondary safety net if the content payload is briefly

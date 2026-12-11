@@ -136,6 +136,10 @@ describe('page mutation cache keys', () => {
         expect(keys).toContain(JSON.stringify(QK.PAGE_SECTIONS(4)));
         expect(keys).toContain(JSON.stringify(QK.FRONTEND_PAGES_ALL));
         expect(keys).toContain(JSON.stringify(QK.SECTION_DETAILS_ALL));
+        // A page save may be the CMS preferences page: the default language and the preferences are read again (D261).
+        expect(keys).toContain(JSON.stringify(['public-languages']));
+        expect(keys).toContain(JSON.stringify(['languages']));
+        expect(keys).toContain(JSON.stringify(['admin', 'cms-preferences']));
         expect(keys).not.toContain(JSON.stringify(['adminPages']));
         expect(keys).not.toContain(JSON.stringify(['pages']));
     });

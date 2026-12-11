@@ -52,8 +52,8 @@ export interface IUpdatePageField {
     /** ID of the field to update */
     fieldId: number;
     
-    /** ID of the language for the field content */
-    languageId: number;
+    /** ID of the language of the text; required for a translatable field, left out for a property (one value for everybody). */
+    languageId?: number;
     
     /** Content of the field */
     content: string | null;

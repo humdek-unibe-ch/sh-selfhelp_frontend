@@ -17,7 +17,7 @@ function field(partial: Partial<IPageField> & Pick<IPageField, 'id' | 'name'>): 
         type: 'text',
         default_value: null,
         help: '',
-        display: false,
+        translatable: false,
         translations: [],
         ...partial,
     };
@@ -33,8 +33,8 @@ describe('pageInspectorSearch', () => {
 
     it('counts content + property matches and hides empty groups via helpers', () => {
         const contentFields = [
-            field({ id: 1, name: 'title', title: 'Title', display: true, help: 'Page title' }),
-            field({ id: 2, name: 'body', title: 'Body', display: true }),
+            field({ id: 1, name: 'title', title: 'Title', translatable: true, help: 'Page title' }),
+            field({ id: 2, name: 'body', title: 'Body', translatable: true }),
         ];
         const propertyFields = [
             field({ id: 3, name: 'search_visibility', title: 'Search visibility', help: 'Show in search' }),

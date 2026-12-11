@@ -123,7 +123,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
  *   provide its own metadata (e.g. auth pages, error boundaries).
  * - **Per-page `generateMetadata()`** (`src/app/[[...slug]]/page.tsx`):
  *   resolves the *translated* title / description for the current language
- *   from the content payload (`pages_fields_translation`) and overrides
+ *   from the content payload (the page texts) and overrides
  *   the fallbacks below.
  *
  * The `title.template` (`'%s'`) simply passes a page-provided title through

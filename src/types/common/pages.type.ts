@@ -106,7 +106,10 @@ export interface IPageField {
     type: string;
     default_value: string | null;
     help: string;
-    display: boolean;
+    /** true: a text per language (`translations`); false: a property, one value for everybody (`value`). */
+    translatable: boolean;
+    /** The stored value of a property field (null: not set); absent for a translatable field. */
+    value?: string | null;
     translations: IPageFieldTranslation[];
     config?: IFieldConfig;
 }

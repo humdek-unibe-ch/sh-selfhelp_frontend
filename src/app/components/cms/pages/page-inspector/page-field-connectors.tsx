@@ -8,6 +8,7 @@ import React, { useCallback } from 'react';
 import { FieldRenderer, type IFieldData } from '../../shared/field-renderer/FieldRenderer';
 import { usePageFormStore } from '../../../../store/pageFormStore';
 import { type IPageField } from '../../../../../types/common/pages.type';
+import { NO_LANGUAGE_FORM_KEY } from '../../../../../utils/field-processing.utils';
 
 interface IPageContentFieldProps {
     field: IPageField;
@@ -44,7 +45,8 @@ export const PageContentField = React.memo(function PageContentField({
         default_value: field.default_value,
         help: field.help,
         disabled,
-        display: field.display,
+        translatable: field.translatable,
+        value: field.value,
         config: field.config,
         translations: field.translations || []
     };
@@ -64,14 +66,13 @@ export const PageContentField = React.memo(function PageContentField({
 });
 
 /**
- * Page PROPERTY fields (display=0) are NOT language-specific: the backend stores
- * a single value under the "property" language (id 1) and reads it back from
- * there (`PageFieldService` / `TranslationManagerTrait`). The editor MUST read
- * and write that same id, otherwise an edit lands under a content language and
- * the save (which only serialises id 1) silently drops it. So this component is
- * pinned to the property language and never takes a `languageId`.
+ * Page PROPERTY fields (not translatable) are NOT language-specific: the backend
+ * stores a single value without a language (`PropertyStore`). The editor MUST read
+ * and write the one form key of such a value ({@link NO_LANGUAGE_FORM_KEY}),
+ * otherwise an edit lands under a content language and the save (which only
+ * serialises that key for a property) silently drops it. So this component is
+ * pinned to that key and never takes a `languageId`.
  */
-const PROPERTY_LANGUAGE_ID = 1;
 
 interface IPagePropertyFieldProps {
     field: IPageField;
@@ -85,13 +86,13 @@ export const PagePropertyField = React.memo(function PagePropertyField({
     className
 }: IPagePropertyFieldProps) {
     const value = usePageFormStore(
-        (state) => state.fields[field.name]?.[PROPERTY_LANGUAGE_ID] ?? ''
+        (state) => state.fields[field.name]?.[NO_LANGUAGE_FORM_KEY] ?? ''
     );
 
     const setContentField = usePageFormStore((state) => state.setContentField);
 
     const handleChange = useCallback((newValue: string | boolean) => {
-        setContentField(field.name, PROPERTY_LANGUAGE_ID, String(newValue));
+        setContentField(field.name, NO_LANGUAGE_FORM_KEY, String(newValue));
     }, [field.name, setContentField]);
 
     const fieldData: IFieldData = {
@@ -101,7 +102,8 @@ export const PagePropertyField = React.memo(function PagePropertyField({
         type: field.type,
         default_value: field.default_value,
         help: field.help,
-        display: field.display,
+        translatable: field.translatable,
+        value: field.value,
         config: field.config,
         translations: field.translations || []
     };

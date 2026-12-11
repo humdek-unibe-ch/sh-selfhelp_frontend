@@ -221,8 +221,8 @@ export const PageInspector = React.memo(function PageInspector({ page, isConfigu
     }, [page, pageFieldsData, languagesData, setFormValues, resetStore]);
 
     const fields = useMemo(() => pageFieldsData?.fields || [], [pageFieldsData?.fields]);
-    const contentFields = useMemo(() => fields.filter(field => field.display), [fields]);
-    const propertyFields = useMemo(() => fields.filter(field => !field.display), [fields]);
+    const contentFields = useMemo(() => fields.filter(field => field.translatable), [fields]);
+    const propertyFields = useMemo(() => fields.filter(field => !field.translatable), [fields]);
     const hasMultipleLanguages = useMemo(() => languagesData.length > 1, [languagesData.length]);
     const defaultLanguageId = useMemo(() => languagesData[0]?.id || 1, [languagesData]);
 
