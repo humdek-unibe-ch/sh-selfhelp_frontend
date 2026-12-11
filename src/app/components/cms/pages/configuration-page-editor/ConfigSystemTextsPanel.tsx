@@ -91,7 +91,14 @@ export function ConfigSystemTextsPanel({ keyword, dataVariables }: { keyword: st
                     {canEdit ? '' : ' You may read them; changing them needs the right to update system texts.'}
                 </Text>
                 {texts.isError ? <Alert color="red">{describeApiError(texts.error, 'The texts could not be loaded.')}</Alert> : null}
-                {editing.saveError ? <Alert color="red" role="alert">{editing.saveError}</Alert> : null}
+                {editing.saveError ? (
+                    <Alert color="red" role="alert">
+                        <Group justify="space-between" gap="sm">
+                            <Text size="sm">{editing.saveError}</Text>
+                            {editing.conflict ? <Button size="xs" variant="light" color="red" onClick={editing.reloadAfterConflict}>Reload texts</Button> : null}
+                        </Group>
+                    </Alert>
+                ) : null}
                 {texts.isLoading ? <Text size="sm">Loading texts…</Text> : null}
                 <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md" verticalSpacing="md">
                     {groups.map((group) => (

@@ -105,7 +105,14 @@ export function SystemTextsPage() {
                 <Alert color="gray">You may read the system texts; changing them needs the right to update system texts.</Alert>
             ) : null}
             {texts.isError ? <Alert color="red">{describeApiError(texts.error, 'The system texts could not be loaded.')}</Alert> : null}
-            {editing.saveError ? <Alert color="red" role="alert">{editing.saveError}</Alert> : null}
+            {editing.saveError ? (
+                <Alert color="red" role="alert">
+                    <Group justify="space-between" gap="sm">
+                        <Text size="sm">{editing.saveError}</Text>
+                        {editing.conflict ? <Button size="xs" variant="light" color="red" onClick={editing.reloadAfterConflict}>Reload texts</Button> : null}
+                    </Group>
+                </Alert>
+            ) : null}
 
             <Paper withBorder radius="md" p="sm">
                 <Group gap="md" align="center">

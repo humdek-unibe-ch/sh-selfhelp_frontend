@@ -60,8 +60,8 @@ function entry(key: string, overrides: Partial<ISystemTextAdminEntry> = {}): ISy
         placeholders: [],
         required_placeholders: [],
         values: [
-            { language_id: 1, locale: 'de-CH', value: `${key} de`, source: 'shipped', override: null },
-            { language_id: 2, locale: 'en-GB', value: `${key} en`, source: 'shipped', override: null },
+            { language_id: 1, locale: 'de-CH', value: `${key} de`, source: 'shipped', override: null, override_hash: '' },
+            { language_id: 2, locale: 'en-GB', value: `${key} en`, source: 'shipped', override: null, override_hash: '' },
         ],
         ...overrides,
     };
@@ -74,7 +74,7 @@ const answer = (): ISystemTextsAdminResponse => ({
         entry('mail.welcome.body', {
             format: 'html',
             required_placeholders: ['link'],
-            values: [{ language_id: 1, locale: 'de-CH', value: '<p>Hallo {{link}}</p>', source: 'override', override: '<p>Hallo {{link}}</p>' }],
+            values: [{ language_id: 1, locale: 'de-CH', value: '<p>Hallo {{link}}</p>', source: 'override', override: '<p>Hallo {{link}}</p>', override_hash: 'f'.repeat(64) }],
         }),
     ],
 });
@@ -116,7 +116,7 @@ describe('ConfigSystemTextsPanel', () => {
 
         await waitFor(() => expect(api.saveSystemTexts).toHaveBeenCalledTimes(1));
         expect(api.saveSystemTexts.mock.calls[0][0]).toEqual({
-            entries: [{ key: 'mobile.update_required.title', language_id: 2, content: 'Please update' }],
+            entries: [{ key: 'mobile.update_required.title', language_id: 2, content: 'Please update', seen_hash: '' }],
         });
     });
 
@@ -129,7 +129,7 @@ describe('ConfigSystemTextsPanel', () => {
 
         await waitFor(() => expect(api.saveSystemTexts).toHaveBeenCalledTimes(1));
         expect(api.saveSystemTexts.mock.calls[0][0]).toEqual({
-            entries: [{ key: 'mail.welcome.body', language_id: 1, content: null }],
+            entries: [{ key: 'mail.welcome.body', language_id: 1, content: null, seen_hash: 'f'.repeat(64) }],
         });
     });
 
