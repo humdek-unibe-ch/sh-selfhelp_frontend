@@ -56,7 +56,7 @@ export function SystemTextEntryEditor({ entry, editing, title, multiline, emailS
                         color="gray"
                         leftSection={<IconRestore size={12} />}
                         onClick={() => editing.setDraft(entry.key, language.id, null)}
-                        aria-label={`Reset ${title} of ${entry.key} to built-in`}
+                        aria-label={title === entry.key ? `Reset ${entry.key} to built-in` : `Reset ${title} of ${entry.key} to built-in`}
                     >
                         Reset to built-in
                     </Button>
