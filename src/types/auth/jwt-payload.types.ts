@@ -238,6 +238,10 @@ export const PERMISSIONS = {
     ADMIN_LANGUAGE_READ: 'admin.language.read',
     ADMIN_LANGUAGE_UPDATE: 'admin.language.update',
 
+    // System texts and global values (the text store)
+    ADMIN_TEXT_READ: 'admin.text.read',
+    ADMIN_TEXT_UPDATE: 'admin.text.update',
+
     // System maintenance (instance-scoped update flow)
     ADMIN_SYSTEM_READ: 'admin.system.read',
     ADMIN_SYSTEM_UPDATE: 'admin.system.update',
