@@ -4,6 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 "use client";
 
+import { useState } from 'react';
 import {
     Title,
     Text,
@@ -157,7 +158,7 @@ function EmailJobConfig({ config, redactedAt }: { config: IScheduledJobConfig; r
         Email Body:
       </Text>
       {emailConfig.is_html ? (
-        <Paper p="sm" withBorder style={{ backgroundColor: "#f8f9fa" }}>
+        <Paper p="sm" withBorder>
           <div>{cleanBody}</div>
         </Paper>
       ) : (
@@ -337,10 +338,15 @@ interface IScheduledJobDetailsModalProps {
 export function ScheduledJobDetailsModal({
     opened,
     onClose,
-    jobId,
+    jobId: requestedJobId,
     onExecuteJob,
     onDeleteJob
 }: IScheduledJobDetailsModalProps) {
+    // Callers clear the id on close; keep the last one so the fading modal does not show "undefined".
+    const [jobId, setJobId] = useState(requestedJobId);
+    if (requestedJobId && requestedJobId !== jobId) {
+        setJobId(requestedJobId);
+    }
     const { data: jobDetailsData, isLoading: loading } = useScheduledJob(jobId || 0, opened && !!jobId);
     const { data: transactionsData, isLoading: transactionsLoading } = useScheduledJobTransactions(jobId || 0, opened && !!jobId);
     const { canExecute, canDelete } = useScheduledJobRights();
@@ -614,7 +620,7 @@ export function ScheduledJobDetailsModal({
                         </Button>}
                     </Group>}
                 </Stack>
-                            ) : (
+                            ) : !loading && (
                     <Text ta="center" p="md" c="red">Failed to load job details</Text>
                 )}
             </div>
