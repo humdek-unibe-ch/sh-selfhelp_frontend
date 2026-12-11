@@ -7,8 +7,8 @@ SPDX-License-Identifier: MPL-2.0
 
 Audience: CMS administrators and content editors (non-technical).
 Status: active.
-Applies to: SelfHelp2 admin System texts screen (`/admin/system-texts`) and the global values on `sh-global-values`.
-Last verified: 2026-12-10.
+Applies to: SelfHelp2 admin System texts screen (`/admin/system-texts`) and the global values (`/admin/global-values`, also on the configuration page `sh-global-values`).
+Last verified: 2026-12-11 (Global values screen in the System menu).
 Source of truth: Observable behaviour of the System texts screen and the configuration editor in this frontend build.
 
 ## System texts
@@ -49,14 +49,32 @@ The mail texts also show on the configuration page `sh-mail-config` and the nine
 `sh-mobile-config` ("Update required screen", "Update available hint"), in place, with their own language switch and
 **Save texts**. They are the same texts as on this screen.
 
+### History
+
+The clock button next to the title (**History**) lists every saved change of the system texts, newest first: who
+saved it, when, and how many texts changed. Changes from the Translations screen are listed too, and so is the
+removal of a plugin's texts when that plugin is purged. Everyone who can open the screen can read the history.
+
+### When someone else saved first
+
+If another admin saved one of the texts you changed after you opened the screen, your save is refused and nothing is
+saved. The screen says "Someone else changed these texts since you opened them. Reload, then make your change again."
+Your unsaved edits stay in the inputs until you reload, so you can copy them. **Reload texts** reads the texts again,
+shows the other admin's version and drops your unsaved edits; then make your change again and save. The same happens
+on `sh-mail-config` and `sh-mobile-config`.
+
 ## Global values
 
 Global values are texts every page, mail and action can use as `{{globals.<name>}}`, for example the name of the
-study. Open the configuration page `sh-global-values` in the page list. Each value has a text per language; a language
-without a text shows the default language's text.
+study. Open **System > Global values** in the admin menu (or search "global"); people who may edit pages also find
+the same panel on the configuration page `sh-global-values`. Each value has a text per language; a language without a
+text shows the default language's text.
 
-- Reading needs the right to read texts, changing them the right to update texts.
+- Reading needs the right to read texts, changing them the right to update texts. Someone with only the right to read
+  texts sees the values and their history, without Save, Add or delete.
 - **New variable** and **Add** create a value; the trash button deletes it in every language when you save.
 - **Save values** writes your changes; the history button lists earlier changes.
+- If someone else saved one of the values you changed after you opened the page, the save is refused with "Someone
+  else changed these values since you opened them." and **Reload values** reads them again, as for system texts.
 
 Translators can also translate system texts and global values on the [Translations](translations.md) screen.

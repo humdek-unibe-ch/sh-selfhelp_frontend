@@ -108,12 +108,23 @@ Release as **v0.3.0**: needs core 0.3.0 (`supports.core` `>=0.3.0 <0.4.0`) and
   parallel workers.
 
 ### Added
+- The **Global values** screen (`/admin/global-values`, `admin.text.read`) in the
+  System menu and the admin search: someone who may read texts but not pages can
+  now open the global values and their history (read only without
+  `admin.text.update`).
 - The **System texts** screen (`/admin/system-texts`, `admin.text.read`): every
   built-in text grouped by area (server, web, mobile, mail) with its source in
   each language (built-in, inherited, changed); `admin.text.update` saves and
   resets overrides. Found by the admin search.
 - The global values (`{{globals.<name>}}`) are edited on `sh-global-values` with
   their history.
+- The **System texts** screen has a history button that lists every saved change
+  of the overrides, with who and when (`GET /admin/texts/system/history`).
+- A save on System texts, on the mail and app texts of the configuration pages
+  and of the global values sends the text it showed (`seen_hash`). When someone
+  else saved the same text first, nothing is saved: the screen says so, keeps
+  your edits and offers **Reload texts** (**Reload values**), which reads the
+  texts again and drops your edits (task `2026-12-11-text-store-history`).
 - Actions: **Export** of the selected actions and **Import** of an action bundle
   (`admin.action.create`); a refused import of actions, menus or assets lists
   every problem with its path.
@@ -158,6 +169,8 @@ Release as **v0.3.0**: needs core 0.3.0 (`supports.core` `>=0.3.0 <0.4.0`) and
   sections everywhere keep their content mounted and only hide it.
 
 ### Fixed
+- A screen reader no longer hears the key twice on a system text's "Reset to
+  built-in" button ("Reset web.form_list.filter_any to built-in").
 - The section inspector no longer shows "TYPE ID · UNDEFINED" and an empty
   "Type" cell, and Add Section no longer shows an empty badge beside a chosen
   style: the backend sends no style type, so the style types no longer declare
