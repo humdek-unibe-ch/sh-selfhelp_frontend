@@ -32,7 +32,7 @@ export function useDataTableOptionLabelMaps(
 
       const exported = await exportSection(pages[0].id, ownerSectionId);
       return buildOptionLabelMapsFromExport(
-        exported.data.sectionsData,
+        exported.data.sectionsData.sections,
         languageId,
         languages,
       );

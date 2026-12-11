@@ -24,25 +24,36 @@ import {
     IconTrash,
 } from '@tabler/icons-react';
 import { useMemo, useState } from 'react';
-import { LocaleTabBadges } from '../locale-tabs/LocaleTabBadges';
+import { TextEntryInput } from '../text-entry/TextEntryInput';
 import {
     type IOptionEditorIssue,
     type IOptionEditorLanguage,
     type IOptionEditorRow,
+    type TOptionLabels,
+    optionEditorLabels,
     orderOptionEditorRows,
     parseOptionEditorRows,
-    serializeOptionEditorLabels,
     serializeOptionEditorRows,
     validateOptionEditorRows,
     validateSerializedOptionConfiguration,
 } from './option-catalog-editor.utils';
 
 interface IOptionCatalogEditorProps {
+    /** The catalogue JSON: the lasting value of each option, its order, `disabled` and `meta`. */
     catalogValue: string;
-    labelValues: Record<number, string>;
+    /** The label of each option per language: texts kept beside the catalogue, not inside it. */
+    labels: TOptionLabels;
+    /** The option values the server has stored. Their codes are read-only: a value names one answer for good. */
+    savedValues: readonly string[];
+    /** The editing language: the inspector's one language switch drives every text input of the section. */
+    language: IOptionEditorLanguage;
+    /** The language visitors fall back to when the editing language has no label. */
+    defaultLanguage: IOptionEditorLanguage | null;
+    /** Every language of the install: a row carries the labels of all of them. */
     languages: IOptionEditorLanguage[];
     onCatalogChange: (value: string) => void;
-    onLabelChange: (languageId: number, value: string) => void;
+    onLabelsChange: (labels: TOptionLabels) => void;
+    dataVariables?: Record<string, string>;
     disabled?: boolean;
 }
 
@@ -71,72 +82,55 @@ function moveRow(rows: IOptionEditorRow[], fromIndex: number, toIndex: number): 
 
 export function OptionCatalogEditor({
     catalogValue,
-    labelValues,
+    labels,
+    savedValues,
+    language,
+    defaultLanguage,
     languages,
     onCatalogChange,
-    onLabelChange,
+    onLabelsChange,
+    dataVariables,
     disabled = false,
 }: IOptionCatalogEditorProps): React.ReactElement {
     const parsedRows = useMemo(
-        () => parseOptionEditorRows(catalogValue, labelValues, languages),
-        [catalogValue, labelValues, languages],
+        () => parseOptionEditorRows(catalogValue, labels, languages, savedValues),
+        [catalogValue, labels, languages, savedValues],
     );
     const [rows, setRows] = useState<IOptionEditorRow[]>(parsedRows);
     const [prevCatalogValue, setPrevCatalogValue] = useState(catalogValue);
-    const [prevLabelValues, setPrevLabelValues] = useState(labelValues);
-    const [activeLanguageId, setActiveLanguageId] = useState(() => String(languages[0]?.id ?? ''));
+    const [prevLabels, setPrevLabels] = useState(labels);
+    // What this editor last wrote: its own echo coming back through the props keeps the rows (and their `saved`
+    // flags) instead of parsing them again; only a change from outside (a load, a reload after a save) does.
+    const [lastCommitted, setLastCommitted] = useState<string | null>(null);
     const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-    const languageKey = languages.map((language) => language.id).join(',');
-    const [prevLanguageKey, setPrevLanguageKey] = useState(languageKey);
-    if (prevCatalogValue !== catalogValue || prevLabelValues !== labelValues) {
+    if (prevCatalogValue !== catalogValue || prevLabels !== labels) {
         setPrevCatalogValue(catalogValue);
-        setPrevLabelValues(labelValues);
-        setRows(parsedRows);
-    }
-    if (prevLanguageKey !== languageKey && languages.length > 0) {
-        setPrevLanguageKey(languageKey);
-        const stillValid = languages.some((language) => String(language.id) === activeLanguageId);
-        if (!stillValid) {
-            setActiveLanguageId(String(languages[0].id));
+        setPrevLabels(labels);
+        if (JSON.stringify([catalogValue, labels]) !== lastCommitted) {
+            setRows(parsedRows);
         }
     }
 
-    const activeLanguage = languages.find((language) => String(language.id) === activeLanguageId)
-        ?? languages[0];
-    const activeLanguageNumericId = activeLanguage?.id ?? languages[0]?.id ?? 0;
-
-    const sourceIssues = validateSerializedOptionConfiguration(catalogValue, labelValues, languages)
+    const sourceIssues = validateSerializedOptionConfiguration(catalogValue, labels, languages, defaultLanguage)
         .filter((issue) => issue.rowIndex < 0);
-    const rowIssues = validateOptionEditorRows(rows, languages);
+    const rowIssues = validateOptionEditorRows(rows, defaultLanguage);
     const issues = [...sourceIssues, ...rowIssues];
-
-    const localeLanguages = languages.map((language) => ({
-        id: language.id,
-        language: language.language,
-        locale: language.locale,
-        hasTranslation: rows.some((row) => (row.labels[language.id] ?? '').trim() !== ''),
-    }));
 
     const commit = (nextRows: IOptionEditorRow[]): void => {
         const ordered = orderOptionEditorRows(nextRows);
+        const catalog = serializeOptionEditorRows(ordered);
+        const nextLabels = optionEditorLabels(ordered);
         setRows(ordered);
-        onCatalogChange(serializeOptionEditorRows(ordered));
-        for (const language of languages) {
-            onLabelChange(
-                language.id,
-                serializeOptionEditorLabels(ordered, language.id),
-            );
-        }
+        setLastCommitted(JSON.stringify([catalog, nextLabels]));
+        onCatalogChange(catalog);
+        onLabelsChange(nextLabels);
     };
 
     const updateRow = (rowIndex: number, update: Partial<IOptionEditorRow>): void => {
         commit(rows.map((row, index) => index === rowIndex ? { ...row, ...update } : row));
     };
 
-    const updateActiveLabel = (rowIndex: number, label: string): void => {
-        if (!activeLanguage) {
-            return;
-        }
+    const updateLabel = (rowIndex: number, label: string): void => {
         const row = rows[rowIndex];
         if (!row) {
             return;
@@ -144,7 +138,7 @@ export function OptionCatalogEditor({
         updateRow(rowIndex, {
             labels: {
                 ...row.labels,
-                [activeLanguage.id]: label,
+                [language.id]: label,
             },
         });
     };
@@ -156,7 +150,7 @@ export function OptionCatalogEditor({
                 value: '',
                 sort: String(rows.length + 1),
                 disabled: false,
-                labels: Object.fromEntries(languages.map((language) => [language.id, ''])),
+                labels: Object.fromEntries(languages.map((entry) => [entry.id, ''])),
             },
         ]);
     };
@@ -182,23 +176,13 @@ export function OptionCatalogEditor({
                 </Alert>
             ) : null}
 
-            {rows.length > 0 && languages.length > 1 ? (
-                <Group justify="flex-end">
-                    <LocaleTabBadges
-                        languages={localeLanguages}
-                        activeLanguageId={activeLanguageId}
-                        onActiveLanguageChange={setActiveLanguageId}
-                    />
-                </Group>
-            ) : null}
-
             {rows.length === 0 ? (
                 <Text size="sm" c="dimmed">No options yet. Add the first choice below.</Text>
             ) : (
                 <Stack gap="xs">
                     {rows.map((row, rowIndex) => (
                         <Paper
-                            key={`${rowIndex}-${row.value}`}
+                            key={rowIndex}
                             withBorder
                             p="sm"
                             radius="md"
@@ -277,10 +261,13 @@ export function OptionCatalogEditor({
 
                             <TextInput
                                 label="Code"
-                                description="Stored value (language-neutral)"
+                                description={row.saved
+                                    ? 'Saved: this code names the answer for good. Remove the option to retire it.'
+                                    : 'Stored value (language-neutral). It cannot change once saved.'}
                                 value={row.value}
                                 onChange={(event) => updateRow(rowIndex, { value: event.currentTarget.value })}
                                 error={issueFor(rowIssues, rowIndex, 'value')}
+                                readOnly={row.saved === true}
                                 disabled={disabled}
                                 aria-label={`Option ${rowIndex + 1} code`}
                                 placeholder="e.g. release"
@@ -288,22 +275,25 @@ export function OptionCatalogEditor({
                                 mb="xs"
                             />
 
-                            <Group justify="space-between" align="flex-end" mb={4} wrap="nowrap">
-                                <Text size="sm" fw={500}>Label</Text>
-                                {languages.length === 1 && activeLanguage?.locale ? (
-                                    <Badge size="xs" variant="light" color="gray">{activeLanguage.locale}</Badge>
-                                ) : null}
-                            </Group>
-                            <TextInput
-                                value={row.labels[activeLanguageNumericId] ?? ''}
-                                onChange={(event) => updateActiveLabel(rowIndex, event.currentTarget.value)}
-                                error={issueFor(rowIssues, rowIndex, 'label', activeLanguageNumericId)}
+                            <TextEntryInput
+                                field={{
+                                    id: rowIndex,
+                                    name: `option_${rowIndex}_label`,
+                                    title: `Option ${rowIndex + 1} label`,
+                                    type: 'text',
+                                    default_value: null,
+                                    help: null,
+                                    translations: [],
+                                }}
+                                language={language}
+                                value={row.labels[language.id] ?? ''}
+                                onChange={(next) => updateLabel(rowIndex, next)}
+                                inherited={defaultLanguage !== null && defaultLanguage.id !== language.id
+                                    ? { language: defaultLanguage, value: row.labels[defaultLanguage.id] ?? '' }
+                                    : null}
+                                onReset={() => updateLabel(rowIndex, '')}
+                                dataVariables={dataVariables}
                                 disabled={disabled}
-                                aria-label={`Option ${rowIndex + 1} label for ${activeLanguage?.language ?? 'language'}`}
-                                placeholder={activeLanguage
-                                    ? `Label in ${activeLanguage.language}`
-                                    : 'Display label'}
-                                size="sm"
                             />
                         </Paper>
                     ))}

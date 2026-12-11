@@ -13,33 +13,18 @@ import {
     Select,
     Stack,
     Text,
-    TextInput,
 } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTableColumns } from '../../../../../hooks/useData';
 import { useResolvedDataTableName } from './useResolvedDataTableName';
-import {
-    parseFieldsMapCatalog,
-    parseFieldsMapLabels,
-    serializeFieldsMapCatalog,
-    serializeFieldsMapLabels,
-} from './fields-map.utils';
+import { parseFieldsMapCatalog, serializeFieldsMapCatalog } from './fields-map.utils';
 import { buildColumnSelectOptions, withMissingColumnOptions } from './column-option.utils';
-import { LocaleTabBadges, type ILocaleTabLanguage } from '../locale-tabs/LocaleTabBadges';
-
-interface IFieldsMapEditorLanguage {
-    id: number;
-    language: string;
-    locale?: string;
-}
+import { StructureTextInput } from '../text-entry/StructureTextInput';
 
 interface IFieldsMapFieldProps {
     catalogValue: string;
-    labelValues: Record<number, string>;
-    languages: IFieldsMapEditorLanguage[];
     onCatalogChange: (value: string) => void;
-    onLabelChange: (languageId: number, value: string) => void;
     disabled?: boolean;
 }
 
@@ -53,51 +38,28 @@ function moveKey(keys: string[], fromIndex: number, toIndex: number): string[] {
     return next;
 }
 
+/**
+ * The columns of an entry table (`fields_map`: the field keys, in order) and the header of each column. A header is a
+ * text of the column (`fields_map.<field_key>`) in the inspector's editing language, never part of the list.
+ */
 export function FieldsMapField({
     catalogValue,
-    labelValues,
-    languages,
     onCatalogChange,
-    onLabelChange,
     disabled = false,
 }: IFieldsMapFieldProps) {
     const { tableName, isLoading: isTablesLoading, needsDataTable } = useResolvedDataTableName();
     const { data: columnsResp, isLoading: isColumnsLoading } = useTableColumns(tableName);
 
     const fieldKeys = useMemo(() => parseFieldsMapCatalog(catalogValue), [catalogValue]);
-    const [activeLanguageId, setActiveLanguageId] = useState(() => String(languages[0]?.id ?? ''));
 
     const columnOptions = useMemo(() => {
         const base = buildColumnSelectOptions(columnsResp?.columns ?? []);
         return withMissingColumnOptions(base, fieldKeys);
     }, [columnsResp?.columns, fieldKeys]);
 
-    const activeLanguage = languages.find((language) => String(language.id) === activeLanguageId) ?? languages[0];
-    // Header labels are per real language from the list; never invent the
-    // language-independent id. Without a language only the columns are mapped.
-    const activeLanguageIdNumber: number | undefined = activeLanguage?.id ?? languages[0]?.id;
-
-    const labelMap = useMemo(
-        () => (activeLanguageIdNumber === undefined
-            ? {}
-            : parseFieldsMapLabels(labelValues[activeLanguageIdNumber] ?? '')),
-        [labelValues, activeLanguageIdNumber],
-    );
-
     const commitCatalog = useCallback((nextKeys: string[]) => {
         onCatalogChange(serializeFieldsMapCatalog(nextKeys));
     }, [onCatalogChange]);
-
-    const updateLabelForKey = useCallback((fieldKey: string, label: string, baseMap: Record<string, string>) => {
-        if (activeLanguageIdNumber === undefined) {
-            return;
-        }
-        const next = { ...baseMap, [fieldKey]: label };
-        if (label.trim() === '') {
-            delete next[fieldKey];
-        }
-        onLabelChange(activeLanguageIdNumber, serializeFieldsMapLabels(next));
-    }, [activeLanguageIdNumber, onLabelChange]);
 
     const addRow = useCallback(() => {
         const firstUnused = columnOptions.find((option) => !fieldKeys.includes(option.value));
@@ -105,8 +67,7 @@ export function FieldsMapField({
             return;
         }
         commitCatalog([...fieldKeys, firstUnused.value]);
-        updateLabelForKey(firstUnused.value, firstUnused.label, labelMap);
-    }, [columnOptions, commitCatalog, fieldKeys, labelMap, updateLabelForKey]);
+    }, [columnOptions, commitCatalog, fieldKeys]);
 
     const isLoading = isTablesLoading || (Boolean(tableName) && isColumnsLoading);
 
@@ -122,22 +83,8 @@ export function FieldsMapField({
         return <Loader size="sm" />;
     }
 
-    const localeLanguages: ILocaleTabLanguage[] = languages.map((language) => ({
-        id: language.id,
-        language: language.language,
-        locale: language.locale,
-        hasTranslation: (labelValues[language.id] ?? '').trim() !== '',
-    }));
-
     return (
         <Stack gap="sm">
-            {languages.length > 1 && (
-                <LocaleTabBadges
-                    languages={localeLanguages}
-                    activeLanguageId={activeLanguageId}
-                    onActiveLanguageChange={setActiveLanguageId}
-                />
-            )}
             {fieldKeys.length === 0 ? (
                 <Text size="sm" c="dimmed">
                     No column overrides - all columns use their default display names.
@@ -145,7 +92,7 @@ export function FieldsMapField({
             ) : (
                 fieldKeys.map((fieldKey, index) => (
                     <Paper key={`${fieldKey}-${index}`} withBorder p="sm" radius="md">
-                        <Group align="flex-end" wrap="nowrap" gap="sm">
+                        <Group align="flex-start" wrap="nowrap" gap="sm">
                             <Select
                                 label="Column"
                                 data={columnOptions}
@@ -154,30 +101,27 @@ export function FieldsMapField({
                                     if (!next) {
                                         return;
                                     }
-                                    const selected = columnOptions.find((option) => option.value === next);
                                     const nextKeys = [...fieldKeys];
                                     nextKeys[index] = next;
                                     commitCatalog(nextKeys);
-                                    if (selected && !(labelMap[fieldKey] ?? '').trim()) {
-                                        updateLabelForKey(next, selected.label, labelMap);
-                                    }
                                 }}
                                 placeholder="Select column"
                                 searchable
                                 disabled={disabled}
                                 style={{ flex: 1 }}
                             />
-                            {activeLanguageIdNumber !== undefined && (
-                                <TextInput
-                                    label="Header label"
-                                    value={labelMap[fieldKey] ?? ''}
-                                    onChange={(event) => updateLabelForKey(fieldKey, event.currentTarget.value, labelMap)}
-                                    placeholder="Display name"
-                                    disabled={disabled}
-                                    style={{ flex: 1 }}
-                                />
-                            )}
-                            <Group gap={4} mb={4}>
+                            <div style={{ flex: 1 }}>
+                                {fieldKey !== '' && (
+                                    <StructureTextInput
+                                        fieldName="fields_map"
+                                        slot={{ itemId: fieldKey, childId: null, part: null }}
+                                        title="Header label"
+                                        help="Empty: the column shows its field name"
+                                        disabled={disabled}
+                                    />
+                                )}
+                            </div>
+                            <Group gap={4} mt={24}>
                                 <ActionIcon
                                     variant="subtle"
                                     aria-label="Move column up"

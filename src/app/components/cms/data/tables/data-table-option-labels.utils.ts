@@ -4,9 +4,9 @@ SPDX-License-Identifier: MPL-2.0
 */
 
 import {
-  isLanguageIndependent,
   OPTION_STYLE_CONFIGS,
-  resolveOptions,
+  parseOptionCatalog,
+  textItemKey,
   type TOptionStyleName,
 } from '@selfhelp/shared';
 import type { ISectionExportData } from '../../../../../api/admin/section.api';
@@ -18,40 +18,43 @@ export function isNumericDataTableName(tableName: string): boolean {
   return /^\d+$/.test(tableName) && parseInt(tableName, 10) > 0;
 }
 
-function exportFieldContent(
+/** A property of an exported section as text (the form input's `name`). */
+function exportProperty(section: ISectionExportData, fieldName: string): string | undefined {
+  const value = section.properties?.[fieldName];
+  return typeof value === 'string' ? value : undefined;
+}
+
+/**
+ * The label of one option in an exported section: its text in the requested language, else in the first language that
+ * has one (the visitor falls back the same way), else any text it has. `undefined` when the export holds none.
+ */
+function exportOptionLabel(
   section: ISectionExportData,
-  fieldName: string,
+  catalogField: string,
+  optionValue: string,
   languageId: number,
   languages: ILanguage[],
 ): string | undefined {
-  const field = section.fields?.[fieldName];
-  if (!field) {
+  const texts = section.texts?.[textItemKey(catalogField, optionValue)];
+  if (!texts) {
     return undefined;
   }
 
   const locale = languages.find((language) => language.id === languageId)?.locale;
-  if (locale && field[locale]?.content?.trim()) {
-    return field[locale].content;
-  }
-  if (field.all?.content?.trim()) {
-    return field.all.content;
-  }
-
-  const fallbackLocale = languages.find((language) => isLanguageIndependent(language.id))?.locale;
-  if (fallbackLocale && field[fallbackLocale]?.content?.trim()) {
-    return field[fallbackLocale].content;
+  if (locale && texts[locale]?.trim()) {
+    return texts[locale];
   }
 
   for (const language of languages) {
-    const content = field[language.locale]?.content;
+    const content = texts[language.locale];
     if (content?.trim()) {
       return content;
     }
   }
 
-  for (const entry of Object.values(field)) {
-    if (entry.content?.trim()) {
-      return entry.content;
+  for (const content of Object.values(texts)) {
+    if (content.trim()) {
+      return content;
     }
   }
 
@@ -70,21 +73,16 @@ function appendSectionOptionLabels(
   }
 
   const styleConfig = OPTION_STYLE_CONFIGS[styleName as TOptionStyleName];
-  const fieldKey = exportFieldContent(section, 'name', languageId, languages)?.trim();
-  const catalogRaw = exportFieldContent(section, styleConfig.catalogField, languageId, languages);
-  if (!fieldKey || !catalogRaw) {
-    return;
-  }
-
-  const optionLabelsRaw = exportFieldContent(section, 'option_labels', languageId, languages) ?? null;
-  const resolved = resolveOptions(catalogRaw, optionLabelsRaw);
-  if (resolved.length === 0) {
+  const fieldKey = exportProperty(section, 'name')?.trim();
+  const catalog = parseOptionCatalog(section.properties?.[styleConfig.catalogField]);
+  if (!fieldKey || catalog.length === 0) {
     return;
   }
 
   maps[fieldKey] ??= {};
-  for (const option of resolved) {
-    maps[fieldKey][option.value] = option.label;
+  for (const option of catalog) {
+    maps[fieldKey][option.value] =
+      exportOptionLabel(section, styleConfig.catalogField, option.value, languageId, languages) ?? option.value;
   }
 }
 

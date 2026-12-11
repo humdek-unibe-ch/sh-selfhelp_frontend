@@ -15,20 +15,21 @@ import {
     countConditions,
     emptyGroup,
     fieldOptions,
+    generatedItemId,
     isObject,
-    isTranslatedLabel,
     moveItem,
     parseObjectList,
     removeItem,
     replaceItem,
-    slugId,
     stringifyList,
     textOf,
     typeOfField,
-    withKey,
     type TJsonObject,
 } from './form-list-editor.utils';
 import { useFormListSource } from './FormListSourceContext';
+import { StructureTextInput } from '../../text-entry/StructureTextInput';
+
+const FIELD_NAME = 'quick_actions';
 
 interface IEditorProps {
     value: string;
@@ -79,8 +80,8 @@ function ActionRows({ items, source, disabled, onItems }: IActionRowsProps) {
             )}
 
             {items.map((item, index) => {
-                const labelIsMap = isTranslatedLabel(item.label);
-                const title = `Action ${labelIsMap ? textOf(item.id) : textOf(item.label) || textOf(item.id) || index + 1}`;
+                const actionId = textOf(item.id);
+                const title = `Action ${index + 1}`;
                 const set = isObject(item.set) ? item.set : {};
                 const when = isObject(item.when) ? item.when : null;
 
@@ -94,33 +95,23 @@ function ActionRows({ items, source, disabled, onItems }: IActionRowsProps) {
                         onMove={(from, to) => onItems(moveItem(items, from, to))}
                         onRemove={() => onItems(removeItem(items, index))}
                     >
-                        <Group grow align="flex-start" gap="xs">
-                            <TextInput
-                                label="Button label"
-                                size="xs"
-                                value={labelIsMap ? '' : textOf(item.label)}
-                                placeholder={labelIsMap ? 'Translated per language (edit as JSON)' : 'Approve'}
-                                onChange={(event) => onItems(replaceItem(items, index, { ...item, label: event.currentTarget.value }))}
-                                disabled={disabled || labelIsMap}
-                            />
-                            <TextInput
-                                label="Id"
-                                size="xs"
-                                value={textOf(item.id)}
-                                error={/^[a-z][a-z0-9_]{0,31}$/.test(textOf(item.id)) && ids.indexOf(textOf(item.id)) === index ? undefined : 'Unique, starts with a letter'}
-                                onChange={(event) => onItems(replaceItem(items, index, { ...item, id: event.currentTarget.value }))}
-                                disabled={disabled}
-                            />
-                        </Group>
-                        <TextInput
-                            label="Ask first"
-                            description="Leave empty to act at once"
-                            size="xs"
-                            value={textOf(item.confirm)}
-                            placeholder="Approve this entry?"
-                            onChange={(event) => onItems(replaceItem(items, index, withKey(item, 'confirm', event.currentTarget.value)))}
-                            disabled={disabled}
-                        />
+                        {actionId !== '' && (
+                            <>
+                                <StructureTextInput
+                                    fieldName={FIELD_NAME}
+                                    slot={{ itemId: actionId, childId: null, part: null }}
+                                    title="Button label"
+                                    disabled={disabled}
+                                />
+                                <StructureTextInput
+                                    fieldName={FIELD_NAME}
+                                    slot={{ itemId: actionId, childId: null, part: 'confirm' }}
+                                    title="Ask first"
+                                    help="Leave empty to act at once"
+                                    disabled={disabled}
+                                />
+                            </>
+                        )}
 
                         <Text size="xs" fw={600}>
                             Sets
@@ -174,7 +165,7 @@ function ActionRows({ items, source, disabled, onItems }: IActionRowsProps) {
                     onClick={() => {
                         const first = columns[0];
                         if (first !== undefined) {
-                            onItems([...items, { id: slugId('action', ids), label: '', set: { [first.value]: first.type === 'boolean' ? '1' : '' } }]);
+                            onItems([...items, { id: generatedItemId('a', ids), set: { [first.value]: first.type === 'boolean' ? '1' : '' } }]);
                         }
                     }}
                 >

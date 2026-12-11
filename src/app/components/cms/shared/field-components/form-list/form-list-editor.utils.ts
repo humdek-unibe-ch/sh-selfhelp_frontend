@@ -317,6 +317,29 @@ export function slugId(text: string, taken: ReadonlyArray<string>): string {
 
 export const FORM_LIST_ID_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
 
+/**
+ * A new id for a control (`c`) or a quick action (`a`): its texts are stored under it, so it never changes and is
+ * never typed. The letter keeps it inside {@link FORM_LIST_ID_PATTERN} (a uuid may start with a digit).
+ */
+export function generatedItemId(prefix: 'c' | 'a', taken: ReadonlyArray<string>): string {
+    let candidate = `${prefix}${crypto.randomUUID().slice(0, 8)}`;
+    while (taken.includes(candidate)) {
+        candidate = `${prefix}${crypto.randomUUID().slice(0, 8)}`;
+    }
+    return candidate;
+}
+
+/** The values a stored list holds under `member` of its items, by the id of each item (read-only once saved). */
+export function savedChildValues(saved: string | null | undefined, member: string): Map<string, Set<string>> {
+    const result = new Map<string, Set<string>>();
+    for (const item of parseObjectList(saved ?? '') ?? []) {
+        const id = textOf(item.id);
+        const children = Array.isArray(item[member]) ? (item[member] as unknown[]).filter(isObject) : [];
+        result.set(id, new Set(children.map((child) => textOf(child.value)).filter((value) => value !== '')));
+    }
+    return result;
+}
+
 // ---------------------------------------------------------------------------
 // Filter trees (the fixed filter and the `when` of a quick action)
 

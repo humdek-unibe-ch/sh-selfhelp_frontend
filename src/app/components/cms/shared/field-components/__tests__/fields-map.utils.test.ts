@@ -8,8 +8,6 @@ import {
     serializeFieldsMapToJson,
     parseFieldsMapCatalog,
     serializeFieldsMapCatalog,
-    parseFieldsMapLabels,
-    serializeFieldsMapLabels,
 } from '../fields-map.utils';
 
 describe('fields-map utils', () => {
@@ -34,15 +32,9 @@ describe('fields-map utils', () => {
         expect(parseFieldsMapCatalog(raw)).toEqual(['name']);
     });
 
-    it('round-trips per-locale header labels', () => {
-        const labels = { section_12: 'Name', section_34: 'Email' };
-        expect(parseFieldsMapLabels(serializeFieldsMapLabels(labels))).toEqual(labels);
-    });
-
     it('returns an empty list for blank or invalid JSON', () => {
         expect(parseFieldsMapFromJson('')).toEqual([]);
         expect(parseFieldsMapFromJson('not-json')).toEqual([]);
         expect(parseFieldsMapCatalog('not-json')).toEqual([]);
-        expect(parseFieldsMapLabels('not-json')).toEqual({});
     });
 });

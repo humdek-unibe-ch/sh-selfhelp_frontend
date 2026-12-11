@@ -37,9 +37,9 @@ function parseSelectedColumns(raw: string): string[] {
  * Shared data-table column picker for inspector fields that select one or
  * many columns from the section's resolved `data_table`.
  *
- * Ordered column catalogs with per-locale header labels use {@link FieldsMapField}
- * (`fields_map` / `fields_map_labels` on entry-table) — that is a different
- * contract, not a second MultiSelect.
+ * Ordered column catalogs with a header text per column use {@link FieldsMapField}
+ * (`fields_map` on entry-table) — that is a different contract, not a second
+ * MultiSelect.
  */
 export function DataTableColumnSelectField({
     value,

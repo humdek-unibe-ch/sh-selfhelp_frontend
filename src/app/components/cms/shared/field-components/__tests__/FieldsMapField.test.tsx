@@ -4,9 +4,18 @@ SPDX-License-Identifier: MPL-2.0
 */
 
 import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
 import { FieldsMapField } from '../FieldsMapField';
+import { StructureTextsProvider, type IStructureTextsContextValue } from '../../text-entry/StructureTextInput';
+import { itemTextKey, useSectionFormStore } from '../../../../../store/sectionFormStore';
+
+// The text control (a rich mention editor in the app, which needs a browser) is stood in by a plain input
+vi.mock('../../field-renderer/FieldRenderer', () => ({
+    FieldRenderer: ({ field, value, onChange }: { field: { name: string; title: string | null }; value: string; onChange: (value: string) => void }) => (
+        <input aria-label={field.title ?? field.name} value={value} onChange={(event) => onChange(event.target.value)} />
+    ),
+}));
 
 vi.mock('../useResolvedDataTableName', () => ({
     useResolvedDataTableName: () => ({ tableName: 'qa_table', isLoading: false, needsDataTable: false }),
@@ -19,51 +28,57 @@ vi.mock('../../../../../../hooks/useData', () => ({
     }),
 }));
 
+const GERMAN = { id: 2, language: 'German', locale: 'de-CH' };
+const ENGLISH = { id: 3, language: 'English', locale: 'en-GB' };
+
+function context(language: typeof GERMAN): IStructureTextsContextValue {
+    return { language, defaultLanguage: GERMAN, savedValues: {} };
+}
+
 /**
- * Header labels belong to a real language from the list. The editor never
- * invents the language-independent id: without a language only the columns
- * are mapped.
+ * A header is a text of the column (`fields_map.<field_key>`) in the inspector's editing language; the list holds only
+ * the field keys.
  */
-describe('FieldsMapField header label language', () => {
-    it('maps columns without a label editor when there is no language', () => {
-        const onLabelChange = vi.fn();
+describe('FieldsMapField headers', () => {
+    beforeEach(() => {
+        useSectionFormStore.getState().reset();
+    });
+
+    it('maps columns without a header input outside the inspector', () => {
         const onCatalogChange = vi.fn();
         renderWithProviders(
-            <FieldsMapField
-                catalogValue={JSON.stringify(['first_name'])}
-                labelValues={{}}
-                languages={[]}
-                onCatalogChange={onCatalogChange}
-                onLabelChange={onLabelChange}
-            />,
+            <FieldsMapField catalogValue={JSON.stringify(['first_name'])} onCatalogChange={onCatalogChange} />,
         );
 
         expect(screen.queryByLabelText('Header label')).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Add column' }));
 
         expect(onCatalogChange).toHaveBeenCalledWith(JSON.stringify(['first_name', 'last_name']));
-        expect(onLabelChange).not.toHaveBeenCalled();
     });
 
-    it('edits the label of the first real language', () => {
-        const onLabelChange = vi.fn();
+    it('writes the header of the editing language as an item text, never into the list', () => {
+        const onCatalogChange = vi.fn();
         renderWithProviders(
-            <FieldsMapField
-                catalogValue={JSON.stringify(['first_name'])}
-                labelValues={{ 2: JSON.stringify({ first_name: 'Vorname' }) }}
-                languages={[
-                    { id: 2, language: 'German', locale: 'de-CH' },
-                    { id: 3, language: 'English', locale: 'en-GB' },
-                ]}
-                onCatalogChange={vi.fn()}
-                onLabelChange={onLabelChange}
-            />,
+            <StructureTextsProvider value={context(GERMAN)}>
+                <FieldsMapField catalogValue={JSON.stringify(['first_name'])} onCatalogChange={onCatalogChange} />
+            </StructureTextsProvider>,
         );
 
-        const input = screen.getByLabelText('Header label');
-        expect(input).toHaveValue('Vorname');
-        fireEvent.change(input, { target: { value: 'Name' } });
+        fireEvent.change(screen.getByLabelText('Header label'), { target: { value: 'Vorname' } });
 
-        expect(onLabelChange).toHaveBeenCalledWith(2, JSON.stringify({ first_name: 'Name' }));
+        expect(useSectionFormStore.getState().itemTexts.fields_map).toEqual({ [itemTextKey('first_name')]: { 2: 'Vorname' } });
+        expect(onCatalogChange).not.toHaveBeenCalled();
+    });
+
+    it('shows the default language header greyed while the editing language has none', () => {
+        useSectionFormStore.getState().setItemTexts('fields_map', { [itemTextKey('first_name')]: { 2: 'Vorname' } });
+        renderWithProviders(
+            <StructureTextsProvider value={context(ENGLISH)}>
+                <FieldsMapField catalogValue={JSON.stringify(['first_name'])} onCatalogChange={vi.fn()} />
+            </StructureTextsProvider>,
+        );
+
+        expect(screen.getByLabelText('Header label')).toHaveValue('');
+        expect(screen.getByTestId('text-entry-inherited')).toHaveTextContent('Vorname');
     });
 });

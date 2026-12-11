@@ -16,14 +16,14 @@ import {
     controlTypeFor,
     fieldFitsControl,
     fieldOptions,
+    generatedItemId,
     isObject,
-    isTranslatedLabel,
     labelOfField,
     moveItem,
     parseObjectList,
     removeItem,
     replaceItem,
-    slugId,
+    savedChildValues,
     stringifyList,
     textOf,
     typeOfField,
@@ -31,6 +31,9 @@ import {
     type TJsonObject,
 } from './form-list-editor.utils';
 import { useFormListSource } from './FormListSourceContext';
+import { StructureTextInput, useStructureTexts } from '../../text-entry/StructureTextInput';
+
+const FIELD_NAME = 'list_controls';
 
 interface IEditorProps {
     value: string;
@@ -66,15 +69,14 @@ function ControlRows({ items, source, disabled, onItems }: IControlRowsProps) {
     const ids = items.map((item) => textOf(item.id));
     const fields = fieldOptions(source, 'column');
     const atLimit = items.length >= FORM_LIST_LIMITS.controls;
+    const savedChoices = savedChildValues(useStructureTexts()?.savedValues[FIELD_NAME], 'options');
 
     const addControl = (field: string) => {
         const type = typeOfField(source, field);
-        const label = labelOfField(source, field);
         const control: TJsonObject = {
-            id: slugId(label === field ? field : label, ids),
+            id: generatedItemId('c', ids),
             type: controlTypeFor(type),
             field,
-            label,
         };
         if (control.type === 'text') {
             // A short text field is searched by choosing from what was entered; a long one by typing.
@@ -96,11 +98,11 @@ function ControlRows({ items, source, disabled, onItems }: IControlRowsProps) {
                 const field = textOf(item.field);
                 const controlType = textOf(item.type) || 'text';
                 const fieldType = typeOfField(source, field);
-                const labelIsMap = isTranslatedLabel(item.label);
+                const controlId = textOf(item.id);
                 const options = fieldOptions(source, 'column', [field]).filter(
                     (option) => option.value === field || fieldFitsControl(controlType, option.type),
                 );
-                const title = `Control ${labelIsMap ? textOf(item.id) : textOf(item.label) || textOf(item.id) || index + 1}`;
+                const title = `Control ${field === '' ? index + 1 : labelOfField(source, field)}`;
                 const fits = fieldFitsControl(controlType, fieldType);
                 const hasChoices = controlType === 'select' || controlType === 'multi_select';
 
@@ -158,25 +160,15 @@ function ControlRows({ items, source, disabled, onItems }: IControlRowsProps) {
                                 disabled={disabled}
                             />
                         </Group>
-                        <Group grow align="flex-start" gap="xs">
-                            <TextInput
-                                label="Label"
-                                size="xs"
-                                value={labelIsMap ? '' : textOf(item.label)}
-                                placeholder={labelIsMap ? 'Translated per language (edit as JSON)' : labelOfField(source, field)}
-                                onChange={(event) => onItems(replaceItem(items, index, withKey(item, 'label', event.currentTarget.value)))}
-                                disabled={disabled || labelIsMap}
-                            />
-                            <TextInput
-                                label="Id"
-                                size="xs"
-                                description="Used in the link (lowercase letters, digits, _)"
-                                value={textOf(item.id)}
-                                error={/^[a-z][a-z0-9_]{0,31}$/.test(textOf(item.id)) && ids.indexOf(textOf(item.id)) === index ? undefined : 'Unique, starts with a letter'}
-                                onChange={(event) => onItems(replaceItem(items, index, { ...item, id: event.currentTarget.value }))}
+                        {controlId !== '' && (
+                            <StructureTextInput
+                                fieldName={FIELD_NAME}
+                                slot={{ itemId: controlId, childId: null, part: null }}
+                                title="Label"
+                                help={`Empty: visitors see the field name. Id in the link: ${controlId}`}
                                 disabled={disabled}
                             />
-                        </Group>
+                        )}
 
                         {controlType === 'text' && (
                             <Select
@@ -190,7 +182,14 @@ function ControlRows({ items, source, disabled, onItems }: IControlRowsProps) {
                             />
                         )}
 
-                        {hasChoices && <ChoicesEditor item={item} disabled={disabled} onItem={(next) => onItems(replaceItem(items, index, next))} />}
+                        {hasChoices && (
+                            <ChoicesEditor
+                                item={item}
+                                savedValues={savedChoices.get(controlId) ?? EMPTY_VALUES}
+                                disabled={disabled}
+                                onItem={(next) => onItems(replaceItem(items, index, next))}
+                            />
+                        )}
                     </FormListItemFrame>
                 );
             })}
@@ -209,16 +208,21 @@ function ControlRows({ items, source, disabled, onItems }: IControlRowsProps) {
     );
 }
 
+const EMPTY_VALUES: ReadonlySet<string> = new Set();
+
 interface IChoicesEditorProps {
     item: TJsonObject;
+    /** The choice values the server has stored: they name answers for good, so they are read-only. */
+    savedValues: ReadonlySet<string>;
     disabled: boolean;
     onItem: (item: TJsonObject) => void;
 }
 
 /** The choices of a select control: the values found in the data, a fixed list, or both (the fixed list wins). */
-function ChoicesEditor({ item, disabled, onItem }: IChoicesEditorProps) {
+function ChoicesEditor({ item, savedValues, disabled, onItem }: IChoicesEditorProps) {
     const fixed = (Array.isArray(item.options) ? item.options : []).filter(isObject);
     const fromData = item.options_from === 'data';
+    const controlId = textOf(item.id);
     const setFixed = (next: TJsonObject[]) => onItem(withKey(item, 'options', next.length === 0 ? '' : next));
 
     return (
@@ -230,31 +234,36 @@ function ChoicesEditor({ item, disabled, onItem }: IChoicesEditorProps) {
                 onChange={(event) => onItem(withKey(item, 'options_from', event.currentTarget.checked ? 'data' : ''))}
                 disabled={disabled}
             />
-            {fixed.map((option, position) => (
-                <Group key={position} gap="xs" wrap="nowrap" align="flex-end">
-                    <TextInput
-                        size="xs"
-                        style={{ flex: 1 }}
-                        aria-label={`Choice ${position + 1} value`}
-                        placeholder="Value"
-                        value={textOf(option.value)}
-                        onChange={(event) => setFixed(replaceItem(fixed, position, { ...option, value: event.currentTarget.value }))}
-                        disabled={disabled}
-                    />
-                    <TextInput
-                        size="xs"
-                        style={{ flex: 1 }}
-                        aria-label={`Choice ${position + 1} label`}
-                        placeholder="Shown as"
-                        value={textOf(option.label)}
-                        onChange={(event) => setFixed(replaceItem(fixed, position, withKey(option, 'label', event.currentTarget.value)))}
-                        disabled={disabled}
-                    />
-                    <ActionIcon size="sm" variant="subtle" color="red" aria-label={`Remove choice ${position + 1}`} onClick={() => setFixed(removeItem(fixed, position))} disabled={disabled}>
-                        <IconTrash size={14} />
-                    </ActionIcon>
-                </Group>
-            ))}
+            {fixed.map((option, position) => {
+                const value = textOf(option.value);
+                return (
+                    <Group key={position} gap="xs" wrap="nowrap" align="flex-start">
+                        <TextInput
+                            size="xs"
+                            style={{ flex: 1 }}
+                            aria-label={`Choice ${position + 1} value`}
+                            placeholder="Value"
+                            value={value}
+                            onChange={(event) => setFixed(replaceItem(fixed, position, { ...option, value: event.currentTarget.value }))}
+                            readOnly={savedValues.has(value)}
+                            disabled={disabled}
+                        />
+                        <div style={{ flex: 1 }}>
+                            {controlId !== '' && value !== '' && (
+                                <StructureTextInput
+                                    fieldName={FIELD_NAME}
+                                    slot={{ itemId: controlId, childId: value, part: null }}
+                                    title={`Choice ${position + 1} shown as`}
+                                    disabled={disabled}
+                                />
+                            )}
+                        </div>
+                        <ActionIcon size="sm" variant="subtle" color="red" aria-label={`Remove choice ${position + 1}`} onClick={() => setFixed(removeItem(fixed, position))} disabled={disabled}>
+                            <IconTrash size={14} />
+                        </ActionIcon>
+                    </Group>
+                );
+            })}
             <Group>
                 <Button
                     size="compact-xs"

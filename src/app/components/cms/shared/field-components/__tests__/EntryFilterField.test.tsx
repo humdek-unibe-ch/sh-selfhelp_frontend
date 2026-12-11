@@ -27,13 +27,7 @@ describe('EntryFilterField', () => {
             sectionName: 'detail',
             properties: { data_table: '12' },
             fields: {},
-            globalFields: {
-                condition: '',
-                data_config: '',
-                css: '',
-                css_mobile: '',
-                debug: false,
-            },
+            itemTexts: {},
         });
 
         renderWithProviders(

@@ -11,11 +11,24 @@ import { renderWithProviders } from '../../../../../../test-utils/renderWithProv
 import type { IFormListSource } from '../../../../../../types/responses/admin/admin.types';
 import { FormListFieldEditor, isFormListEditorField } from '../form-list/FormListFieldEditor';
 import { FormListSourceProvider } from '../form-list/FormListSourceContext';
+import { StructureTextsProvider, type IStructureTextsContextValue } from '../../text-entry/StructureTextInput';
+import { itemTextKey, useSectionFormStore } from '../../../../../store/sectionFormStore';
+
+// The text control (a rich mention editor in the app, which needs a browser) is stood in by a plain input
+vi.mock('../../field-renderer/FieldRenderer', () => ({
+    FieldRenderer: ({ field, value, onChange }: { field: { name: string; title: string | null }; value: string; onChange: (value: string) => void }) => (
+        <input aria-label={field.title ?? field.name} value={value} onChange={(event) => onChange(event.target.value)} />
+    ),
+}));
 
 // jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
 beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
 });
+
+/** The inspector's text context: German is the editing and the default language, nothing saved yet. */
+const GERMAN = { id: 2, language: 'German', locale: 'de-CH' };
+const GERMAN_TEXTS: IStructureTextsContextValue = { language: GERMAN, defaultLanguage: GERMAN, savedValues: {} };
 
 const SOURCE: IFormListSource = {
     data_table: { id: 7, name: '120' },
@@ -67,15 +80,15 @@ describe('which fields are edited as rows', () => {
 
 describe('the columns editor', () => {
     const COLUMNS = JSON.stringify([
-        { field: 'section_121', label: 'Title', sortable: true, searchable: true },
-        { field: 'section_122', label: { en: 'Seats', de: 'Plätze' }, format: 'number', custom: 1 },
+        { field: 'section_121', sortable: true, searchable: true },
+        { field: 'section_122', format: 'number', custom: 1 },
     ]);
 
     it('moves a column and writes the new order', async () => {
         const onText = vi.fn();
         renderWithProviders(<Harness fieldName="list_columns" initial={COLUMNS} onText={onText} />);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Move Column Title down' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Move Column title down' }));
 
         const written = lastJson(onText) as Array<{ field: string }>;
         expect(written.map((column) => column.field)).toEqual(['section_122', 'section_121']);
@@ -85,41 +98,52 @@ describe('the columns editor', () => {
         const onText = vi.fn();
         renderWithProviders(<Harness fieldName="list_columns" initial={COLUMNS} onText={onText} />);
 
-        await userEvent.click(screen.getByRole('button', { name: 'Remove Column Title' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Remove Column title' }));
 
         expect((lastJson(onText) as unknown[]).length).toBe(1);
     });
 
-    it('changes a flag and keeps what the editor does not know, such as a label translated per language', async () => {
+    it('changes a flag and keeps what the editor does not know', async () => {
         const onText = vi.fn();
         renderWithProviders(<Harness fieldName="list_columns" initial={COLUMNS} onText={onText} />);
 
-        const second = screen.getByRole('group', { name: 'Column section_122' });
+        const second = screen.getByRole('group', { name: 'Column seats' });
         await userEvent.click(within(second).getByLabelText('Visitors can sort by it'));
 
         const written = lastJson(onText) as Array<Record<string, unknown>>;
-        expect(written[1]).toEqual({ field: 'section_122', label: { en: 'Seats', de: 'Plätze' }, format: 'number', custom: 1, sortable: true });
+        expect(written[1]).toEqual({ field: 'section_122', format: 'number', custom: 1, sortable: true });
     });
 
     it('turns a flag off by removing the key, so the stored default stays short', async () => {
         const onText = vi.fn();
         renderWithProviders(<Harness fieldName="list_columns" initial={COLUMNS} onText={onText} />);
 
-        const first = screen.getByRole('group', { name: 'Column Title' });
+        const first = screen.getByRole('group', { name: 'Column title' });
         await userEvent.click(within(first).getByLabelText('Visitors can sort by it'));
 
         const written = lastJson(onText) as Array<Record<string, unknown>>;
-        expect(written[0]).toEqual({ field: 'section_121', label: 'Title', searchable: true });
+        expect(written[0]).toEqual({ field: 'section_121', searchable: true });
     });
 
-    it('edits the header text', () => {
+    it('has no header input outside the inspector (the header is a text, never part of the list)', () => {
+        renderWithProviders(<Harness fieldName="list_columns" initial={COLUMNS} onText={vi.fn()} />);
+
+        expect(within(screen.getByRole('group', { name: 'Column title' })).queryByLabelText('Header')).toBeNull();
+    });
+
+    it('writes the header of the editing language as a text of the column, never into the list', () => {
+        useSectionFormStore.getState().reset();
         const onText = vi.fn();
-        renderWithProviders(<Harness fieldName="list_columns" initial={COLUMNS} onText={onText} />);
+        renderWithProviders(
+            <StructureTextsProvider value={GERMAN_TEXTS}>
+                <Harness fieldName="list_columns" initial={COLUMNS} onText={onText} />
+            </StructureTextsProvider>,
+        );
 
-        const first = screen.getByRole('group', { name: 'Column Title' });
-        fireEvent.change(within(first).getByLabelText('Header'), { target: { value: 'Name' } });
+        fireEvent.change(within(screen.getByRole('group', { name: 'Column title' })).getByLabelText('Header'), { target: { value: 'Name' } });
 
-        expect((lastJson(onText) as Array<{ label: string }>)[0]?.label).toBe('Name');
+        expect(useSectionFormStore.getState().itemTexts.list_columns).toEqual({ [itemTextKey('section_121')]: { 2: 'Name' } });
+        expect(onText).not.toHaveBeenCalled();
     });
 
     it('adds every column the table has that is not shown yet', async () => {
@@ -130,7 +154,7 @@ describe('the columns editor', () => {
 
         const written = lastJson(onText) as Array<Record<string, unknown>>;
         expect(written.map((column) => column.field)).toEqual(['section_121', 'section_122', 'section_124', 'entry_date']);
-        expect(written[0]).toEqual({ field: 'section_121', label: 'title', sortable: true });
+        expect(written[0]).toEqual({ field: 'section_121', sortable: true });
         expect(written[1]).toMatchObject({ field: 'section_122', format: 'number' });
         expect(written[3]).toMatchObject({ field: 'entry_date', format: 'datetime' });
     });
@@ -194,7 +218,7 @@ describe('the controls editor', () => {
         renderWithProviders(
             <Harness
                 fieldName="list_controls"
-                initial={'[{"id":"who","type":"text","field":"section_121","label":"Who","match":"starts_with"}]'}
+                initial={'[{"id":"who","type":"text","field":"section_121","match":"starts_with"}]'}
                 onText={onText}
             />,
         );
@@ -204,33 +228,50 @@ describe('the controls editor', () => {
         fireEvent.click(await screen.findByRole('option', { name: 'Choose one', hidden: true }));
 
         const written = lastJson(onText) as Array<Record<string, unknown>>;
-        expect(written[0]).toEqual({ id: 'who', type: 'select', field: 'section_121', label: 'Who', options_from: 'data' });
+        expect(written[0]).toEqual({ id: 'who', type: 'select', field: 'section_121', options_from: 'data' });
     });
 
     it('warns when a stored control does not fit its field', () => {
         renderWithProviders(
-            <Harness fieldName="list_controls" initial={'[{"id":"seats","type":"number_range","field":"section_121","label":"Seats"}]'} onText={vi.fn()} />,
+            <Harness fieldName="list_controls" initial={'[{"id":"seats","type":"number_range","field":"section_121"}]'} onText={vi.fn()} />,
         );
 
         expect(screen.getByText('This type does not fit the field')).toBeInTheDocument();
     });
 
-    it('adds and removes fixed choices of a select control', async () => {
+    it('adds and removes fixed choices of a select control; a choice label is a text of the choice', async () => {
+        useSectionFormStore.getState().reset();
         const onText = vi.fn();
         renderWithProviders(
-            <Harness fieldName="list_controls" initial={'[{"id":"state","type":"select","field":"section_121","label":"State","options_from":"data"}]'} onText={onText} />,
+            <StructureTextsProvider value={GERMAN_TEXTS}>
+                <Harness fieldName="list_controls" initial={'[{"id":"state","type":"select","field":"section_121","options_from":"data"}]'} onText={onText} />
+            </StructureTextsProvider>,
         );
 
         await userEvent.click(screen.getByRole('button', { name: 'Add a fixed choice' }));
         fireEvent.change(screen.getByLabelText('Choice 1 value'), { target: { value: 'open' } });
-        fireEvent.change(screen.getByLabelText('Choice 1 label'), { target: { value: 'Open' } });
+        fireEvent.change(screen.getByLabelText('Choice 1 shown as'), { target: { value: 'Offen' } });
 
         expect(lastJson(onText)).toEqual([
-            { id: 'state', type: 'select', field: 'section_121', label: 'State', options_from: 'data', options: [{ value: 'open', label: 'Open' }] },
+            { id: 'state', type: 'select', field: 'section_121', options_from: 'data', options: [{ value: 'open' }] },
         ]);
+        expect(useSectionFormStore.getState().itemTexts.list_controls).toEqual({ [itemTextKey('state', null, 'open')]: { 2: 'Offen' } });
 
         await userEvent.click(screen.getByRole('button', { name: 'Remove choice 1' }));
         expect((lastJson(onText) as Array<Record<string, unknown>>)[0]).not.toHaveProperty('options');
+    });
+
+    it('adds a control with a generated id the server accepts, and no label', async () => {
+        const onText = vi.fn();
+        renderWithProviders(<Harness fieldName="list_controls" initial="[]" onText={onText} />);
+
+        await userEvent.click(screen.getByRole('combobox', { name: 'Add a control' }));
+        fireEvent.click(await screen.findByRole('option', { name: 'title', hidden: true }));
+
+        const written = lastJson(onText) as Array<Record<string, unknown>>;
+        expect(written).toHaveLength(1);
+        expect(String(written[0].id)).toMatch(/^c[0-9a-f]{8}$/);
+        expect(written[0]).not.toHaveProperty('label');
     });
 });
 
@@ -306,7 +347,7 @@ describe('the filter editor', () => {
 
 describe('the quick actions editor', () => {
     const ACTIONS = JSON.stringify([
-        { id: 'approve', label: 'Approve', confirm: 'Approve this entry?', set: { section_121: 'approved' } },
+        { id: 'approve', set: { section_121: 'approved' } },
     ]);
 
     it('adds a condition under which the action is offered, and removes it again', async () => {
@@ -315,7 +356,7 @@ describe('the quick actions editor', () => {
 
         await userEvent.click(screen.getByLabelText('Offer it only for records that match'));
         expect(lastJson(onText)).toEqual([
-            { id: 'approve', label: 'Approve', confirm: 'Approve this entry?', set: { section_121: 'approved' }, when: { mode: 'and', children: [] } },
+            { id: 'approve', set: { section_121: 'approved' }, when: { mode: 'and', children: [] } },
         ]);
 
         await userEvent.click(screen.getByLabelText('Offer it only for records that match'));
@@ -325,7 +366,7 @@ describe('the quick actions editor', () => {
     it('never offers a row field to assign and keeps the last assignment', () => {
         renderWithProviders(<Harness fieldName="quick_actions" initial={ACTIONS} onText={vi.fn()} />);
 
-        expect(screen.getByRole('button', { name: 'Action Approve: remove assignment 1' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Action 1: remove assignment 1' })).toBeDisabled();
     });
 
     it('sets another field with a value fitting its type', async () => {
@@ -335,17 +376,37 @@ describe('the quick actions editor', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Set another field' }));
 
         expect(lastJson(onText)).toEqual([
-            { id: 'approve', label: 'Approve', confirm: 'Approve this entry?', set: { section_121: 'approved', section_122: '' } },
+            { id: 'approve', set: { section_121: 'approved', section_122: '' } },
         ]);
     });
 
-    it('adds an action with a fresh id', async () => {
+    it('writes the button label and the question as texts of the action, never into the list', () => {
+        useSectionFormStore.getState().reset();
+        const onText = vi.fn();
+        renderWithProviders(
+            <StructureTextsProvider value={GERMAN_TEXTS}>
+                <Harness fieldName="quick_actions" initial={ACTIONS} onText={onText} />
+            </StructureTextsProvider>,
+        );
+
+        fireEvent.change(screen.getByLabelText('Button label'), { target: { value: 'Freigeben' } });
+        fireEvent.change(screen.getByLabelText('Ask first'), { target: { value: 'Wirklich freigeben?' } });
+
+        expect(useSectionFormStore.getState().itemTexts.quick_actions).toEqual({
+            [itemTextKey('approve')]: { 2: 'Freigeben' },
+            [itemTextKey('approve', 'confirm')]: { 2: 'Wirklich freigeben?' },
+        });
+        expect(onText).not.toHaveBeenCalled();
+    });
+
+    it('adds an action with a fresh id the server accepts', async () => {
         const onText = vi.fn();
         renderWithProviders(<Harness fieldName="quick_actions" initial={ACTIONS} onText={onText} />);
 
         await userEvent.click(screen.getByRole('button', { name: 'Add a quick action' }));
 
         const written = lastJson(onText) as Array<{ id: string }>;
-        expect(written.map((action) => action.id)).toEqual(['approve', 'action']);
+        expect(written[0].id).toBe('approve');
+        expect(written[1].id).toMatch(/^a[0-9a-f]{8}$/);
     });
 });

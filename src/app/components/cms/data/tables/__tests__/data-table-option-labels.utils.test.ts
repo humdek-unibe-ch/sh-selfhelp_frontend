@@ -11,33 +11,28 @@ import {
 import type { ISectionExportData } from '../../../../../../api/admin/section.api';
 
 const languages = [
-  { id: 2, language: 'Deutsch (Schweiz)', locale: 'de-CH' },
-  { id: 3, language: 'English', locale: 'en-GB' },
+  { id: 1, language: 'Deutsch (Schweiz)', locale: 'de-CH' },
+  { id: 2, language: 'English', locale: 'en-GB' },
 ];
 
 const roleSection: ISectionExportData = {
   style_name: 'select',
-  fields: {
-    name: { all: { content: 'role' } },
-    options: {
-      all: {
-        content: '[{"value":"lead-engineer","sort":1},{"value":"researcher","sort":2}]',
-      },
-    },
-    option_labels: {
-      'de-CH': {
-        content: '{"lead-engineer":"Leitende Entwicklung","researcher":"Forschung"}',
-      },
-      'en-GB': {
-        content: '{"lead-engineer":"Lead Engineer","researcher":"Researcher"}',
-      },
-    },
+  properties: {
+    name: 'role',
+    options: [
+      { value: 'lead-engineer', sort: 1 },
+      { value: 'researcher', sort: 2 },
+    ],
+  },
+  texts: {
+    'options.lead-engineer': { 'de-CH': 'Leitende Entwicklung', 'en-GB': 'Lead Engineer' },
+    'options.researcher': { 'de-CH': 'Forschung', 'en-GB': 'Researcher' },
   },
 };
 
 describe('data-table-option-labels.utils', () => {
   it('builds per-field code-to-label maps from exported form children', () => {
-    const maps = buildOptionLabelMapsFromExport([roleSection], 2, languages);
+    const maps = buildOptionLabelMapsFromExport([roleSection], 1, languages);
 
     expect(maps.role).toEqual({
       'lead-engineer': 'Leitende Entwicklung',
@@ -46,9 +41,48 @@ describe('data-table-option-labels.utils', () => {
   });
 
   it('switches labels when the language id changes', () => {
-    const maps = buildOptionLabelMapsFromExport([roleSection], 3, languages);
+    const maps = buildOptionLabelMapsFromExport([roleSection], 2, languages);
 
     expect(maps.role['lead-engineer']).toBe('Lead Engineer');
+  });
+
+  it('reads the options of a catalogue that is a JSON string as well as a list', () => {
+    const maps = buildOptionLabelMapsFromExport([
+      {
+        ...roleSection,
+        properties: {
+          name: 'role',
+          options: '[{"value":"lead-engineer","sort":1},{"value":"researcher","sort":2}]',
+        },
+      },
+    ], 1, languages);
+
+    expect(Object.keys(maps.role)).toEqual(['lead-engineer', 'researcher']);
+  });
+
+  it('falls back to the first language with a text, then to the code itself', () => {
+    const maps = buildOptionLabelMapsFromExport([
+      {
+        style_name: 'radio',
+        properties: {
+          name: 'mood',
+          radio_options: [{ value: 'calm', sort: 1 }, { value: 'tense', sort: 2 }],
+        },
+        texts: {
+          'radio_options.calm': { 'en-GB': 'Calm' },
+        },
+      },
+    ], 1, languages);
+
+    expect(maps.mood).toEqual({ calm: 'Calm', tense: 'tense' });
+  });
+
+  it('walks the children of an exported form', () => {
+    const maps = buildOptionLabelMapsFromExport([
+      { style_name: 'form-record', properties: { name: 'profile' }, children: [roleSection] },
+    ], 1, languages);
+
+    expect(maps.role.researcher).toBe('Forschung');
   });
 
   it('aligns input-name maps onto immutable field keys from column metadata', () => {

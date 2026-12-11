@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import { Button, Checkbox, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Button, Checkbox, Group, Select, Stack, Text } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import type { IFormListSource } from '../../../../../../types/responses/admin/admin.types';
 import { FormListItemFrame } from './FormListItemFrame';
@@ -15,7 +15,6 @@ import {
     defaultFormatFor,
     fieldOptions,
     flagOf,
-    isTranslatedLabel,
     labelOfField,
     moveItem,
     parseObjectList,
@@ -28,6 +27,7 @@ import {
     type TJsonObject,
 } from './form-list-editor.utils';
 import { useFormListSource } from './FormListSourceContext';
+import { StructureTextInput } from '../../text-entry/StructureTextInput';
 
 interface IEditorProps {
     value: string;
@@ -70,7 +70,7 @@ function ColumnRows({ items, source, disabled, onItems }: IColumnRowsProps) {
     const addColumn = (field: string) => {
         const type = typeOfField(source, field);
         const format = defaultFormatFor(type, field);
-        onItems([...items, withKey(withKey(withKey({ field }, 'label', labelOfField(source, field)), 'sortable', true), 'format', format === 'text' ? '' : format)]);
+        onItems([...items, withKey(withKey({ field }, 'sortable', true), 'format', format === 'text' ? '' : format)]);
     };
 
     const addAll = () => {
@@ -80,7 +80,7 @@ function ColumnRows({ items, source, disabled, onItems }: IColumnRowsProps) {
                 break;
             }
             const format = defaultFormatFor(option.type, option.value);
-            next.push(withKey(withKey(withKey({ field: option.value }, 'label', option.label), 'sortable', true), 'format', format === 'text' ? '' : format));
+            next.push(withKey(withKey({ field: option.value }, 'sortable', true), 'format', format === 'text' ? '' : format));
         }
         onItems(next);
     };
@@ -97,8 +97,7 @@ function ColumnRows({ items, source, disabled, onItems }: IColumnRowsProps) {
                 const field = textOf(item.field);
                 const type = typeOfField(source, field);
                 const isRowField = source?.row_fields.some((row) => row.field === field) ?? false;
-                const labelIsMap = isTranslatedLabel(item.label);
-                const title = `Column ${labelIsMap ? field : textOf(item.label) || field || index + 1}`;
+                const title = `Column ${field === '' ? index + 1 : labelOfField(source, field)}`;
                 const options = fieldOptions(source, 'column', [field]).filter((option) => option.value === field || !used.includes(option.value));
                 const format = textOf(item.format) || 'text';
 
@@ -124,10 +123,6 @@ function ColumnRows({ items, source, disabled, onItems }: IColumnRowsProps) {
                                     }
                                     const nextType = typeOfField(source, next);
                                     let updated = withKey(item, 'field', next);
-                                    // A column still carrying the readable name of its old field takes the new one.
-                                    if (!labelIsMap && (textOf(item.label) === '' || textOf(item.label) === labelOfField(source, field))) {
-                                        updated = withKey(updated, 'label', labelOfField(source, next));
-                                    }
                                     const nextFormat = defaultFormatFor(nextType, next);
                                     updated = withKey(updated, 'format', nextFormat === 'text' ? '' : nextFormat);
                                     if (source?.row_fields.some((row) => row.field === next)) {
@@ -149,14 +144,15 @@ function ColumnRows({ items, source, disabled, onItems }: IColumnRowsProps) {
                                 disabled={disabled}
                             />
                         </Group>
-                        <TextInput
-                            label="Header"
-                            size="xs"
-                            value={labelIsMap ? '' : textOf(item.label)}
-                            placeholder={labelIsMap ? 'Translated per language (edit as JSON)' : labelOfField(source, field)}
-                            onChange={(event) => onItems(replaceItem(items, index, withKey(item, 'label', event.currentTarget.value)))}
-                            disabled={disabled || labelIsMap}
-                        />
+                        {field !== '' && (
+                            <StructureTextInput
+                                fieldName="list_columns"
+                                slot={{ itemId: field, childId: null, part: null }}
+                                title="Header"
+                                help={`Empty: visitors see "${labelOfField(source, field)}"`}
+                                disabled={disabled}
+                            />
+                        )}
                         <Group gap="md">
                             <Checkbox
                                 size="xs"
