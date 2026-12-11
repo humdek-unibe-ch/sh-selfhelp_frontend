@@ -18,10 +18,11 @@ import { renderWithProviders } from '../../../../../test-utils/renderWithProvide
  * emailed link resolves with `{ user_id, token }` -> "set a new password". These
  * tests pin that contract and that each form calls the right Auth API.
  */
-const { pageContentState, pushMock, authState } = vi.hoisted(() => ({
+const { pageContentState, pushMock, authState, systemTexts } = vi.hoisted(() => ({
     pageContentState: { value: undefined as unknown },
     pushMock: vi.fn(),
     authState: { value: { isAuthenticated: false, isLoading: false } },
+    systemTexts: { value: undefined as Record<string, string> | undefined },
 }));
 
 vi.mock('next/navigation', () => ({
@@ -33,6 +34,13 @@ vi.mock('../../../../../hooks/usePageContentValue', () => ({
 vi.mock('../../../../../hooks/useAuth', () => ({
     useAuth: () => authState.value,
 }));
+vi.mock('../../../../../hooks/useSystemText', async () => {
+    const { resolveSystemText } = await import('@selfhelp/shared');
+    return {
+        useSystemText: () => (key: string, params?: Record<string, string | number>) =>
+            resolveSystemText(systemTexts.value, key, params),
+    };
+});
 vi.mock('../../../../../api/auth.api', () => ({
     AuthApi: { requestPasswordReset: vi.fn(), resetPassword: vi.fn() },
 }));
@@ -52,6 +60,7 @@ describe('ResetPasswordStyle', () => {
         withRouteParams(undefined);
         pushMock.mockClear();
         authState.value = { isAuthenticated: false, isLoading: false };
+        systemTexts.value = undefined;
         vi.mocked(AuthApi.requestPasswordReset).mockReset();
         vi.mocked(AuthApi.resetPassword).mockReset();
     });
@@ -294,5 +303,28 @@ describe('ResetPasswordStyle', () => {
         expect(screen.getByText('Wir senden Ihnen einen Link.')).toBeInTheDocument();
         expect(screen.getByLabelText(/E-Mail-Adresse/)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeInTheDocument();
+    });
+    it('German labels', () => {
+        // F569a: a signed-in German visitor sees the card in German, from the system texts.
+        authState.value = { isAuthenticated: true, isLoading: false };
+        withRouteParams({ user_id: '123', token: 'tok-abc' });
+        systemTexts.value = {
+            'web.reset_password_style.reset_title': 'Neues Passwort festlegen',
+            'web.reset_password_style.reset_label_pw': 'Neues Passwort',
+            'web.reset_password_style.reset_pw_placeholder': 'Neues Passwort wählen',
+            'web.reset_password_style.reset_label_pw_confirm': 'Neues Passwort bestätigen',
+            'web.reset_password_style.reset_pw_confirm_placeholder': 'Neues Passwort wiederholen',
+            'web.reset_password_style.reset_label_submit': 'Passwort speichern',
+        };
+
+        renderWithProviders(
+            <ResetPasswordStyle style={{} as unknown as ResetPasswordField} styleProps={{}} cssClass="section-1" />,
+        );
+
+        expect(screen.getByText('Neues Passwort festlegen')).toBeInTheDocument();
+        expect(screen.getByLabelText(/^Neues Passwort(\s*\*)?$/)).toHaveAttribute('placeholder', 'Neues Passwort wählen');
+        expect(screen.getByLabelText(/^Neues Passwort bestätigen/)).toHaveAttribute('placeholder', 'Neues Passwort wiederholen');
+        expect(screen.getByRole('button', { name: 'Passwort speichern' })).toBeInTheDocument();
+        expect(screen.queryByText('Set a new password')).not.toBeInTheDocument();
     });
 });

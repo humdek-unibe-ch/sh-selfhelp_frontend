@@ -49,7 +49,7 @@ export const AuthApi = {
         );
 
         if (response.data.error) {
-            throw new Error(response.data.error);
+            throw new Error(response.data.message);
         }
 
         if ('requires_2fa' in response.data.data) {
@@ -71,7 +71,7 @@ export const AuthApi = {
         );
 
         if (response.data.error) {
-            throw new Error(response.data.error);
+            throw new Error(response.data.message);
         }
 
         return response.data;
@@ -107,7 +107,7 @@ export const AuthApi = {
         );
 
         if (response.data.error) {
-            throw new Error(response.data.error);
+            throw new Error(response.data.message);
         }
 
         return response.data;
@@ -119,7 +119,7 @@ export const AuthApi = {
         );
 
         if (response.data.error) {
-            throw new Error(response.data.error);
+            throw new Error(response.data.message);
         }
 
         return response.data;
@@ -147,7 +147,7 @@ export const AuthApi = {
             API_CONFIG.ENDPOINTS.USER_UPDATE_NAME,
             { name: newName }
         );
-        if (response.data.error) throw new Error(response.data.error);
+        if (response.data.error) throw new Error(response.data.message);
         return response.data;
     },
 
@@ -159,7 +159,7 @@ export const AuthApi = {
             API_CONFIG.ENDPOINTS.USER_UPDATE_PASSWORD,
             { current_password: currentPassword, new_password: newPassword }
         );
-        if (response.data.error) throw new Error(response.data.error);
+        if (response.data.error) throw new Error(response.data.message);
         return response.data;
     },
 
@@ -170,7 +170,7 @@ export const AuthApi = {
             API_CONFIG.ENDPOINTS.USER_DELETE_ACCOUNT,
             { data: { email_confirmation: emailConfirmation } }
         );
-        if (response.data.error) throw new Error(response.data.error);
+        if (response.data.error) throw new Error(response.data.message);
         return response.data;
     },
 
@@ -179,7 +179,7 @@ export const AuthApi = {
             API_CONFIG.ENDPOINTS.USER_UPDATE_TIMEZONE,
             { timezone_id: timezoneId }
         );
-        if (response.data.error) throw new Error(response.data.error);
+        if (response.data.error) throw new Error(response.data.message);
         return response.data;
     },
 
@@ -194,7 +194,7 @@ export const AuthApi = {
                 receives_emails: receivesEmails,
             }
         );
-        if (response.data.error) throw new Error(response.data.error);
+        if (response.data.error) throw new Error(response.data.message);
         return response.data;
     },
 
@@ -204,7 +204,7 @@ export const AuthApi = {
             data
         );
         if (response.data.error) {
-            throw new Error(response.data.error);
+            throw new Error(response.data.message);
         }
         return response.data;
     },
@@ -223,7 +223,7 @@ export const AuthApi = {
             payload
         );
         if (response.data.error) {
-            throw new Error(response.data.error);
+            throw new Error(response.data.message);
         }
         return response.data;
     },
@@ -243,7 +243,7 @@ export const AuthApi = {
             payload
         );
         if (response.data.error) {
-            throw new Error(response.data.error);
+            throw new Error(response.data.message);
         }
         return response.data;
     },

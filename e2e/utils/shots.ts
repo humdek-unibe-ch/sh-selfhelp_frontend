@@ -50,8 +50,15 @@ export const CONSOLE_ALLOWLIST: ReadonlyArray<{ pattern: RegExp; url?: RegExp; w
         // An anonymous visitor's first call for the signed-in user answers 401 by design; the browser logs
         // every failed fetch as a console error although the page handles it (seen on /login and /reset).
         pattern: /Failed to load resource: the server responded with a status of 401/,
-        url: /\/api\/auth\/user-data$/,
+        url: /\/api\/auth\/user-data(\?|$)/,
         why: 'the user-data read of a signed-out visitor is answered 401 on purpose',
+    },
+    {
+        // The system-texts journey saves a mail body without its required link; the server refuses it with
+        // 400 placeholder_missing and the editor shows the message under the field (the state under test).
+        pattern: /Failed to load resource: the server responded with a status of 400/,
+        url: /\/admin\/texts\/system(\?|$)/,
+        why: 'a system text without a required placeholder is refused 400 on purpose',
     },
 ];
 

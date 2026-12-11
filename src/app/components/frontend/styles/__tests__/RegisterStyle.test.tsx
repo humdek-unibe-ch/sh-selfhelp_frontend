@@ -113,7 +113,7 @@ describe('RegisterStyle', () => {
     it('surfaces the backend error message for an already-used code', () => {
         setRegisterState({
             isError: true,
-            error: { response: { status: 422, data: { error: 'This registration code has already been used.' } } },
+            error: { response: { status: 422, data: { error: 'code_used', message: 'This registration code has already been used.' } } },
         });
         renderWithProviders(<RegisterStyle style={makeStyle()} styleProps={{}} cssClass="section-1" />);
 

@@ -10,10 +10,13 @@ import { notifications } from '@mantine/notifications';
 import { IconLock } from '@tabler/icons-react';
 import { formatRateLimitMessage, getRateLimitRetryAfter } from '@selfhelp/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { isAxiosError } from 'axios';
+import { getApiErrorText, isHttpReasonPhrase } from '../../../../utils/mutation-error-handler';
 import { type ILoginStyle } from '../../../../types/common/styles.types';
 import { AuthApi } from '../../../../api/auth.api';
 import { ROUTES } from '../../../../config/routes.config';
 import { useAuth } from '../../../../hooks/useAuth';
+import { useSystemText } from '../../../../hooks/useSystemText';
 import { LOGIN_REDIRECT_PARAM, safeRedirectTarget, withRedirectTo } from '../../../../utils/login-redirect.utils';
 
 interface ILoginStyleProps {
@@ -23,6 +26,7 @@ interface ILoginStyleProps {
 }
 
 const LoginStyle: React.FC<ILoginStyleProps> = ({ style, styleProps, cssClass }) => {
+    const t = useSystemText();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -31,14 +35,14 @@ const LoginStyle: React.FC<ILoginStyleProps> = ({ style, styleProps, cssClass })
     const searchParams = useSearchParams();
     const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
-    const labelUser = style.label_user?.content || 'Email/Username';
-    const labelPassword = style.label_pw?.content || 'Password';
-    const labelLogin = style.label_login?.content || 'Sign in';
-    const labelPasswordReset = style.label_pw_reset?.content || 'Forgot password?';
-    const labelRegister = style.label_register?.content ?? (style.fields?.label_register?.content as string | undefined) ?? 'Create account';
-    const alertFail = style.alert_fail?.content || 'Invalid email or password.';
+    const labelUser = style.label_user?.content || t('web.login_style.label_user');
+    const labelPassword = style.label_pw?.content || t('web.login_style.label_password');
+    const labelLogin = style.label_login?.content || t('web.login_style.label_login');
+    const labelPasswordReset = style.label_pw_reset?.content || t('web.login_style.label_password_reset');
+    const labelRegister = style.label_register?.content ?? (style.fields?.label_register?.content as string | undefined) ?? t('web.login_style.label_register');
+    const alertFail = style.alert_fail?.content || t('web.login_style.alert_fail');
     const alertRateLimited = style.alert_rate_limited?.content;
-    const loginTitle = style.login_title?.content || 'Welcome back!';
+    const loginTitle = style.login_title?.content || t('web.login_style.title');
     const subtitle = style.subtitle?.content?.trim();
     const mantineColor = style.color?.content || 'blue';
     // `dark`/`black` is the neutral accent (and the seeded login default). A
@@ -56,7 +60,7 @@ const LoginStyle: React.FC<ILoginStyleProps> = ({ style, styleProps, cssClass })
             const response = await AuthApi.login({ email, password });
 
             if (response.data && 'requires_2fa' in response.data && response.data.requires_2fa) {
-                notifications.show({ title: 'Two-Factor Authentication', message: 'Please verify your identity', color: 'blue' });
+                notifications.show({ title: t('web.login_style.two_factor_title'), message: t('web.login_style.two_factor_message'), color: 'blue' });
                 sessionStorage.setItem('two_factor_id_users', response.data.id_users.toString());
                 sessionStorage.removeItem('2fa_time_remaining');
                 sessionStorage.removeItem('2fa_last_update');
@@ -68,7 +72,7 @@ const LoginStyle: React.FC<ILoginStyleProps> = ({ style, styleProps, cssClass })
                 return;
             }
 
-            notifications.show({ title: 'Success', message: 'Successfully logged in', color: 'green' });
+            notifications.show({ title: t('web.login_style.success_title'), message: t('web.login_style.success_message'), color: 'green' });
             router.push(safeRedirectTarget(searchParams.get(LOGIN_REDIRECT_PARAM)) ?? ROUTES.HOME);
         } catch (err) {
             const retryAfter = getRateLimitRetryAfter(err);
@@ -76,7 +80,10 @@ const LoginStyle: React.FC<ILoginStyleProps> = ({ style, styleProps, cssClass })
                 setLockoutMessage(formatRateLimitMessage(alertRateLimited, retryAfter));
                 return;
             }
-            notifications.show({ title: 'Error', message: (err as { message?: string })?.message || alertFail, color: 'red' });
+            // Never the Axios text ("Request failed with status code 401", F571): the server's `message`, else our own.
+            const serverText = isAxiosError(err) ? getApiErrorText(err) : err instanceof Error ? err.message : undefined;
+            const message = serverText && !isHttpReasonPhrase(serverText) ? serverText : alertFail;
+            notifications.show({ title: t('web.login_style.error_title'), message, color: 'red' });
         } finally {
             setIsLoading(false);
         }

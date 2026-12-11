@@ -36,7 +36,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         headers['X-Forwarded-For'] = forwardedFor;
     }
 
-    const upstream = await fetch(`${SYMFONY_INTERNAL_URL}${SYMFONY_API_PREFIX}/auth/login`, {
+    // The query carries `language_id`, so a refusal comes back in the visitor's language.
+    const upstream = await fetch(`${SYMFONY_INTERNAL_URL}${SYMFONY_API_PREFIX}/auth/login${req.nextUrl.search}`, {
         method: 'POST',
         headers,
         body,

@@ -39,9 +39,13 @@ vi.mock('../../../../../api/auth.api', () => ({
     AuthApi: { login: vi.fn() },
 }));
 
+import { http, HttpResponse } from 'msw';
 import LoginStyle from '../LoginStyle';
 import { AuthApi } from '../../../../../api/auth.api';
+import type * as AuthApiModule from '../../../../../api/auth.api';
 import { notifications } from '@mantine/notifications';
+import { server } from '../../../../../test-utils/msw/server';
+import { setRequestLanguageId } from '../../../../../api/request-language';
 
 type LoginStyleField = ComponentProps<typeof LoginStyle>['style'];
 
@@ -281,6 +285,47 @@ describe('LoginStyle', () => {
         const alert = await screen.findByRole('alert');
         expect(alert).toHaveTextContent('Too many failed attempts. Please try again in 15 min.');
         expect(vi.mocked(notifications.show)).not.toHaveBeenCalled();
+    });
+
+    // F571: a refused login showed Axios' "Request failed with status code 401" instead of the server's text.
+    it('shows the server message in German', async () => {
+        const actual = await vi.importActual<typeof AuthApiModule>('../../../../../api/auth.api');
+        vi.mocked(AuthApi.login).mockImplementationOnce(actual.AuthApi.login);
+        const requestUrls: URL[] = [];
+        server.use(
+            http.post('*/auth/login', ({ request }) => {
+                requestUrls.push(new URL(request.url));
+                return HttpResponse.json(
+                    {
+                        status: 401,
+                        message: 'Ungültige Anmeldedaten',
+                        error: 'invalid_credentials',
+                        logged_in: false,
+                        meta: { version: 'v1', timestamp: '2026-12-10T10:00:00+00:00', message_key: 'server.auth.invalid_credentials' },
+                        data: null,
+                    },
+                    { status: 401 },
+                );
+            }),
+        );
+        setRequestLanguageId(2);
+        vi.mocked(notifications.show).mockClear();
+        const user = userEvent.setup();
+        renderWithProviders(
+            <LoginStyle style={{} as unknown as LoginStyleField} styleProps={{}} cssClass="section-1" />,
+        );
+
+        await user.type(screen.getByLabelText(/Email\/Username/), 'qa.guest@selfhelp.test');
+        await user.type(screen.getByLabelText(/^Password/), 'qa-wrong-password');
+        await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+        await vi.waitFor(() => expect(vi.mocked(notifications.show)).toHaveBeenCalled());
+        setRequestLanguageId(null);
+        expect(requestUrls).toHaveLength(1);
+        expect(requestUrls[0].searchParams.get('language_id')).toBe('2');
+        const shown = vi.mocked(notifications.show).mock.calls.map(([options]) => String(options.message));
+        expect(shown).toEqual(['Ungültige Anmeldedaten']);
+        expect(shown.some((text) => text.includes('Request failed with status code'))).toBe(false);
     });
 
     it('shows the CMS alert_rate_limited text with the wait filled in', async () => {

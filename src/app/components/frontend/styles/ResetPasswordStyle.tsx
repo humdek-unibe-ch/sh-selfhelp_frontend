@@ -14,6 +14,7 @@ import { ROUTES } from '../../../../config/routes.config';
 import { AuthApi } from '../../../../api/auth.api';
 import { usePageContentValue } from '../../../../hooks/usePageContentValue';
 import { useAuth } from '../../../../hooks/useAuth';
+import { useSystemText } from '../../../../hooks/useSystemText';
 import DOMPurify from 'isomorphic-dompurify';
 
 interface IResetPasswordStyleProps {
@@ -51,6 +52,7 @@ type TResetPasswordStyleFields = IResetPasswordStyle & {
 };
 
 const ResetPasswordStyle: React.FC<IResetPasswordStyleProps> = ({ style, styleProps, cssClass }) => {
+    const t = useSystemText();
     const resetStyle = style as TResetPasswordStyleFields;
     const router = useRouter();
     // DB-driven routing (issue #30): the reset target comes from the resolved
@@ -71,32 +73,32 @@ const ResetPasswordStyle: React.FC<IResetPasswordStyleProps> = ({ style, stylePr
     const backRoute = !isAuthLoading && isAuthenticated ? ROUTES.HOME : ROUTES.LOGIN;
 
     const mantineColor = ((style as { color?: { content?: string } }).color?.content as string | undefined) || 'blue';
-    const labelPwReset = style.label_pw_reset?.content || 'Send reset link';
+    const labelPwReset = style.label_pw_reset?.content || t('web.reset_password_style.label_pw_reset');
     const alertSuccess = style.alert_success?.content
-        || 'If an account exists for that email, a reset link is on its way. Check your inbox (and your spam folder).';
-    const placeholder = DOMPurify.sanitize(style.placeholder?.content || 'Enter your email address', { ALLOWED_TAGS: [] });
-    const resetTitle = resetStyle.reset_title?.content || 'Set a new password';
-    const resetLabelPw = resetStyle.reset_label_pw?.content || 'New password';
-    const resetPwPlaceholder = resetStyle.reset_pw_placeholder?.content || 'Choose a new password';
-    const resetLabelPwConfirm = resetStyle.reset_label_pw_confirm?.content || 'Confirm new password';
-    const resetPwConfirmPlaceholder = resetStyle.reset_pw_confirm_placeholder?.content || 'Repeat your new password';
-    const resetLabelSubmit = resetStyle.reset_label_submit?.content || 'Set new password';
-    const resetSuccessTitle = resetStyle.reset_success_title?.content || 'Password updated';
-    const resetAlertSuccess = resetStyle.reset_alert_success?.content || 'Your password has been reset.';
-    const resetRedirectText = resetStyle.reset_redirect_text?.content || 'Redirecting to sign in in {seconds}s...';
+        || t('web.reset_password_style.alert_success');
+    const placeholder = DOMPurify.sanitize(style.placeholder?.content || t('web.reset_password_style.placeholder'), { ALLOWED_TAGS: [] });
+    const resetTitle = resetStyle.reset_title?.content || t('web.reset_password_style.reset_title');
+    const resetLabelPw = resetStyle.reset_label_pw?.content || t('web.reset_password_style.reset_label_pw');
+    const resetPwPlaceholder = resetStyle.reset_pw_placeholder?.content || t('web.reset_password_style.reset_pw_placeholder');
+    const resetLabelPwConfirm = resetStyle.reset_label_pw_confirm?.content || t('web.reset_password_style.reset_label_pw_confirm');
+    const resetPwConfirmPlaceholder = resetStyle.reset_pw_confirm_placeholder?.content || t('web.reset_password_style.reset_pw_confirm_placeholder');
+    const resetLabelSubmit = resetStyle.reset_label_submit?.content || t('web.reset_password_style.reset_label_submit');
+    const resetSuccessTitle = resetStyle.reset_success_title?.content || t('web.reset_password_style.reset_success_title');
+    const resetAlertSuccess = resetStyle.reset_alert_success?.content || t('web.reset_password_style.reset_alert_success');
+    const authorRedirectText = resetStyle.reset_redirect_text?.content;
     const resetErrorInvalidToken = resetStyle.reset_error_invalid_token?.content
-        || 'This reset link is invalid or has expired. Please request a new one.';
-    const resetErrorPwShort = resetStyle.reset_error_pw_short?.content || 'Your new password must be at least 8 characters long.';
-    const resetErrorPwMismatch = resetStyle.reset_error_pw_mismatch?.content || 'The two passwords do not match.';
-    const requestTitle = resetStyle.request_title?.content || 'Reset password';
-    const requestSubtitle = resetStyle.request_subtitle?.content || 'Enter your email address and we will send you a reset link.';
-    const requestLabelEmail = resetStyle.request_label_email?.content || 'Email Address';
-    const requestSuccessTitle = resetStyle.request_success_title?.content || 'Email Sent';
+        || t('web.reset_password_style.reset_error_invalid_token');
+    const resetErrorPwShort = resetStyle.reset_error_pw_short?.content || t('web.reset_password_style.reset_error_pw_short');
+    const resetErrorPwMismatch = resetStyle.reset_error_pw_mismatch?.content || t('web.reset_password_style.reset_error_pw_mismatch');
+    const requestTitle = resetStyle.request_title?.content || t('web.reset_password_style.request_title');
+    const requestSubtitle = resetStyle.request_subtitle?.content || t('web.reset_password_style.request_subtitle');
+    const requestLabelEmail = resetStyle.request_label_email?.content || t('web.reset_password_style.request_label_email');
+    const requestSuccessTitle = resetStyle.request_success_title?.content || t('web.reset_password_style.request_success_title');
     // The "back" link follows the session: an authenticated visitor is offered
     // the way home, not a sign-in page they are already past.
     const backLabel = !isAuthLoading && isAuthenticated
-        ? (resetStyle.label_back_home?.content || 'Back to home')
-        : (resetStyle.label_back_to_login?.content || 'Back to sign in');
+        ? (resetStyle.label_back_home?.content || t('web.reset_password_style.label_back_home'))
+        : (resetStyle.label_back_to_login?.content || t('web.reset_password_style.label_back_to_login'));
 
     // "request a reset link" mode
     const [email, setEmail] = useState('');
@@ -196,7 +198,9 @@ const ResetPasswordStyle: React.FC<IResetPasswordStyleProps> = ({ style, stylePr
             <Alert icon={<IconCheck size={16} />} color="green" title={resetSuccessTitle}>
                 {resetAlertSuccess}
                 <Text size="sm" mt="xs">
-                    {resetRedirectText.replace('{seconds}', String(redirectCountdown))}
+                    {authorRedirectText
+                        ? authorRedirectText.replace('{seconds}', String(redirectCountdown))
+                        : t('web.reset_password_style.reset_redirect_text', { seconds: redirectCountdown })}
                 </Text>
             </Alert>,
         );

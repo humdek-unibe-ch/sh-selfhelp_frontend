@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { expect, type Page } from '@playwright/test';
+import { waitUntilSettled } from './formList';
 
 /**
  * Open the real CMS login page (LoginStyle). Kept separate from the
@@ -37,8 +38,13 @@ export async function submitLogin(
 /**
  * Log in through the real CMS login page (navigate + authenticate). Convenience
  * wrapper for specs that do not need to time the two phases separately.
+ *
+ * Submits once the login page has read itself: its first user-data answer (401)
+ * deletes the auth cookie, and a sign-in sent before that answer arrives loses
+ * its fresh cookie.
  */
 export async function loginAs(page: Page, email: string, password: string, loginKeyword = 'login'): Promise<void> {
     await gotoLogin(page, loginKeyword);
+    await waitUntilSettled(page);
     await submitLogin(page, email, password, loginKeyword);
 }
