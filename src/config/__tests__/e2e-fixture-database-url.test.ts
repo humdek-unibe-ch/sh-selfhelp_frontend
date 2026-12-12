@@ -10,13 +10,14 @@ describe('fixtureInstallDatabaseUrl', () => {
         expect(
             fixtureInstallDatabaseUrl(
                 'mysql://root:root@127.0.0.1:3320/selfhelp_e2e?serverVersion=8.0&charset=utf8mb4',
+                '',
             ),
         ).toBe('mysql://root:root@127.0.0.1:3320/selfhelp_e2e_test?serverVersion=8.0&charset=utf8mb4');
     });
 
     it('still appends when the base name already ends with _test (CI selfhelp_test)', () => {
         expect(
-            fixtureInstallDatabaseUrl('mysql://root:root@127.0.0.1:3306/selfhelp_test?serverVersion=8.0'),
+            fixtureInstallDatabaseUrl('mysql://root:root@127.0.0.1:3306/selfhelp_test?serverVersion=8.0', ''),
         ).toBe('mysql://root:root@127.0.0.1:3306/selfhelp_test_test?serverVersion=8.0');
     });
 
