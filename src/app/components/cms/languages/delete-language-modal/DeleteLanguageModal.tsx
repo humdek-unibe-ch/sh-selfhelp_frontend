@@ -24,6 +24,8 @@ interface IDeleteLanguageModalProps {
     languageName: string;
     languageLocale: string;
     isLoading?: boolean;
+    /** Server refusal text (e.g. `409 language_is_default`). */
+    serverError?: string | null;
 }
 
 export function DeleteLanguageModal({
@@ -33,6 +35,7 @@ export function DeleteLanguageModal({
     languageName,
     languageLocale,
     isLoading = false,
+    serverError = null,
 }: IDeleteLanguageModalProps) {
     const [confirmText, setConfirmText] = useState('');
 
@@ -58,7 +61,7 @@ export function DeleteLanguageModal({
                 <Group gap="xs">
                     <IconAlertTriangle size={20} color="red" />
                     <Text size="lg" fw={600} c="red">
-                        Delete Language
+                        Delete language
                     </Text>
                 </Group>
             }
@@ -68,18 +71,19 @@ export function DeleteLanguageModal({
             <LoadingOverlay visible={isLoading} />
 
             <Stack gap="md">
-                <Alert color="red" variant="light">
-                    <Text size="sm">
-                        <strong>Warning:</strong> This action cannot be undone. Deleting this language may affect existing content and user preferences.
-                    </Text>
-                </Alert>
+                {serverError && (
+                    <Alert color="red" variant="light">
+                        <Text size="sm">{serverError}</Text>
+                    </Alert>
+                )}
+
+                <Text size="sm">
+                    {languageName} ({languageLocale}) is hidden from every list and picker. Its texts and answers are kept, and users who chose it see the default language. You can restore it later.
+                </Text>
 
                 <div>
-                    <Text size="sm" mb="xs">
-                        You are about to delete the language: <strong>{languageName} ({languageLocale})</strong>
-                    </Text>
                     <Text size="sm" c="dimmed">
-                        To confirm deletion, please type the language name below:
+                        To confirm, type the language name below:
                     </Text>
                 </div>
 
@@ -101,7 +105,7 @@ export function DeleteLanguageModal({
                         disabled={!isValidConfirmation || isLoading}
                         loading={isLoading}
                     >
-                        Delete Language
+                        Delete language
                     </Button>
                 </Group>
             </Stack>

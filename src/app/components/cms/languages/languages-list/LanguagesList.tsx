@@ -21,24 +21,40 @@ import {
     IconEdit,
     IconTrash,
 } from '@tabler/icons-react';
-import { useAdminLanguages } from '../../../../../hooks/useLanguages';
+import { useRestoreLanguage } from '../../../../../hooks/useLanguages';
 import { type ILanguage } from '../../../../../types/responses/admin/languages.types';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { adminTableClasses as tableStyles } from '../../shared/admin-table';
+import {
+    DeletedBadge,
+    DELETED_ROW_STYLE,
+    RestoreActionIcon,
+} from '../../shared/deleted-items';
+import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
 import classes from './LanguagesList.module.css';
 
+const REASON_DEFAULT_NO_DELETE = 'The default language cannot be deleted';
+
 interface ILanguagesListProps {
+    languages: ILanguage[];
+    isLoading?: boolean;
+    error?: unknown;
     onCreateLanguage?: () => void;
     onEditLanguage?: (languageId: number) => void;
     onDeleteLanguage?: (languageId: number, languageName: string, languageLocale: string) => void;
+    /** When true, Restore is drawn on marked rows (caller holds admin.language.update). */
+    mayRestore?: boolean;
 }
 
 export function LanguagesList({
+    languages,
+    isLoading = false,
+    error = null,
     onEditLanguage,
     onDeleteLanguage,
+    mayRestore = false,
 }: ILanguagesListProps) {
-    // Fetch languages data
-    const { languages, isLoading, error } = useAdminLanguages();
+    const restoreLanguage = useRestoreLanguage();
 
     // Loading state
     if (isLoading) {
@@ -54,12 +70,13 @@ export function LanguagesList({
 
     // Error state
     if (error) {
+        const message = error instanceof Error ? error.message : 'Failed to load languages';
         return (
             <Card withBorder shadow="sm" radius="md">
                 <Center h={200}>
                     <Stack align="center" gap="xs">
                         <Text c="red" fw={500}>Error loading languages</Text>
-                        <Text size="sm" c="dimmed">{error.message}</Text>
+                        <Text size="sm" c="dimmed">{message}</Text>
                     </Stack>
                 </Center>
             </Card>
@@ -67,8 +84,8 @@ export function LanguagesList({
     }
 
     const hasLanguages = languages && languages.length > 0;
-    // Edit and delete are drawn only when the page passes them (it does for admin.language.update).
-    const hasActions = onEditLanguage !== undefined || onDeleteLanguage !== undefined;
+    // Edit, delete and restore are drawn only when the page passes them (it does for admin.language.update).
+    const hasActions = onEditLanguage !== undefined || onDeleteLanguage !== undefined || mayRestore;
 
     return (
         <div className={tableStyles.tableWrapper}>
@@ -83,21 +100,37 @@ export function LanguagesList({
                             </Table.Tr>
                         </Table.Thead>
                         <Table.Tbody>
-                            {hasLanguages && languages.map((language: ILanguage) => (
-                                <Table.Tr key={language.id}>
+                            {hasLanguages && languages.map((language: ILanguage) => {
+                                const markedDeleted = isMarkedDeleted(language);
+                                return (
+                                <Table.Tr key={language.id} style={markedDeleted ? DELETED_ROW_STYLE : undefined}>
                                     <Table.Td className={tableStyles.tableCell}>
                                         <Text size="sm" fw={500}>{language.id}</Text>
                                     </Table.Td>
                                     <Table.Td className={tableStyles.tableCell}>
-                                        <span className={classes.langText}>
-                                            <Text span size="sm" className={classes.langName}>{language.language}</Text>
-                                            <Text span size="xs" c="dimmed" className={classes.langLocale}>{language.locale}</Text>
-                                        </span>
+                                        <Group gap="xs" align="center" wrap="nowrap">
+                                            <span className={classes.langText}>
+                                                <Text span size="sm" className={classes.langName}>{language.language}</Text>
+                                                <Text span size="xs" c="dimmed" className={classes.langLocale}>{language.locale}</Text>
+                                            </span>
+                                            {markedDeleted && <DeletedBadge deletedAt={language.deleted_at} />}
+                                        </Group>
                                     </Table.Td>
                                     <Table.Td className={tableStyles.tableCell}>
                                         <Text size="sm" fw={500}>{language.csvSeparator}</Text>
                                     </Table.Td>
                                     {hasActions && <Table.Td className={tableStyles.tableCell}>
+                                        {markedDeleted ? (
+                                            <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
+                                                {mayRestore && (
+                                                    <RestoreActionIcon
+                                                        itemLabel="language"
+                                                        loading={restoreLanguage.isPending}
+                                                        onRestore={() => restoreLanguage.mutate(language.id)}
+                                                    />
+                                                )}
+                                            </Group>
+                                        ) : (
                                         <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
                                             {onEditLanguage && <Tooltip label="Edit language" withArrow>
                                                 <ActionIcon
@@ -110,21 +143,33 @@ export function LanguagesList({
                                                     <IconEdit size={16} />
                                                 </ActionIcon>
                                             </Tooltip>}
-                                            {onDeleteLanguage && <Tooltip label="Delete language" withArrow>
-                                                <ActionIcon
-                                                    size="sm"
-                                                    variant="subtle"
-                                                    color="red"
-                                                    aria-label="Delete language"
-                                                    onClick={() => onDeleteLanguage(language.id, language.language, language.locale)}
-                                                >
-                                                    <IconTrash size={16} />
-                                                </ActionIcon>
-                                            </Tooltip>}
+                                            {/* Default language: no delete control (P5-A2); tooltip is on the language name. */}
+                                            {language.isDefault && (
+                                                <Tooltip label={REASON_DEFAULT_NO_DELETE} withArrow>
+                                                    <Text size="xs" c="dimmed" component="span" data-testid="default-language-no-delete">
+                                                        Default
+                                                    </Text>
+                                                </Tooltip>
+                                            )}
+                                            {onDeleteLanguage && !language.isDefault && (
+                                                <Tooltip label="Delete language" withArrow>
+                                                    <ActionIcon
+                                                        size="sm"
+                                                        variant="subtle"
+                                                        color="red"
+                                                        aria-label="Delete language"
+                                                        onClick={() => onDeleteLanguage(language.id, language.language, language.locale)}
+                                                    >
+                                                        <IconTrash size={16} />
+                                                    </ActionIcon>
+                                                </Tooltip>
+                                            )}
                                         </Group>
+                                        )}
                                     </Table.Td>}
                                 </Table.Tr>
-                            ))}
+                                );
+                            })}
                         </Table.Tbody>
                     </Table>
                 </Box>

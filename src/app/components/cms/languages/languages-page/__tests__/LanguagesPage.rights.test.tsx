@@ -10,7 +10,7 @@ import { PERMISSIONS } from '../../../../../../types/auth/jwt-payload.types';
 /**
  * The Languages screen shows only what the caller may do: admin.language.read
  * alone gives a read-only list; admin.language.update (create, update and
- * delete in one right) adds Add Language and the edit and delete icons.
+ * delete in one right) adds Add Language, Show deleted, and the edit and delete icons.
  */
 const state = vi.hoisted(() => ({ held: new Set<string>() }));
 
@@ -19,10 +19,16 @@ vi.mock('../../../../../../hooks/useUserData', () => ({
 }));
 vi.mock('../../../../../../hooks/useLanguages', () => ({
     useAdminLanguages: () => ({
-        languages: [{ id: 2, locale: 'de-CH', language: 'Deutsch (Schweiz)', csvSeparator: ',' }],
+        languages: [{ id: 2, locale: 'de-CH', language: 'Deutsch (Schweiz)', csvSeparator: ',', isDefault: false }],
         isLoading: false,
         error: null,
     }),
+    useAdminLanguagesList: () => ({
+        languages: [{ id: 2, locale: 'de-CH', language: 'Deutsch (Schweiz)', csvSeparator: ',', isDefault: false }],
+        isLoading: false,
+        error: null,
+    }),
+    useRestoreLanguage: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('../../../../../../hooks/mutations/useLanguageMutations', () => {
     const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
@@ -47,6 +53,7 @@ describe('LanguagesPage rights', () => {
         expect(screen.queryByRole('button', { name: 'Edit language' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Delete language' })).not.toBeInTheDocument();
         expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument();
+        expect(screen.queryByTestId('show-deleted-switch')).not.toBeInTheDocument();
     });
 
     it('shows Add, edit and delete with admin.language.update', () => {
@@ -56,5 +63,6 @@ describe('LanguagesPage rights', () => {
         expect(screen.getByRole('button', { name: /Add Language/ })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Edit language' })).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Delete language' })).toBeInTheDocument();
+        expect(screen.getByTestId('show-deleted-switch')).toBeInTheDocument();
     });
 });
