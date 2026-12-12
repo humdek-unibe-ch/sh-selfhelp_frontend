@@ -275,8 +275,9 @@ test.describe('golden: system texts', () => {
         const shots = pageShots(page);
         await signInAdmin(page);
         await page.goto('/admin/translations');
-        await expect(page.getByTestId('filter-kind')).toBeVisible({ timeout: 30_000 });
         await waitUntilSettled(page);
+        await openFilters(page);
+        await expect(page.getByTestId('filter-kind')).toBeVisible({ timeout: 30_000 });
         await filterTranslations(page, { status: 'All' });
         await expect(page.getByTestId('translation-entry-list')).toBeVisible();
         await shots.take('translations', 'desktop', 'all-kinds');
@@ -304,8 +305,9 @@ test.describe('golden: system texts', () => {
         try {
             await signInTextReader(reader);
             await reader.goto('/admin/translations');
-            await expect(reader.getByTestId('filter-kind')).toBeVisible({ timeout: 30_000 });
             await waitUntilSettled(reader);
+            await openFilters(reader);
+            await expect(reader.getByTestId('filter-kind')).toBeVisible({ timeout: 30_000 });
             await filterTranslations(reader, { language: /: system and global texts$/, status: 'All' });
             await expect(reader.getByTestId('translation-entry-list')).toBeVisible();
             await expect(reader.getByRole('button', { name: 'Import' })).toHaveCount(0);
