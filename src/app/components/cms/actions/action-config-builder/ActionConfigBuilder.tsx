@@ -1319,6 +1319,7 @@ export function ActionConfigBuilder({ actionId, recordDataTableId, value, onChan
                                                                             value={job.reminder_form_id || null}
                                                                             onChange={(v) => setJob(bIndex, jIndex, { reminder_form_id: v || undefined })}
                                                                             placeholder="Select data table"
+                                                                            searchable
                                                                             size="sm"
                                                                             flex={1}
                                                                         />

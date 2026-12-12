@@ -8,12 +8,12 @@ SPDX-License-Identifier: MPL-2.0
  *
  * @module hooks/useUserTimeline
  */
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import { AdminTimelineApi, type IUserTimelineParams } from '../api/admin/timeline.api';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
 import { describeApiError } from '../utils/api-error-texts';
-import type { ITestClockRequest } from '../shared';
+import type { ITestClockRequest, ITimelineEvent, ITimelineSubject, TTimelineEventKind } from '../shared';
 
 /** What narrows a timeline. The cursor is not part of it: it is the page parameter. */
 export type TUserTimelineFilters = Omit<IUserTimelineParams, 'cursor'>;
@@ -31,6 +31,52 @@ export function useUserTimeline(userId: number, filters: TUserTimelineFilters, {
         queryFn: ({ pageParam }) => AdminTimelineApi.getTimeline(userId, { ...filters, cursor: pageParam }),
         initialPageParam: null as string | null,
         getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
+        ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
+        enabled: enabled && userId > 0,
+    });
+}
+
+/** The job and trigger events that say what is waiting and what did not happen. */
+const OUTLOOK_KINDS: TTimelineEventKind[] = [
+    'job_planned',
+    'job_converted',
+    'job_failed',
+    'job_skipped',
+    'job_cancelled',
+    'trigger_skipped',
+];
+const OUTLOOK_PAGE_SIZE = 200;
+const OUTLOOK_MAX_PAGES = 5;
+
+interface ITimelineOutlookData {
+    subject: ITimelineSubject;
+    events: ITimelineEvent[];
+    /** More job lines exist than were read; older waiting jobs may be missing. */
+    truncated: boolean;
+}
+
+/**
+ * What comes next and what did not happen. Independent of the history filters: it reads the job and trigger
+ * lines on its own, newest first, up to a fixed cap (every job line carries the job's current status and due time).
+ */
+export function useTimelineOutlook(userId: number, { enabled = true }: { enabled?: boolean } = {}) {
+    return useQuery({
+        queryKey: [...USER_TIMELINE_QUERY_KEYS.forUser(userId), 'outlook'] as const,
+        queryFn: async (): Promise<ITimelineOutlookData> => {
+            const events: ITimelineEvent[] = [];
+            let subject: ITimelineSubject | undefined;
+            let cursor: string | null = null;
+            let truncated = false;
+            for (let page = 0; page < OUTLOOK_MAX_PAGES; page += 1) {
+                const data = await AdminTimelineApi.getTimeline(userId, { kinds: OUTLOOK_KINDS, limit: OUTLOOK_PAGE_SIZE, cursor });
+                subject = data.subject;
+                events.push(...data.events);
+                cursor = data.next_cursor;
+                if (cursor === null) break;
+                if (page === OUTLOOK_MAX_PAGES - 1) truncated = true;
+            }
+            return { subject: subject as ITimelineSubject, events, truncated };
+        },
         ...REACT_QUERY_CONFIG.CACHE_TIERS.REAL_TIME,
         enabled: enabled && userId > 0,
     });

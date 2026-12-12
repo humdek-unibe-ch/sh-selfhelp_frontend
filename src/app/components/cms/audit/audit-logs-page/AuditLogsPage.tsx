@@ -12,10 +12,12 @@ import { useEffect, useState } from 'react';
 import { AuditLogsList } from '../audit-logs-list/AuditLogsList';
 import { AuditLogsStats } from '../audit-logs-stats/AuditLogsStats';
 import { AuditLogDetailModal } from '../audit-log-detail-modal/AuditLogDetailModal';
-import { Alert, Tabs, Paper, Stack } from '@mantine/core';
+import { Alert, Tabs, Stack } from '@mantine/core';
 import { IconAlertCircle, IconChartBar, IconList } from '@tabler/icons-react';
 import { useQueryState } from 'nuqs';
 import { PageHeader } from '../../../shared/common/PageHeader';
+import { appliedFilterCount, FilterToggleButton } from '../../../shared/common/FilterControls';
+import type { IAuditLogsListParams } from '../../../../../types/responses/admin/audit.types';
 
 export function AuditLogsPage() {
   const { isLoading } = useAuth();
@@ -28,6 +30,8 @@ export function AuditLogsPage() {
     opened: false,
     auditLogId: null,
   });
+
+  const [logFilters, setLogFilters] = useState<IAuditLogsListParams>({ page: 1, pageSize: 20 });
 
   // URL state management for active tab
   const [activeTab, setActiveTab] = useQueryState('tab', {
@@ -78,13 +82,19 @@ export function AuditLogsPage() {
   }
 
   return (
-       <Paper p="md" radius="md">
+    <div>
       <Stack gap="md">
       {/* Standardized Header */}
       <PageHeader
         title="Audit Logs"
         subtitle="Monitor data access security and permission checks across the system"
-      />
+      >
+        {/* Each tab has its own filter card; the button opens the one of the tab in view. */}
+        <FilterToggleButton
+          screenId={activeTab === 'logs' ? 'audit-logs' : 'audit-stats'}
+          appliedCount={activeTab === 'logs' ? appliedFilterCount(logFilters, {}) : 0}
+        />
+      </PageHeader>
 
       <Tabs value={activeTab} onChange={setActiveTab}>
         <Tabs.List>
@@ -101,7 +111,7 @@ export function AuditLogsPage() {
         </Tabs.Panel>
 
         <Tabs.Panel value="logs" pt="md">
-          <AuditLogsList onViewDetails={handleViewDetails} />
+          <AuditLogsList filters={logFilters} setFilters={setLogFilters} onViewDetails={handleViewDetails} />
         </Tabs.Panel>
       </Tabs>
       </Stack>
@@ -112,6 +122,6 @@ export function AuditLogsPage() {
         onClose={handleCloseDetailModal}
         auditLogId={detailModalState.auditLogId}
       />
-    </Paper>
+    </div>
   );
 }

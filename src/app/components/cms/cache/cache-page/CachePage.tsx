@@ -9,7 +9,7 @@ SPDX-License-Identifier: MPL-2.0
 
 'use client';
 
-import { Stack, Grid, Alert, LoadingOverlay, Box, Paper } from '@mantine/core';
+import { Stack, Grid, Alert, LoadingOverlay, Box } from '@mantine/core';
 import { IconInfoCircle } from '@tabler/icons-react';
 import { useCacheStats, useCacheHealth } from '../../../../../hooks/useCache';
 import { CacheStatisticsCard } from '../cache-statistics-card/CacheStatisticsCard';
@@ -44,7 +44,7 @@ export function CachePage() {
     }
 
     return (
-      <Paper p="md" radius="md">
+      <div>
         <Stack gap="md">
           {/* Standardized Header */}
           <PageHeader
@@ -91,6 +91,6 @@ export function CachePage() {
             </Grid.Col>
           </Grid>
         </Stack>{" "}
-      </Paper>
+      </div>
     );
 }

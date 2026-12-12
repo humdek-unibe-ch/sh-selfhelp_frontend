@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { distinctActionsFromEvents, formatDateParam, groupEventsByDay, mergeActionOptions } from '../timeline-utils';
+import { distinctActionsFromEvents, formatDateParam, groupChainsByDay, mergeActionOptions } from '../timeline-utils';
 import type { ITimelineEvent } from '../../../../../../shared';
 
 function event(at: string, id: string): ITimelineEvent {
@@ -25,14 +25,18 @@ describe('timeline-utils', () => {
         vi.stubEnv('TZ', 'UTC');
     });
 
-    it('groups events by local calendar day newest first', () => {
-        const groups = groupEventsByDay([
+    it('groups chains by the local day of their first event, newest first', () => {
+        const effect = event('2026-11-28T09:00:00.000Z', 'effect');
+        effect.links = { caused_by: 'older' };
+        const groups = groupChainsByDay([
             event('2026-11-26T12:00:00.000Z', 'older'),
             event('2026-11-27T12:00:00.000Z', 'newer'),
+            effect,
         ]);
         expect(groups).toHaveLength(2);
-        expect(groups[0].events[0].id).toBe('newer');
-        expect(groups[1].events[0].id).toBe('older');
+        expect(groups[0].chains[0].event.id).toBe('newer');
+        expect(groups[1].chains[0].event.id).toBe('older');
+        expect(groups[1].chains[0].children[0].event.id).toBe('effect');
     });
 
     it('lists each action of the visible job and trigger lines once, by id, named when the line names it', () => {

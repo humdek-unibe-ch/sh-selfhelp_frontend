@@ -44,6 +44,17 @@ describe('QueuedJobsDecisionDialog (contract C5)', () => {
         expect(screen.getByText(/1 queued job is planned for this action/)).toBeInTheDocument();
     });
 
+    it('keeps the space of the hint after a choice, so Save does not move', async () => {
+        renderWithProviders(
+            <QueuedJobsDecisionDialog opened mode="save" queuedCount={1} applyTextPossible onChoose={() => undefined} onCancel={() => undefined} />,
+        );
+        expect(screen.getByText(/Nothing has been written yet/)).toBeVisible();
+
+        await userEvent.click(screen.getByLabelText(/Keep them/));
+
+        expect(screen.getByText(/Nothing has been written yet/)).not.toBeVisible();
+    });
+
     it('a delete offers keep and cancel only', async () => {
         const onChoose = vi.fn();
         renderWithProviders(

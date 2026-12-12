@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import { useRef } from 'react';
-import { Table, Text, ActionIcon, Group, Tooltip, Menu, Badge } from '@mantine/core';
+import { Table, Text, ActionIcon, Group, Tooltip, Menu, Badge, Center } from '@mantine/core';
 import {
   IconArrowDown,
   IconChevronRight,
@@ -25,9 +25,9 @@ import { isMarkedDeleted } from '../../../../../utils/deleted.utils';
 import { adminTableClasses as tableStyles } from '../../shared/admin-table';
 import { DeletedBadge, DELETED_ROW_STYLE, RestoreActionIcon } from '../../shared/deleted-items';
 import { folderSummary } from '../assets.utils';
-import { TREE_INDENT } from './AssetRow';
+import { ICON_SLOT, TREE_INDENT } from './AssetRow';
 import { FolderNameField } from './FolderNameField';
-import { folderDragData, useAssetDraggable, useAssetDropTarget } from './assets-dnd';
+import { folderDragData, useAssetDraggable, useFolderRowDropTarget } from './assets-dnd';
 import { dropRowClass, folderCue, isBeingDragged, useAssetTree } from './assets-tree.context';
 import dndStyles from './assets-tree.module.css';
 
@@ -59,8 +59,9 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
 
   const canDragFolder = tree.dragEnabled && !renaming && !marked;
   useAssetDraggable(rowRef, handleRef, () => folderDragData(folder), canDragFolder);
-  useAssetDropTarget(rowRef, folder.id, tree.folders, tree.dragEnabled && !marked);
-  const cue = folderCue(tree, folder.id);
+  const besideEdge = useFolderRowDropTarget(rowRef, folder, tree.folders, tree.dragEnabled && !marked);
+  // Over an edge the drop goes beside this folder, so the row shows a line instead of the target frame.
+  const cue = besideEdge ? null : folderCue(tree, folder.id);
 
   const hasMenu = !marked && (permissions.canUpdate || permissions.canCreate || permissions.canDelete);
 
@@ -68,7 +69,7 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
     <Table.Tr
       ref={rowRef}
       onClick={() => tree.toggleExpanded(folder.id)}
-      className={dropRowClass(cue, isBeingDragged(tree, 'folder', folder.id))}
+      className={`${dropRowClass(cue, isBeingDragged(tree, 'folder', folder.id))} ${besideEdge === 'top' ? dndStyles.rowEdgeTop : ''} ${besideEdge === 'bottom' ? dndStyles.rowEdgeBottom : ''}`}
       data-drop-target={cue === 'target' || undefined}
       style={{ cursor: 'pointer', ...(marked ? DELETED_ROW_STYLE : undefined) }}
     >
@@ -94,7 +95,7 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
           {/* The whole name block is the grab area, not only the grip. */}
           <Group
             ref={handleRef}
-            gap="xs"
+            gap="sm"
             wrap="nowrap"
             className={canDragFolder ? dndStyles.grab : undefined}
             style={{ minWidth: 0, flex: 1 }}
@@ -104,9 +105,11 @@ export function FolderRow({ folder, depth }: IFolderRowProps) {
               <IconGripVertical size={16} />
             </span>
           ) : null}
-          {open
-            ? <IconFolderOpen size={22} color="var(--mantine-color-yellow-6)" aria-hidden />
-            : <IconFolder size={22} color="var(--mantine-color-yellow-6)" aria-hidden />}
+          <Center w={ICON_SLOT} style={{ flexShrink: 0 }} aria-hidden>
+            {open
+              ? <IconFolderOpen size={22} color="var(--mantine-color-yellow-6)" />
+              : <IconFolder size={22} color="var(--mantine-color-yellow-6)" />}
+          </Center>
           <div style={{ minWidth: 0 }}>
             {renaming ? (
               <FolderNameField

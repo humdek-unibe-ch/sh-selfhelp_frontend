@@ -1,0 +1,8 @@
+# Impeccable in this repository
+
+- **Source:** the npm package `impeccable` 4.13.8 (repository https://github.com/pbakaus/impeccable, publisher paulbakaus), installed 2026-12-11 with `npx impeccable@4.13.8 install --project --yes --no-hooks` into a scratch folder and copied here. Apache-2.0 (see `LICENSE`).
+- **Installed:** `SKILL.md`, `reference/` and `scripts/` (the launcher), from the Claude Code build, with one change: its own paths read `.agents/skills/impeccable/` instead of `.claude/skills/impeccable/`, so one copy serves every agent. The `scripts/` files are unchanged. `.claude/skills/impeccable/SKILL.md` is a short pointer that makes `/impeccable` work in Claude Code; `.claude/agents/impeccable-*.md` are the helper agents some playbooks (live, animate, new work) start.
+- **The engine:** the launcher runs a program it downloads once into the user folder (`~/.impeccable/bin/<version>/`) and checks against `scripts/engine-checksums.txt`. It runs without a sandbox, with the agent's environment and network access. Engine 0.1.42 matches `scripts/VERSION`.
+- **Left out on purpose:** the hooks (installed with `--no-hooks`). Do not turn them on (`impeccable hooks on`) without reading `reference/hooks.md` and asking first.
+- **Project context:** `PRODUCT.md`, `DESIGN.md` and `.impeccable/design.json` in the repository root. The skill follows them; keep them true. Live mode, reviews and builds write working files under `.impeccable/`, which `.gitignore` keeps out of git.
+- **Updating:** change the version only on purpose: install the new version into a scratch folder the same way, compare the diff, rewrite the paths, and keep the hooks off.

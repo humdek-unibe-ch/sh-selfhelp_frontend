@@ -208,7 +208,7 @@ export function ConfigGlobalValuesPanel() {
                     <Group gap="sm">
                         <IconVariable size={18} color="var(--mantine-color-blue-6)" />
                         <Title order={4}>Global values</Title>
-                        <HistoryActionIcon onOpen={() => setHistoryOpen(true)} />
+                        <HistoryActionIcon itemLabel="global values" onOpen={() => setHistoryOpen(true)} />
                     </Group>
                     <Group gap="sm">
                         {language && languages.length > 1 ? (

@@ -73,7 +73,7 @@ describe('content_ref display (P4-A6)', () => {
         historyMock.mockReset();
     });
 
-    it('shows content_ref on a row after the meta column is revealed, and unknown for null', async () => {
+    it('shows content_ref on a row after the column is turned on in the Columns menu, and unknown for null', async () => {
         renderWithProviders(
             <SingleDataTable
                 formId={1}
@@ -86,7 +86,8 @@ describe('content_ref display (P4-A6)', () => {
         );
 
         expect(screen.queryByTestId('content-ref-cell')).not.toBeInTheDocument();
-        await userEvent.click(screen.getByRole('checkbox', { name: 'Show content version' }));
+        await userEvent.click(await screen.findByRole('button', { name: /^Columns/ }));
+        await userEvent.click(await screen.findByRole('checkbox', { name: 'Content version' }));
         const cells = await screen.findAllByTestId('content-ref-cell');
         expect(cells[0]).toHaveTextContent('page:7@v3');
         expect(cells[1]).toHaveTextContent('unknown');

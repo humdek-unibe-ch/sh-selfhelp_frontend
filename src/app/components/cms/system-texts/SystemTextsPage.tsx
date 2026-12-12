@@ -84,7 +84,7 @@ export function SystemTextsPage() {
                 subtitle="The built-in texts of the website, the app, e-mails and server messages. Empty shows the built-in text."
             >
                 <Group gap="sm">
-                    <HistoryActionIcon onOpen={() => setHistoryOpen(true)} />
+                    <HistoryActionIcon itemLabel="system texts" onOpen={() => setHistoryOpen(true)} />
                     {language && languages.length > 1 ? (
                         <LocaleTabBadges
                             languages={languages.map((item) => ({ id: item.id, language: item.language, locale: item.locale }))}

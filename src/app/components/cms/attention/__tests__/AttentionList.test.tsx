@@ -3,11 +3,15 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../test-utils/openFilterCards';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
 import { AttentionList } from '../AttentionList';
 import type { IAttentionItem } from '../../../../../shared';
+
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
 
 vi.mock('../../scheduled-jobs/scheduled-job-details-modal/ScheduledJobDetailsModal', () => ({
   ScheduledJobDetailsModal: () => null,
@@ -83,6 +87,8 @@ vi.mock('../../../../../hooks/useUserData', () => ({
 }));
 
 describe('AttentionList', () => {
+    beforeEach(() => openFilterCards('attention'));
+
   beforeEach(() => {
     params.last = null;
     rights.manage = true;
@@ -100,9 +106,21 @@ describe('AttentionList', () => {
 
   it('sends kind and include_test filters', async () => {
     renderWithProviders(<AttentionList />);
-    await userEvent.click(screen.getByLabelText('Include test participants'));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Test participants' }));
+    await userEvent.click(await screen.findByText('Include test participants'));
     await userEvent.click(screen.getByRole('button', { name: /apply/i }));
     expect(params.last?.include_test).toBe(true);
+  });
+
+  it('lets the person include test participants without a crash, and waits for Apply', async () => {
+    renderWithProviders(<AttentionList />);
+    const choice = screen.getByRole('combobox', { name: 'Test participants' });
+    expect(choice).toHaveValue('Hide test participants');
+    await userEvent.click(choice);
+    await userEvent.click(await screen.findByText('Include test participants'));
+    expect(choice).toHaveValue('Include test participants');
+    expect(params.last?.include_test).toBeUndefined();
+    expect(screen.getByRole('button', { name: /apply/i })).toBeEnabled();
   });
 
   it('shows hidden detail text', () => {
@@ -124,5 +142,24 @@ describe('AttentionList', () => {
     rights.manage = false;
     renderWithProviders(<AttentionList />);
     expect(screen.queryByRole('button', { name: 'Mark as handled' })).not.toBeInTheDocument();
+  });
+
+  it('changes rows per page only when Apply is pressed', async () => {
+    renderWithProviders(<AttentionList />);
+    expect(params.last?.page_size).toBe(20);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Rows per page' }));
+    await userEvent.click(await screen.findByRole('option', { name: '50', hidden: true }));
+    expect(params.last?.page_size).toBe(20);
+    await userEvent.click(screen.getByRole('button', { name: /apply/i }));
+    expect(params.last?.page_size).toBe(50);
+  });
+
+  it('shows the Actions column on open items and the Resolution column on resolved ones', async () => {
+    renderWithProviders(<AttentionList />);
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Resolution' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Resolved' }));
+    expect(screen.getByRole('columnheader', { name: 'Resolution' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument();
   });
 });

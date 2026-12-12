@@ -5,12 +5,12 @@ SPDX-License-Identifier: MPL-2.0
 'use client';
 
 import { useState } from 'react';
-import { ActionIcon, Box, Group, LoadingOverlay, Select, Stack, Table, Text, TextInput } from '@mantine/core';
+import { ActionIcon, Box, Select, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconSearch, IconX } from '@tabler/icons-react';
 import { ModalWrapper } from '../../../shared/common/CustomModal/CustomModal';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { FilterActions } from '../../../shared/common/FilterControls';
-import { AdminTableFooter, adminTableClasses as tableStyles } from '../admin-table';
+import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
+import { AdminTableFooter, adminTableClasses as tableStyles, AdminTableSkeletonRows } from '../admin-table';
 import { UserStatusBadge, UserStatusFilterSelect } from '../user-status';
 import { useUsers } from '../../../../../hooks/useUsers';
 import type { IUsersListParams } from '../../../../../types/responses/admin/users.types';
@@ -51,57 +51,56 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
   return (
     <ModalWrapper opened={opened} onClose={onClose} title={title} size="xl" onCancel={onClose} cancelLabel="Close">
       <Stack gap="md">
-        <TextInput
-          aria-label="Search members"
-          placeholder="Search by email, name, or code..."
-          leftSection={<IconSearch size={16} />}
-          rightSection={
-            form.search ? (
-              <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Clear search" onClick={() => setForm((prev) => ({ ...prev, search: '' }))}>
-                <IconX size={14} />
-              </ActionIcon>
-            ) : null
-          }
-          value={form.search}
-          onChange={(e) => {
-            const search = e.currentTarget.value;
-            setForm((prev) => ({ ...prev, search }));
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') apply(form);
-          }}
-        />
-
-        <Group gap="md" align="flex-end" justify="space-between" wrap="wrap">
-          <Group gap="md" align="flex-end" wrap="wrap">
-            <UserStatusFilterSelect value={form.status} onChange={(status) => setForm((prev) => ({ ...prev, status }))} />
-            <Select
-              label="Rows per page"
-              value={form.pageSize?.toString()}
-              onChange={(value) => value && setForm((prev) => ({ ...prev, pageSize: parseInt(value, 10) }))}
-              data={['10', '20', '50', '100']}
-              withCheckIcon={false}
-              allowDeselect={false}
-              w={110}
+        <FilterCard
+          actions={
+            <FilterActions
+              onApply={() => apply(form)}
+              onReset={() => {
+                setForm(DEFAULT_FORM);
+                apply(DEFAULT_FORM);
+              }}
+              onRefresh={refetch}
+              isApplyDisabled={sameFilterValues(form, applied)}
             />
-          </Group>
-          <FilterActions
-            onApply={() => apply(form)}
-            onReset={() => {
-              setForm(DEFAULT_FORM);
-              apply(DEFAULT_FORM);
+          }
+        >
+          <TextInput
+            label="Search members"
+            placeholder="Search by email, name, or code..."
+            leftSection={<IconSearch size={16} />}
+            rightSection={
+              form.search ? (
+                <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Clear search" onClick={() => setForm((prev) => ({ ...prev, search: '' }))}>
+                  <IconX size={14} />
+                </ActionIcon>
+              ) : null
+            }
+            value={form.search}
+            onChange={(e) => {
+              const search = e.currentTarget.value;
+              setForm((prev) => ({ ...prev, search }));
             }}
-            onRefresh={refetch}
-            isFetching={isFetching}
-            isApplyDisabled={form === applied}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') apply(form);
+            }}
+            style={{ flex: '1 1 280px' }}
           />
-        </Group>
+          <UserStatusFilterSelect value={form.status} onChange={(status) => setForm((prev) => ({ ...prev, status }))} />
+          <Select
+            label="Rows per page"
+            value={form.pageSize?.toString()}
+            onChange={(value) => value && setForm((prev) => ({ ...prev, pageSize: parseInt(value, 10) }))}
+            data={['10', '20', '50', '100']}
+            withCheckIcon={false}
+            allowDeselect={false}
+            w={110}
+          />
+        </FilterCard>
 
         {isError ? (
           <EmptyState title="Could not load members" description="Something went wrong fetching the members. Please try again." />
         ) : (
           <div className={tableStyles.tableWrapper}>
-            <LoadingOverlay visible={isFetching} />
             <Box className={tableStyles.tableScrollContainer}>
               <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
                 <Table.Thead>
@@ -112,6 +111,8 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
+                  {/* First load: placeholder rows; a reload keeps the current rows (DESIGN.md Loading). */}
+                  {data === undefined && isFetching && <AdminTableSkeletonRows columns={3} rows={5} />}
                   {members.map((member) => (
                     <Table.Tr key={member.id}>
                       <Table.Td className={tableStyles.tableCell}>
@@ -134,7 +135,7 @@ export function MemberListModal({ opened, onClose, title, filter, containerNoun 
               </Table>
             </Box>
 
-            {!isFetching && data && members.length === 0 && (
+            {data !== undefined && members.length === 0 && (
               <EmptyState
                 title="No members"
                 description={isFiltered ? 'Try adjusting your search or filters' : `This ${containerNoun} has no users yet.`}

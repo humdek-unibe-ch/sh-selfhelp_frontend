@@ -485,7 +485,7 @@ export function NavigationBuilderPage(): React.ReactElement {
                                         <div>
                                             <Group gap={4}>
                                                 <Text fw={600}>{tab.label}</Text>
-                                                <HistoryActionIcon onOpen={() => setMenuHistoryOf({ key: tab.key, label: tab.label })} />
+                                                <HistoryActionIcon itemLabel={tab.label} onOpen={() => setMenuHistoryOf({ key: tab.key, label: tab.label })} />
                                             </Group>
                                             <Group gap="xs">
                                                 <Text size="sm" c="dimmed">

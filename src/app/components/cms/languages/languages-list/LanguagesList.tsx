@@ -137,7 +137,7 @@ export function LanguagesList({
                                                     size="sm"
                                                     variant="subtle"
                                                     color="gray"
-                                                    aria-label="Edit language"
+                                                    aria-label={`Edit ${language.language}`}
                                                     onClick={() => onEditLanguage(language.id)}
                                                 >
                                                     <IconEdit size={16} />
@@ -157,7 +157,7 @@ export function LanguagesList({
                                                         size="sm"
                                                         variant="subtle"
                                                         color="red"
-                                                        aria-label="Delete language"
+                                                        aria-label={`Delete ${language.language}`}
                                                         onClick={() => onDeleteLanguage(language.id, language.language, language.locale)}
                                                     >
                                                         <IconTrash size={16} />

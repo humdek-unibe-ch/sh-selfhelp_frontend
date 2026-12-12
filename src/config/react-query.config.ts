@@ -2,6 +2,7 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
+import type { IAdminPagesListParams } from '../types/requests/admin/admin-pages-list.types';
 /**
  * React Query global configuration with tiered caching.
  *
@@ -203,6 +204,8 @@ export const REACT_QUERY_CONFIG = {
 
         // ── Admin page list ───────────────────────────────────────────────
         ADMIN_PAGES: ['admin-pages'],
+        /** One admin page list (`{}` = without marked-deleted pages); the admin layout prefetches it, `useAdminPages` reads it. */
+        ADMIN_PAGES_LIST: (params: IAdminPagesListParams) => ['admin-pages', params] as const,
 
         // ── First-class CMS apps ──────────────────────────────────────────
         ADMIN_CMS_APPS: ['admin-cms-apps'],

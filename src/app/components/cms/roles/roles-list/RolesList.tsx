@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useState, useMemo, useCallback } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -14,13 +13,6 @@ import {
   type OnChangeFn,
 } from '@tanstack/react-table';
 import {
-  Table,
-  TableTbody,
-  TableTd,
-  TableThead,
-  TableTh,
-  TableTr,
-
   Card,
   Group,
   TextInput,
@@ -28,12 +20,10 @@ import {
   Badge,
   ActionIcon,
   Tooltip,
-  LoadingOverlay,
   Text,
   Stack,
   Button,
-  Menu,
-  Box} from '@mantine/core';
+  Menu} from '@mantine/core';
 
 import {
   IconSearch,
@@ -48,15 +38,16 @@ import {
   IconUserCheck,
   IconPuzzle,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import { useRoles, useRestoreRole } from '../../../../../hooks/useRoles';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { usePluginResourceTypes } from '../../../../../hooks/usePluginResourceTypes';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import type { IPluginResourceType, IRoleDetails, IRolesListParams } from '../../../../../types/responses/admin/roles.types';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { RoleMembersModal } from './RoleMembersModal';
 import classes from './RolesList.module.css';
 import {
@@ -210,8 +201,8 @@ export function RolesList({
     setShowDeleted(checked);
     const deleted = deletedFilterFor(checked);
     const next = (prev: IRolesListParams) => ({ ...prev, deleted, page: 1 });
+    // Part of the draft: the list changes on Apply Filters, like every other filter.
     setFilterParams(next);
-    setParams(next);
   }, []);
 
   // Handle page change
@@ -224,6 +215,8 @@ export function RolesList({
     () => [
       {
         accessorKey: "id",
+        meta: { label: 'ID', width: 80 },
+        enableHiding: false,
         header: () => <span className={tableStyles.colHeader}>ID</span>,
         cell: ({ row }) => (
           <Text size="sm" c="dimmed">
@@ -233,6 +226,8 @@ export function RolesList({
       },
       {
         accessorKey: "name",
+        meta: { label: 'Name', pinned: true },
+        enableHiding: false,
         header: ({ column }) => <SortHeader label="Name" column={column} />,
         cell: ({ row }) => {
           const superuser = isSuperuserRole(row.original);
@@ -263,6 +258,7 @@ export function RolesList({
       },
       {
         accessorKey: "permissions_count",
+        meta: { label: 'Permissions', width: 140 },
         header: ({ column }) => <SortHeader label="Permissions" column={column} />,
         cell: ({ row }) => (
           <Badge size="sm" variant="light" color="blue" radius="sm">
@@ -273,6 +269,7 @@ export function RolesList({
       },
       {
         accessorKey: "users_count",
+        meta: { label: 'Users', width: 100 },
         header: ({ column }) => <SortHeader label="Users" column={column} />,
         cell: ({ row }) => (
           <Badge size="sm" variant="light" color="blue" radius="sm">
@@ -283,6 +280,7 @@ export function RolesList({
       },
       {
         id: "actions",
+        meta: { width: 245 },
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
         cell: ({ row }) => {
           const role = row.original;
@@ -292,7 +290,7 @@ export function RolesList({
             return (
               <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
                 {canReadRoles && (
-                  <HistoryActionIcon onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
+                  <HistoryActionIcon itemLabel={role.name} onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
                 )}
                 {mayDeleteRoles && role.can_delete !== false && (
                   <RestoreActionIcon
@@ -330,7 +328,7 @@ export function RolesList({
           return (
             <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
               {canReadRoles && (
-                <HistoryActionIcon onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
+                <HistoryActionIcon itemLabel={role.name} onOpen={() => setHistoryOf({ id: role.id, name: role.name })} />
               )}
 
               <Tooltip
@@ -341,7 +339,7 @@ export function RolesList({
                   variant="subtle"
                   color="gray"
                   size="sm"
-                  aria-label="Edit role"
+                  aria-label={`Edit ${role.name}`}
                   disabled={editReason !== null}
                   onClick={() => editReason === null && onEditRole?.(role.id)}
                 >
@@ -397,7 +395,7 @@ export function RolesList({
 
               <Menu shadow="md" width={260} position="bottom-end" withArrow>
                 <Menu.Target>
-                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="More actions">
+                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label={`More actions for ${role.name}`}>
                     <IconDots size={16} />
                   </ActionIcon>
                 </Menu.Target>
@@ -461,6 +459,7 @@ export function RolesList({
   );
 
   // Initialize table
+  const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('roles');
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
     data: rolesData?.roles || [],
@@ -470,8 +469,11 @@ export function RolesList({
     manualPagination: true,
     state: {
       sorting,
+      columnVisibility,
     },
     onSortingChange: handleSortingChange,
+    onColumnVisibilityChange,
+    initialState: { columnVisibility: defaultColumnVisibility },
     enableSortingRemoval: false,
   });
 
@@ -486,15 +488,17 @@ export function RolesList({
   }
 
   return (
-    <Card>
+    <div>
       <Stack gap="md">
         {/* Page Header */}
         <PageHeader
           title="Roles Management"
           subtitle="Manage user roles and their permissions"
-          badge={rolesData?.pagination.totalCount ?? 0}
+          badge={rolesData?.pagination.totalCount}
+          badgeLoading={rolesData === undefined && isFetching}
           badgeAriaLabel="roles"
         >
+          <FilterToggleButton screenId="roles" appliedCount={appliedFilterCount(params, {})} />
           {mayCreateRoles && (
             <Button leftSection={<IconPlus size={16} />} onClick={onCreateRole}>
               Create Role
@@ -502,134 +506,77 @@ export function RolesList({
           )}
         </PageHeader>
 
-        {/* Filters Card — search + page size on the same row as the actions. */}
-        <Card withBorder p="md">
-          <Group gap="md" align="flex-end" justify="space-between">
-            <Group gap="md" style={{ flex: 1 }}>
-              <TextInput aria-label="Search roles"
-                placeholder="Search roles..."
-                leftSection={<IconSearch size={16} />}
-                rightSection={
-                  filterParams.search ? (
-                    <ActionIcon aria-label="Clear search"
-                      variant="subtle"
-                      color="gray"
-                      size="sm"
-                      onClick={handleClearSearch}
-                    >
-                      <IconX size={14} />
-                    </ActionIcon>
-                  ) : null
-                }
-                value={filterParams.search}
-                onChange={(e) => handleSearch(e.currentTarget.value)}
-                style={{ flex: 1 }}
-              />
-            </Group>
+        <FilterCard
+          screenId="roles"
+          actions={
+            <FilterActions
+              onApply={handleApplyFilters}
+              onReset={handleResetFilters}
+              onRefresh={refetch}
+              isApplyDisabled={sameFilterValues(filterParams, params)}
+            />
+          }
+        >
+          <TextInput label="Search roles"
+            placeholder="Search roles..."
+            leftSection={<IconSearch size={16} />}
+            rightSection={
+              filterParams.search ? (
+                <ActionIcon aria-label="Clear search"
+                  variant="subtle"
+                  color="gray"
+                  size="sm"
+                  onClick={handleClearSearch}
+                >
+                  <IconX size={14} />
+                </ActionIcon>
+              ) : null
+            }
+            value={filterParams.search}
+            onChange={(e) => handleSearch(e.currentTarget.value)}
+            style={{ flex: '1 1 280px' }}
+          />
 
-            <Group justify="flex-end" gap="md" align="flex-end">
-              {mayDeleteRoles && (
-                <ShowDeletedSwitch
-                  checked={showDeleted}
-                  onChange={handleShowDeletedChange}
-                  itemsLabel="roles"
-                  disabled={isFetching}
-                />
-              )}
-              <Select
-                label="Rows per page"
-                value={filterParams.pageSize?.toString() || "20"}
-                onChange={handlePageSizeChange}
-                data={[
-                  { value: "10", label: "10" },
-                  { value: "20", label: "20" },
-                  { value: "50", label: "50" },
-                  { value: "100", label: "100" },
-                ]}
-                withCheckIcon={false}
-                allowDeselect={false}
-                w={110}
-              />
-
-              <FilterActions
-                onApply={handleApplyFilters}
-                onReset={handleResetFilters}
-                onRefresh={refetch}
-                isFetching={isFetching}
-                isApplyDisabled={filterParams === params}
-              />
-            </Group>
-          </Group>
-        </Card>
+          {mayDeleteRoles && (
+            <ShowDeletedSwitch
+              checked={showDeleted}
+              onChange={handleShowDeletedChange}
+              itemsLabel="roles"
+              label="Deleted"
+              disabled={isFetching}
+            />
+          )}
+          <Select
+            label="Rows per page"
+            value={filterParams.pageSize?.toString() || "20"}
+            onChange={handlePageSizeChange}
+            data={[
+              { value: "10", label: "10" },
+              { value: "20", label: "20" },
+              { value: "50", label: "50" },
+              { value: "100", label: "100" },
+            ]}
+            withCheckIcon={false}
+            allowDeselect={false}
+            w={110}
+          />
+        </FilterCard>
 
         {/* Table */}
-        <div className={tableStyles.tableWrapper}>
-          <LoadingOverlay visible={isFetching} />
-
-          <Box className={tableStyles.tableScrollContainer}>
-            <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-              <TableThead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableTr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext(),
-                            )}
-                      </TableTh>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableThead>
-              <TableTbody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableTr
-                    key={row.id}
-                    style={isMarkedDeleted(row.original) ? DELETED_ROW_STYLE : undefined}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableTd key={cell.id} className={tableStyles.tableCell}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </TableTd>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableTbody>
-            </Table>
-          </Box>
-
-            {/* Empty State */}
-          {!isFetching && (!rolesData?.roles || rolesData.roles.length === 0) && (
+        <AdminDataTable
+          table={table}
+          itemLabel="roles"
+          isFirstLoad={rolesData === undefined && isFetching}
+          isEmpty={rolesData !== undefined && (!rolesData?.roles || rolesData.roles.length === 0)}
+          emptyState={
             <EmptyState
               title="No roles found"
-              description={
-                params.search
-                  ? "Try adjusting your search criteria"
-                  : "Get started by creating your first role"
-              }
+              description={params.search ? "Try adjusting your search criteria" : "Get started by creating your first role"}
             />
-          )}
-
-          {/* Footer — always visible when data is loaded. */}
-          {rolesData?.pagination && (
-            <AdminTableFooter
-              totalCount={rolesData.pagination.totalCount}
-              itemLabel="roles"
-              pagination={{
-                page: rolesData.pagination.page,
-                pageSize: rolesData.pagination.pageSize,
-                totalPages: rolesData.pagination.totalPages,
-                onPageChange: handlePageChange,
-              }}
-            />
-          )}
-        </div>
+          }
+          pagination={rolesData?.pagination ? { page: rolesData?.pagination.page, pageSize: rolesData?.pagination.pageSize, totalPages: rolesData?.pagination.totalPages, totalCount: rolesData?.pagination.totalCount, onPageChange: handlePageChange } : undefined}
+          rowStyle={(role) => (isMarkedDeleted(role) ? DELETED_ROW_STYLE : undefined)}
+        />
       </Stack>
 
       <RoleMembersModal
@@ -645,6 +592,6 @@ export function RolesList({
         itemId={historyOf?.id ?? null}
         title={historyOf ? `History · role ${historyOf.name}` : 'History'}
       />
-    </Card>
+    </div>
   );
 }

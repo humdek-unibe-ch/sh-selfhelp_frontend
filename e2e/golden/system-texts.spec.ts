@@ -84,11 +84,20 @@ async function saveTexts(page: Page, button: Locator): Promise<void> {
     await waitUntilSettled(page);
 }
 
+/** The filter card of a list screen starts folded: open it with the Filters button when it is closed. */
+async function openFilters(page: Page): Promise<void> {
+    const toggle = page.getByRole('button', { name: /^Filters/ });
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+        await toggle.click();
+    }
+}
+
 /** Set the Translations filters (each one given) and apply them. */
 async function filterTranslations(
     page: Page,
     filters: { language?: RegExp; kind?: string; status?: 'Missing' | 'All' },
 ): Promise<void> {
+    await openFilters(page);
     if (filters.language) {
         await page.getByRole('combobox', { name: 'Language', exact: true }).click();
         await page.getByRole('option', { name: filters.language }).click();
@@ -165,7 +174,7 @@ test.describe('golden: system texts', () => {
         const historyRead = page.waitForResponse(
             (response) => response.url().includes('/admin/texts/system/history') && response.request().method() === 'GET',
         );
-        await page.getByRole('button', { name: 'History' }).click();
+        await page.getByRole('button', { name: 'History of system texts' }).click();
         const history = (await (await historyRead).json()) as { data: { items: Array<{ created_at: string }> } };
         expect(history.data.items.length).toBeGreaterThan(0);
         expect(Date.parse(history.data.items[0].created_at)).toBeGreaterThanOrEqual(startedAt);

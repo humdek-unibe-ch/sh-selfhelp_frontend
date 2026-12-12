@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { notifications } from '@mantine/notifications';
@@ -10,6 +11,9 @@ import { renderWithProviders } from '../../../../../../test-utils/renderWithProv
 import { PERMISSIONS } from '../../../../../../types/auth/jwt-payload.types';
 import type { IActionDetails, IActionsListResponse } from '../../../../../../types/responses/admin/actions.types';
 import { ARMS_HIDDEN_TEXT } from '../../../../../../utils/api-error-texts';
+
+// jsdom has no layout, so it lacks scrollIntoView, which Mantine's option lists call from a timer.
+Element.prototype.scrollIntoView = vi.fn();
 
 const action = (overrides: Partial<IActionDetails> & Pick<IActionDetails, 'id' | 'name'>): IActionDetails => ({
     config: null,
@@ -123,6 +127,8 @@ import { ActionsPage } from '../ActionsPage';
 import { useResumeActionFromList } from '../../action-state/useResumeActionFromList';
 
 describe('ActionsPage lifecycle', () => {
+    beforeEach(() => openFilterCards('actions'));
+
     beforeEach(() => {
         vi.clearAllMocks();
         state.held = new Set([
@@ -170,24 +176,40 @@ describe('ActionsPage lifecycle', () => {
         expect(screen.getAllByText('Deleted').length).toBeGreaterThan(0);
     });
 
-    it('hides edit and pause when can_update is false', () => {
+    it('hides edit and pause when can_update is false', async () => {
         renderWithProviders(<ActionsPage />);
         const row = screen.getByText('Frozen').closest('tr');
         expect(row).toBeTruthy();
-        expect(within(row!).queryByRole('button', { name: 'Edit action' })).not.toBeInTheDocument();
-        expect(within(row!).queryByRole('button', { name: 'Pause action' })).not.toBeInTheDocument();
-        expect(within(row!).getByRole('button', { name: 'Dry run' })).toBeInTheDocument();
+        expect(within(row!).queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
+        await userEvent.click(within(row!).getByRole('button', { name: 'More actions for Frozen' }));
+        // jsdom has no layout, so the menu's popover may count its button as scrolled away and hide the menu:
+        // look for the items whether shown or not.
+        expect(await screen.findByRole('menuitem', { name: 'Dry run', hidden: true })).toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: /Pause action|Resume action/, hidden: true })).not.toBeInTheDocument();
+    });
+
+    it('keeps view, edit and history inline and puts the rest in the menu, delete last', async () => {
+        renderWithProviders(<ActionsPage />);
+        const row = screen.getByText('Live').closest('tr')!;
+        const inline = within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+        expect(inline).toEqual(['Trigger log of Live', 'Edit Live', 'Versions of Live', 'More actions for Live']);
+        await userEvent.click(within(row).getByRole('button', { name: 'More actions for Live' }));
+        const items = (await screen.findAllByRole('menuitem', { hidden: true })).map((item) => item.textContent);
+        expect(items).toEqual(['Dry run', 'Resume action', 'Delete action']);
     });
 
     it('shows Show deleted only for delete holders and sends deleted=include', async () => {
         state.held.delete(PERMISSIONS.ADMIN_ACTION_DELETE);
         const { unmount } = renderWithProviders(<ActionsPage />);
-        expect(screen.queryByTestId('show-deleted-switch')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('show-deleted-filter')).not.toBeInTheDocument();
         unmount();
 
         state.held.add(PERMISSIONS.ADMIN_ACTION_DELETE);
         renderWithProviders(<ActionsPage />);
-        await userEvent.click(screen.getByTestId('show-deleted-switch'));
+        await userEvent.click(await screen.findByTestId('show-deleted-filter'));
+        await userEvent.click(await screen.findByText('Include deleted'));
+        // Show deleted is part of the filter draft (S21): the list changes on Apply Filters.
+        await userEvent.click(screen.getByRole('button', { name: 'Apply Filters' }));
         await waitFor(() => expect(state.listParams.deleted).toBe('include'));
     });
 
@@ -216,13 +238,13 @@ describe('ActionsPage lifecycle', () => {
         renderWithProviders(<ActionsPage />);
         const row = screen.getByText('Live').closest('tr');
         expect(within(row!).getByText(ARMS_HIDDEN_TEXT)).toBeInTheDocument();
-        expect(within(row!).getByRole('button', { name: 'Edit action' })).toBeDisabled();
+        expect(within(row!).getByRole('button', { name: /^Edit / })).toBeDisabled();
     });
 
     it('with arms read, Edit is enabled for a randomized row', () => {
         renderWithProviders(<ActionsPage />);
         const row = screen.getByText('Live').closest('tr');
-        expect(within(row!).getByRole('button', { name: 'Edit action' })).toBeEnabled();
+        expect(within(row!).getByRole('button', { name: /^Edit / })).toBeEnabled();
     });
 });
 

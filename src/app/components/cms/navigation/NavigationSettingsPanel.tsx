@@ -322,7 +322,7 @@ function NavigationSettingsForm({
 
                     <Group gap={4}>
                         <Title order={4}>Navigation settings</Title>
-                        <HistoryActionIcon onOpen={() => setHistoryOpen(true)} />
+                        <HistoryActionIcon itemLabel="navigation settings" onOpen={() => setHistoryOpen(true)} />
                     </Group>
                     <RevisionHistoryModal
                         opened={historyOpen}

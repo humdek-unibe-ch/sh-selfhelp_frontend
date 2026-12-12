@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import { AppShell, Burger, Group, useMantineTheme } from "@mantine/core";
+import { AppShell, Burger, Group, MantineThemeProvider, useMantineTheme } from "@mantine/core";
 import { AdminNavbar } from "./admin-navbar/AdminNavbar";
 import { useHotkeys, useMediaQuery } from '@mantine/hooks';
 import { usePathname, useRouter } from 'next/navigation';
@@ -16,6 +16,7 @@ import { useIsSidebarCollapsed, useToggleSidebarCollapsed } from "../../../store
 import { useAuthStatus } from "../../../../hooks/useUserData";
 import { useIsClient } from "../../../../hooks/useIsClient";
 import classes from './AdminShell.module.css';
+import { ADMIN_THEME } from './admin-theme';
 
 const NAVBAR_WIDTH = 340;
 const NAVBAR_RAIL_WIDTH = 72;
@@ -80,7 +81,7 @@ export function AdminShell({ children, aside, asideWidth = 400, fullHeightMain =
     }
 
     return (
-        <>
+        <MantineThemeProvider theme={ADMIN_THEME}>
             <AppShell
                 navbar={{
                     width: collapsed ? NAVBAR_RAIL_WIDTH : NAVBAR_WIDTH,
@@ -135,6 +136,6 @@ export function AdminShell({ children, aside, asideWidth = 400, fullHeightMain =
             </AppShell>
             {/* The collapsed rail has no header row; keep the debug menu reachable. */}
             {collapsed ? <DebugMenu /> : null}
-        </>
+        </MantineThemeProvider>
     );
 }

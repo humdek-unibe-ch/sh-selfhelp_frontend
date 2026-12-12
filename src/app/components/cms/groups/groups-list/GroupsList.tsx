@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import { useState, useMemo, useCallback } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -14,13 +13,6 @@ import {
   type OnChangeFn,
 } from '@tanstack/react-table';
 import {
-  Table,
-  TableTbody,
-  TableTd,
-  TableThead,
-  TableTh,
-  TableTr,
-
   Card,
   Group,
   TextInput,
@@ -28,12 +20,10 @@ import {
   Badge,
   ActionIcon,
   Tooltip,
-  LoadingOverlay,
   Text,
   Stack,
   Button,
-  Menu,
-  Box} from '@mantine/core';
+  Menu} from '@mantine/core';
 
 import {
   IconSearch,
@@ -45,14 +35,15 @@ import {
   IconUsers,
   IconX,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
 import { useGroups, useRestoreGroup } from '../../../../../hooks/useGroups';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
 import type { IGroupDetails, IGroupsListParams } from '../../../../../types/responses/admin/groups.types';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { SortHeader, adminTableClasses as tableStyles, AdminDataTable } from '../../shared/admin-table';
 import { GroupMembersModal } from './GroupMembersModal';
 import classes from './GroupsList.module.css';
 import {
@@ -190,8 +181,8 @@ export function GroupsList({
     setShowDeleted(checked);
     const deleted = deletedFilterFor(checked);
     const next = (prev: IGroupsListParams) => ({ ...prev, deleted, page: 1 });
+    // Part of the draft: the list changes on Apply Filters, like every other filter.
     setFilterParams(next);
-    setParams(next);
   }, []);
 
   // Define table columns
@@ -199,6 +190,8 @@ export function GroupsList({
     () => [
       {
         accessorKey: "id",
+        meta: { label: 'ID', width: 80 },
+        enableHiding: false,
         header: () => <span className={tableStyles.colHeader}>ID</span>,
         cell: ({ row }) => (
           <Text size="sm" c="dimmed">
@@ -208,6 +201,8 @@ export function GroupsList({
       },
       {
         accessorKey: "name",
+        meta: { label: 'Name', pinned: true },
+        enableHiding: false,
         header: ({ column }) => <SortHeader label="Name" column={column} />,
         cell: ({ row }) => (
           <div className={classes.nameText}>
@@ -230,6 +225,7 @@ export function GroupsList({
       },
       {
         accessorKey: "users_count",
+        meta: { label: 'Users', width: 100 },
         header: () => <span className={tableStyles.colHeader}>Users</span>,
         cell: ({ row }) => (
           <Badge size="sm" variant="light" color="blue" radius="sm">
@@ -239,6 +235,7 @@ export function GroupsList({
       },
       {
         accessorKey: "requires2fa",
+        meta: { label: '2FA required', width: 150 },
         header: () => <span className={tableStyles.colHeader}>2FA Required</span>,
         cell: ({ row }) => (
           <Badge
@@ -253,6 +250,7 @@ export function GroupsList({
       },
       {
         id: "actions",
+        meta: { width: 180 },
         header: () => <span className={tableStyles.colHeader}>Actions</span>,
         cell: ({ row }) => {
           const group = row.original;
@@ -262,7 +260,7 @@ export function GroupsList({
             return (
               <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
                 {canReadGroups && (
-                  <HistoryActionIcon onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
+                  <HistoryActionIcon itemLabel={group.name} onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
                 )}
                 {mayDeleteGroups && group.can_delete !== false && (
                   <RestoreActionIcon
@@ -278,7 +276,7 @@ export function GroupsList({
           return (
             <Group gap={2} wrap="nowrap" className={tableStyles.actionsCell}>
               {canReadGroups && (
-                <HistoryActionIcon onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
+                <HistoryActionIcon itemLabel={group.name} onOpen={() => setHistoryOf({ id: group.id, name: group.name })} />
               )}
 
               {mayUpdateGroups && group.can_update === true && (
@@ -287,7 +285,7 @@ export function GroupsList({
                     variant="subtle"
                     color="gray"
                     size="sm"
-                    aria-label="Edit group"
+                    aria-label={`Edit ${group.name}`}
                     onClick={() => onEditGroup?.(group.id)}
                   >
                     <IconEdit size={16} />
@@ -301,7 +299,7 @@ export function GroupsList({
                     variant="subtle"
                     size="sm"
                     color="blue"
-                    aria-label="Page access"
+                    aria-label={`Page access of ${group.name}`}
                     onClick={() => onManageAcls?.(group.id, group.name)}
                   >
                     <IconShield size={16} />
@@ -311,7 +309,7 @@ export function GroupsList({
 
               <Menu shadow="md" width={200} position="bottom-end" withArrow>
                 <Menu.Target>
-                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label="More actions">
+                  <ActionIcon variant="subtle" color="gray" size="sm" aria-label={`More actions for ${group.name}`}>
                     <IconDots size={16} />
                   </ActionIcon>
                 </Menu.Target>
@@ -357,6 +355,7 @@ export function GroupsList({
   );
 
   // Initialize table
+  const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('groups');
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
   const table = useReactTable({
     data: groupsData?.groups || [],
@@ -366,8 +365,11 @@ export function GroupsList({
     manualPagination: true,
     state: {
       sorting,
+      columnVisibility,
     },
     onSortingChange: handleSortingChange,
+    onColumnVisibilityChange,
+    initialState: { columnVisibility: defaultColumnVisibility },
     enableSortingRemoval: false,
   });
 
@@ -382,15 +384,17 @@ export function GroupsList({
   }
 
   return (
-    <Card>
+    <div>
       <Stack gap="md">
         {/* Header */}
         <PageHeader
           title="Groups Management"
           subtitle="Manage user groups and their permissions"
-          badge={groupsData?.pagination.totalCount ?? 0}
+          badge={groupsData?.pagination.totalCount}
+          badgeLoading={groupsData === undefined && isFetching}
           badgeAriaLabel="groups"
         >
+          <FilterToggleButton screenId="groups" appliedCount={appliedFilterCount(params, {})} />
           {canCreateGroup && (
             <Button
               leftSection={<IconPlus size={16} />}
@@ -401,129 +405,72 @@ export function GroupsList({
           )}
         </PageHeader>
 
-        {/* Filters Card — search + page size on the same row as the actions. */}
-        <Card withBorder p="md">
-          <Group gap="md" align="flex-end" justify="space-between">
-            <Group gap="md" style={{ flex: 1 }}>
-              <TextInput aria-label="Search groups"
-                placeholder="Search groups..."
-                leftSection={<IconSearch size={16} />}
-                rightSection={
-                  filterParams.search ? (
-                    <ActionIcon aria-label="Clear search" variant="subtle" color="gray" size="sm" onClick={handleClearSearch}>
-                      <IconX size={14} />
-                    </ActionIcon>
-                  ) : null
-                }
-                value={filterParams.search}
-                onChange={(e) => handleSearch(e.currentTarget.value)}
-                style={{ flex: 1 }}
-              />
-            </Group>
-
-            <Group justify="flex-end" gap="md" align="flex-end">
-              {mayDeleteGroups && (
-                <ShowDeletedSwitch
-                  checked={showDeleted}
-                  onChange={handleShowDeletedChange}
-                  itemsLabel="groups"
-                  disabled={isFetching}
-                />
-              )}
-              <Select
-                label="Rows per page"
-                value={filterParams.pageSize?.toString() || "20"}
-                onChange={handlePageSizeChange}
-                data={[
-                  { value: "10", label: "10" },
-                  { value: "20", label: "20" },
-                  { value: "50", label: "50" },
-                  { value: "100", label: "100" },
-                ]}
-                withCheckIcon={false}
-                allowDeselect={false}
-                w={110}
-              />
-
-              <FilterActions
-                onApply={handleApplyFilters}
-                onReset={handleResetFilters}
-                onRefresh={refetch}
-                isFetching={isFetching}
-                isApplyDisabled={filterParams === params}
-              />
-            </Group>
-          </Group>
-        </Card>
+        <FilterCard
+          screenId="groups"
+          actions={
+            <FilterActions
+              onApply={handleApplyFilters}
+              onReset={handleResetFilters}
+              onRefresh={refetch}
+              isApplyDisabled={sameFilterValues(filterParams, params)}
+            />
+          }
+        >
+          <TextInput
+            label="Search groups"
+            placeholder="Search groups..."
+            leftSection={<IconSearch size={16} />}
+            rightSection={
+              filterParams.search ? (
+                <ActionIcon aria-label="Clear search" variant="subtle" color="gray" size="sm" onClick={handleClearSearch}>
+                  <IconX size={14} />
+                </ActionIcon>
+              ) : null
+            }
+            value={filterParams.search}
+            onChange={(e) => handleSearch(e.currentTarget.value)}
+            style={{ flex: '1 1 280px' }}
+          />
+          {mayDeleteGroups && (
+            <ShowDeletedSwitch
+              checked={showDeleted}
+              onChange={handleShowDeletedChange}
+              itemsLabel="groups"
+              label="Deleted"
+              disabled={isFetching}
+            />
+          )}
+          <Select
+            label="Rows per page"
+            value={filterParams.pageSize?.toString() || "20"}
+            onChange={handlePageSizeChange}
+            data={[
+              { value: "10", label: "10" },
+              { value: "20", label: "20" },
+              { value: "50", label: "50" },
+              { value: "100", label: "100" },
+            ]}
+            withCheckIcon={false}
+            allowDeselect={false}
+            w={110}
+          />
+        </FilterCard>
 
         {/* Table */}
-        <div className={tableStyles.tableWrapper}>
-          <LoadingOverlay visible={isFetching} />
-
-          <Box className={tableStyles.tableScrollContainer}>
-            <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-              <TableThead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableTr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableTh>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableThead>
-              <TableTbody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableTr
-                    key={row.id}
-                    style={isMarkedDeleted(row.original) ? DELETED_ROW_STYLE : undefined}
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableTd key={cell.id} className={tableStyles.tableCell}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableTd>
-                    ))}
-                  </TableTr>
-                ))}
-              </TableTbody>
-            </Table>
-          </Box>
-
-          {/* Empty State */}
-          {!isFetching && (!groupsData?.groups || groupsData.groups.length === 0) && (
+        <AdminDataTable
+          table={table}
+          itemLabel="groups"
+          isFirstLoad={groupsData === undefined && isFetching}
+          isEmpty={groupsData !== undefined && (!groupsData?.groups || groupsData.groups.length === 0)}
+          emptyState={
             <EmptyState
               title="No groups found"
-              description={
-                params.search
-                  ? "Try adjusting your search criteria"
-                  : "Get started by creating your first group"
-              }
+              description={params.search ? "Try adjusting your search criteria" : "Get started by creating your first group"}
             />
-          )}
-
-          {/* Footer — always visible when data is loaded. */}
-          {groupsData?.pagination && (
-            <AdminTableFooter
-              totalCount={groupsData.pagination.totalCount}
-              itemLabel="groups"
-              pagination={{
-                page: groupsData.pagination.page,
-                pageSize: groupsData.pagination.pageSize,
-                totalPages: groupsData.pagination.totalPages,
-                onPageChange: handlePageChange,
-              }}
-            />
-          )}
-        </div>
+          }
+          pagination={groupsData?.pagination ? { page: groupsData?.pagination.page, pageSize: groupsData?.pagination.pageSize, totalPages: groupsData?.pagination.totalPages, totalCount: groupsData?.pagination.totalCount, onPageChange: handlePageChange } : undefined}
+          rowStyle={(group) => (isMarkedDeleted(group) ? DELETED_ROW_STYLE : undefined)}
+        />
       </Stack>
 
       <GroupMembersModal
@@ -539,6 +486,6 @@ export function GroupsList({
         itemId={historyOf?.id ?? null}
         title={historyOf ? `History · group ${historyOf.name}` : 'History'}
       />
-    </Card>
+    </div>
   );
 }

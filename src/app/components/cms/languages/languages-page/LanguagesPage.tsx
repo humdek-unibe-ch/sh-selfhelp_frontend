@@ -133,7 +133,8 @@ export function LanguagesPage() {
           <PageHeader
             title="Languages"
             subtitle="Manage available languages and locales"
-            badge={languages?.length ?? 0}
+            badge={languages.length}
+            badgeLoading={isLoading}
             badgeAriaLabel="languages"
           >
             <Group gap="md" align="center">
@@ -142,6 +143,7 @@ export function LanguagesPage() {
                   checked={showDeleted}
                   onChange={setShowDeleted}
                   itemsLabel="languages"
+                  layout="inline"
                   disabled={isLoading}
                 />
               )}

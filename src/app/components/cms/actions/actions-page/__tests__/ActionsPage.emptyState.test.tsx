@@ -2,7 +2,8 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
@@ -43,6 +44,8 @@ vi.mock('../../action-form-modal/ActionFormModal', () => ({ ActionFormModal: () 
 import { ActionsPage } from '../ActionsPage';
 
 describe('ActionsPage empty state', () => {
+    beforeEach(() => openFilterCards('actions'));
+
     it('does not blame filters when none are applied', () => {
         renderWithProviders(<ActionsPage />);
 

@@ -38,7 +38,7 @@ export type TAssetDrag =
   | { type: typeof DRAG_ASSETS; assetIds: number[]; folderIds: (number | null)[]; label: string }
   | { type: typeof DRAG_FOLDER; folderId: number; parentId: number | null; label: string };
 
-/** Where a drop lands: a folder, or `null` for the top level ("All assets"). */
+/** Where a drop lands: a folder, or `null` for the top level. */
 export interface IAssetDrop {
   drag: TAssetDrag;
   targetFolderId: number | null;
@@ -95,7 +95,7 @@ export function describeDrop(state: IAssetDragState, folders: IAssetFolder[]): s
     const path = folderPathLabel(folders, targetFolderId);
     return `Move ${drag.label} into ${path || 'this folder'}`;
   }
-  return `Moving ${drag.label}: drop it on a folder, or on All assets for the top level`;
+  return `Moving ${drag.label}: drop it on a folder, or between the top-level rows for the top level`;
 }
 
 /** The little pill that follows the pointer: the name of what is dragged. */
@@ -175,6 +175,64 @@ export function useAssetDropTarget(
   }, [ref, folderId, enabled]);
 
   return isOver;
+}
+
+/** The share of a folder row's height, at its top and at its bottom, that drops beside the folder instead of into it. */
+const BESIDE_ZONE = 0.25;
+
+/** Where on a folder row the pointer is: near its top or bottom edge (beside the folder), or in the middle (into it). */
+export function besideEdge(pointerY: number, rowTop: number, rowHeight: number): 'top' | 'bottom' | null {
+  const share = (pointerY - rowTop) / rowHeight;
+  if (share <= BESIDE_ZONE) return 'top';
+  if (share >= 1 - BESIDE_ZONE) return 'bottom';
+  return null;
+}
+
+/**
+ * Makes a folder row a drop target: its middle drops into the folder, its top
+ * and bottom edge drop beside it (into the folder that holds it, the top level
+ * for a top-level folder), so a drag never has to travel to a
+ * parent row to leave a folder. Returns the edge the pointer is on while that
+ * drop is possible, to draw the line between the rows.
+ */
+export function useFolderRowDropTarget(
+  ref: RefObject<HTMLElement | null>,
+  folder: IAssetFolder,
+  folders: IAssetFolder[],
+  enabled: boolean,
+): 'top' | 'bottom' | null {
+  const [edge, setEdge] = useState<'top' | 'bottom' | null>(null);
+  const foldersRef = useRef(folders);
+  useEffect(() => {
+    foldersRef.current = folders;
+  });
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!enabled || !element) return undefined;
+
+    const zoneOf = (clientY: number) => {
+      const rect = element.getBoundingClientRect();
+      return besideEdge(clientY, rect.top, rect.height);
+    };
+    const targetFor = (clientY: number) => (zoneOf(clientY) ? folder.parent_id : folder.id);
+    const update = (clientY: number, data: Record<string | symbol, unknown>) => {
+      const zone = zoneOf(clientY);
+      setEdge(zone && isAssetDrag(data) && canDropOn(data, folder.parent_id, foldersRef.current) ? zone : null);
+    };
+
+    return dropTargetForElements({
+      element,
+      canDrop: ({ source, input }) => isAssetDrag(source.data) && canDropOn(source.data, targetFor(input.clientY), foldersRef.current),
+      getData: ({ input }) => ({ type: DROP_FOLDER, folderId: targetFor(input.clientY) }),
+      onDragEnter: ({ source, location }) => update(location.current.input.clientY, source.data),
+      onDrag: ({ source, location }) => update(location.current.input.clientY, source.data),
+      onDragLeave: () => setEdge(null),
+      onDrop: () => setEdge(null),
+    });
+  }, [ref, folder.id, folder.parent_id, enabled]);
+
+  return edge;
 }
 
 /** The folder a drag is over: the innermost drop target under the pointer (undefined = none). */

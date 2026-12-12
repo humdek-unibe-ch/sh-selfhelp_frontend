@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
 import type { IRegistrationCode } from '../../../../../types/responses/admin/registration-codes.types';
+import type * as FilterControlsModule from '../../../shared/common/FilterControls';
 
 /**
  * The admin registration-code page must respect the backend permission model in
@@ -69,7 +70,8 @@ vi.mock('../../../shared/common/PageHeader', () => ({
 vi.mock('../../../shared/common/EmptyState', () => ({
     EmptyState: ({ title }: { title: string }) => <div>{title}</div>,
 }));
-vi.mock('../../../shared/common/FilterControls', () => ({
+vi.mock('../../../shared/common/FilterControls', async (importOriginal) => ({
+    ...(await importOriginal<typeof FilterControlsModule>()),
     FilterActions: () => <div data-testid="filter-actions" />,
 }));
 

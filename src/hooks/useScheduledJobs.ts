@@ -2,7 +2,7 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AdminScheduledJobsApi } from '../api/admin/scheduled-jobs.api';
 import { REACT_QUERY_CONFIG, refetchOnMountWhenInvalidated } from '../config/react-query.config';
 import { type IScheduledJobFilters, type IUpdateRunnerSettingsRequest } from '../types/responses/admin/scheduled-jobs.types';
@@ -26,6 +26,8 @@ export function useScheduledJobs(filters: IScheduledJobFilters = {}) {
         // The Users page erases jobs with a user: refetch at the next mount when
         // that invalidated this list while it was not on screen.
         refetchOnMount: refetchOnMountWhenInvalidated,
+        // A filter or page change keeps the current rows on screen until the new ones arrive (DESIGN.md Loading).
+        placeholderData: keepPreviousData,
         retry: REACT_QUERY_CONFIG.DEFAULT_OPTIONS.queries.retry,
         retryDelay: REACT_QUERY_CONFIG.DEFAULT_OPTIONS.queries.retryDelay,
         enabled: true, // Always enabled to fetch data

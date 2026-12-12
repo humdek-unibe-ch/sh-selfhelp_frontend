@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../test-utils/renderWithProviders';
+import { openFilterCards } from '../../../../../test-utils/openFilterCards';
 
 vi.mock('@mantine/hooks', async (importOriginal) => {
     const actual = await importOriginal();
@@ -299,6 +300,7 @@ Element.prototype.scrollIntoView = vi.fn();
 
 describe('TranslationsPage', () => {
     beforeEach(() => {
+        openFilterCards('translations');
         saveEntries.mockReset();
         publishNewVersion.mockReset();
         getVariables.mockClear();

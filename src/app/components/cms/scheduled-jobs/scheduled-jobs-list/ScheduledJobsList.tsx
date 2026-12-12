@@ -6,7 +6,6 @@ SPDX-License-Identifier: MPL-2.0
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -26,12 +25,10 @@ import {
   Select,
   Badge,
   ActionIcon,
-  LoadingOverlay,
   Text,
   Stack,
   Button,
   Menu,
-  Box,
   Checkbox,
   Paper,
   Tooltip,
@@ -44,12 +41,18 @@ import {
   IconX,
   IconPlus,
   IconMinus,
+  IconCircleCheck,
+  IconCircleX,
+  IconClock,
+  IconListDetails,
 } from '@tabler/icons-react';
+import { useAdminColumnVisibility } from '../../../../store/adminTableColumns.store';
+import { useStatusTilesOpen } from '../../../../store/statusTiles.store';
 import { useScheduledJobs, useScheduledJobsStats } from '../../../../../hooks/useScheduledJobs';
 import { useActions } from '../../../../../hooks/useActions';
 import { ScheduledJobOriginCell } from './ScheduledJobOriginCell';
 import { CONTENT_REMOVED_TEXT } from '../utils/job-origin.utils';
-import { ScheduledJobsStatsTiles } from '../scheduled-jobs-stats-tiles/ScheduledJobsStatsTiles';
+import { StatusTiles } from '../../shared/status-tiles';
 import { useLookups } from '../../../../../hooks/useLookups';
 import { getScheduledJobStatuses, getScheduledJobTypes, getScheduledJobSearchDateTypes } from '../../../../../utils/lookup-filters.utils';
 import { type IScheduledJobFilters, type IScheduledJob, type IScheduledJobTransaction } from '../../../../../types/responses/admin/scheduled-jobs.types';
@@ -57,10 +60,12 @@ import classes from './ScheduledJobsList.module.css';
 import { getJobStatusColor } from '../utils/job-status';
 import { ScheduledJobActionsMenuItems } from '../utils/ScheduledJobActionsMenuItems';
 import { useScheduledJobRights } from '../utils/useScheduledJobRights';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from '../../../shared/common/EmptyState';
 import { PageHeader } from '../../../shared/common/PageHeader';
-import { AdminTableFooter, SortHeader, adminTableClasses as tableStyles, ariaSort } from '../../shared/admin-table';
+import { SortHeader, AdminDataTable } from '../../shared/admin-table';
+import { AdminDateTime } from '../../shared/admin-date-time';
+import { formatAdminDateTimeFull } from '../../../../../utils/date-time.utils';
 interface IScheduledJobsListProps {
     onViewJob?: (jobId: number) => void;
     onExecuteJob?: (jobId: number) => void;
@@ -76,19 +81,6 @@ const SORT_FIELD_MAP: Record<string, NonNullable<IScheduledJobFilters['sort']>> 
     date_to_be_executed: 'date_to_be_executed',
     date_executed: 'date_executed',
     description: 'description',
-};
-
-// Format date in European style
-const formatDate = (dateString: string) => {
-    if (!dateString) return '-';
-    return new Date(dateString).toLocaleString('de-DE', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-    });
 };
 
 // Format log to be user friendly
@@ -109,7 +101,7 @@ const formatVerbalLog =(log: string) => {
 function TransactionsSubTable({ transactions }: { transactions: IScheduledJobTransaction[] }) {
     return (
         <div style={{ marginLeft: 40, marginTop: 8, marginBottom: 16 }}>
-            <Paper p="xs" withBorder style={{ backgroundColor: 'var(--mantine-color-gray-0)' }}>
+            <Paper p="xs" withBorder bg="var(--mantine-color-default-hover)">
                 <Text size="sm" fw={600} mb="xs">
                     Transactions ({transactions.length})
                 </Text>
@@ -127,7 +119,7 @@ function TransactionsSubTable({ transactions }: { transactions: IScheduledJobTra
                         {transactions.map((transaction) => (
                             <TableTr key={transaction.transaction_id}>
                                 <TableTd>{transaction.transaction_id}</TableTd>
-                                <TableTd>{formatDate(transaction.transaction_time)}</TableTd>
+                                <TableTd><AdminDateTime value={transaction.transaction_time} /></TableTd>
                                 <TableTd>
                                     <Badge size="xs" variant="light">
                                         {transaction.transaction_type}
@@ -342,6 +334,7 @@ export function ScheduledJobsList({
       () => [
         {
           id: "expand",
+          meta: { width: 44 },
           header: "",
           cell: ({ row }) => {
             const hasTransactions =
@@ -366,6 +359,7 @@ export function ScheduledJobsList({
         },
         {
           id: "select",
+          meta: { width: 52 },
           header: ({ table }) => (
             <Checkbox
               checked={table.getIsAllPageRowsSelected()}
@@ -388,6 +382,8 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "id",
+          meta: { label: 'ID', pinned: true, width: 80 },
+          enableHiding: false,
           header: ({ column }) => <SortHeader label="ID" column={column} />,
           cell: ({ row }) => (
             <Text size="sm" c="dimmed">
@@ -398,24 +394,25 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "date_created",
+          meta: { label: 'Entry date', width: 170 },
           header: ({ column }) => <SortHeader label="Entry Date" column={column} />,
           cell: ({ row }) => (
-            <Text size="sm">{formatDate(row.original.date_created)}</Text>
+            <AdminDateTime value={row.original.date_created} />
           ),
           enableSorting: true,
         },
         {
           accessorKey: "date_to_be_executed",
+          meta: { label: 'Date to be executed', width: 190 },
           header: ({ column }) => <SortHeader label="Date to be Executed" column={column} />,
           cell: ({ row }) => (
-            <Text size="sm">
-              {formatDate(row.original.date_to_be_executed)}
-            </Text>
+            <AdminDateTime value={row.original.date_to_be_executed} />
           ),
           enableSorting: true,
         },
         {
           id: "calculated_time",
+          meta: { label: 'Calculated (timezone)', width: 210 },
           header: "Calculated (timezone)",
           cell: ({ row }) => {
             const schedule = row.original.schedule;
@@ -450,18 +447,17 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "date_executed",
+          meta: { label: 'Execution date', width: 170 },
           header: ({ column }) => <SortHeader label="Execution Date" column={column} />,
           cell: ({ row }) => (
-            <Text size="sm">
-              {row.original.date_executed
-                ? formatDate(row.original.date_executed)
-                : "-"}
-            </Text>
+            <AdminDateTime value={row.original.date_executed} />
           ),
           enableSorting: true,
         },
         {
           accessorKey: "status",
+          // Wide enough for the longest status ("Skipped: emails disabled by user"): badges are never cut (theme.ts).
+          meta: { label: 'Status', width: 240 },
           header: "Status",
           cell: ({ row }) => (
             <Badge
@@ -476,18 +472,22 @@ export function ScheduledJobsList({
         },
         {
           id: "origin",
+          meta: { label: 'Origin', width: 170 },
           header: "Origin",
           cell: ({ row }) => <ScheduledJobOriginCell job={row.original} />,
           enableSorting: false,
         },
         {
           accessorKey: "job_types",
+          meta: { label: 'Type', width: 120 },
           header: "Type",
           cell: ({ row }) => <Text size="sm">{row.original.job_types}</Text>,
           enableSorting: true,
         },
         {
           accessorKey: "description",
+          meta: { label: 'Description' },
+          enableHiding: false,
           header: "Description",
           cell: ({ row }) => (
             <Tooltip
@@ -504,11 +504,12 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "user_email",
+          meta: { label: 'User email', width: 220 },
           header: "User Email",
           cell: ({ row }) => {
             if (row.original.redacted_at) {
               return (
-                <Tooltip label={new Date(row.original.redacted_at).toLocaleString()}>
+                <Tooltip label={formatAdminDateTimeFull(row.original.redacted_at)}>
                   <Text size="sm" c="dimmed">
                     {CONTENT_REMOVED_TEXT}
                   </Text>
@@ -530,12 +531,13 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "config.email.subject",
+          meta: { label: 'Email subject', width: 220 },
           header: "Email Subject",
           cell: ({ row }) => {
             const subject = row.original.config?.email?.subject ?? row.original.email_subject;
             if (row.original.redacted_at) {
               return (
-                <Tooltip label={new Date(row.original.redacted_at).toLocaleString()}>
+                <Tooltip label={formatAdminDateTimeFull(row.original.redacted_at)}>
                   <Text size="sm" c="dimmed">
                     {CONTENT_REMOVED_TEXT}
                   </Text>
@@ -553,6 +555,7 @@ export function ScheduledJobsList({
         },
         {
           accessorKey: "user_timezone",
+          meta: { label: 'User timezone', width: 150 },
           header: "User Timezone",
           cell: ({ row }) => (
             <Text size="sm">{row.original.user_timezone || "-"}</Text>
@@ -560,6 +563,7 @@ export function ScheduledJobsList({
         },
         {
           id: "actions",
+          meta: { width: 96 },
           header: "Actions",
           cell: ({ row }) => (
             <Menu shadow="md" width={200}>
@@ -603,6 +607,8 @@ export function ScheduledJobsList({
     );
 
     // Initialize table
+    const statusTiles = useStatusTilesOpen('scheduled-jobs');
+    const { columnVisibility, onColumnVisibilityChange, defaultColumnVisibility } = useAdminColumnVisibility('scheduled-jobs', ['date_created', 'calculated_time', 'date_executed', 'origin', 'config_email_subject', 'user_timezone']);
     // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table's useReactTable returns non-memoizable functions by design; React Compiler intentionally skips memoizing here
     const table = useReactTable({
         data: scheduledJobs,
@@ -612,8 +618,11 @@ export function ScheduledJobsList({
         manualPagination: true,
         state: {
             sorting,
+            columnVisibility,
         },
         onSortingChange: handleSortingChange,
+        onColumnVisibilityChange,
+        initialState: { columnVisibility: defaultColumnVisibility },
         enableSortingRemoval: false,
     });
 
@@ -628,15 +637,18 @@ export function ScheduledJobsList({
     }
 
     return (
-      <Card>
+      <div>
         <Stack gap="md">
             {/* Standardized Header using PageHeader */}
             <PageHeader
             title="Scheduled Jobs"
             subtitle="Manage and monitor scheduled jobs"
-            badge={pagination.totalCount}
+            badge={statsData?.total}
+            badgeLoading={isStatsLoading}
             badgeAriaLabel="jobs"
+            badgeToggle={{ opened: statusTiles.opened, onToggle: statusTiles.toggle, controls: 'scheduled-jobs-counts' }}
             >
+            <FilterToggleButton screenId="scheduled-jobs" appliedCount={appliedFilterCount(params, {})} />
             {canDelete && selectedJobs.size > 0 && (
                 <Button
                 color="red"
@@ -648,249 +660,194 @@ export function ScheduledJobsList({
             )}
             </PageHeader>
 
-          {/* Status count tiles. Filter-independent: they describe the whole
-              visible set and reflect (not drive) the applied Status filter. */}
-          <ScheduledJobsStatsTiles
-            stats={statsData}
+          <StatusTiles
+            noun="jobs"
+            tiles={[
+              { key: undefined, label: 'Total jobs', count: statsData?.total, color: 'blue', icon: IconListDetails },
+              { key: 'queued', label: 'Queued', count: statsData?.queued, color: 'blue', icon: IconClock },
+              { key: 'done', label: 'Done', count: statsData?.done, color: 'green', icon: IconCircleCheck },
+              { key: 'failed', label: 'Failed', count: statsData?.failed, color: 'red', icon: IconCircleX },
+              { key: 'deleted', label: 'Deleted', count: statsData?.deleted, color: 'gray', icon: IconTrash },
+            ]}
             isLoading={isStatsLoading}
             isError={isStatsError}
-            activeStatus={params.status}
+            activeKey={params.status}
+            id="scheduled-jobs-counts"
+            opened={statusTiles.opened}
           />
 
-          {/* Advanced Filters */}
-          <Paper p="md" withBorder>
-            <Stack gap="md">
-              <Group gap="md" wrap="nowrap">
-                <TextInput
-                  label="Search"
-                  placeholder="Search jobs..."
-                  leftSection={<IconSearch size={16} />}
-                  rightSection={
-                    filterParams.search ? (
-                      <ActionIcon aria-label="Clear search"
-                        variant="subtle"
-                        size="sm"
-                        onClick={handleClearSearch}
-                      >
-                        <IconX size={14} />
-                      </ActionIcon>
-                    ) : null
-                  }
-                  value={filterParams.search || ""}
-                  onChange={(event) => handleSearch(event.currentTarget.value)}
-                  className={classes.searchInput}
-                />
-                <Select
-                  label="Status"
-                  placeholder="Status"
-                  data={statusOptions}
-                  value={filterParams.status || ""}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      status: value || undefined,
-                      page: 1,
-                    }))
-                  }
-                  clearable
-                  className={classes.filterSelect}
-                />
-                <Select
-                  label="Action"
-                  placeholder="All actions"
-                  searchable
-                  clearable
-                  data={actionOptions}
-                  value={filterParams.actionId ? String(filterParams.actionId) : null}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      actionId: value ? Number(value) : undefined,
-                      page: 1,
-                    }))
-                  }
-                  className={classes.filterSelect}
-                />
-                <Select
-                  label="Type"
-                  placeholder="Type"
-                  data={typeOptions}
-                  value={filterParams.jobType || ""}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      jobType: value || undefined,
-                      page: 1,
-                    }))
-                  }
-                  clearable
-                  className={classes.filterSelect}
-                />
-                <Select
-                  label="Date Type"
-                  placeholder="Date Type"
-                  data={dateTypeOptions}
-                  value={filterParams.dateType || ""}
-                  onChange={(value) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      dateType:
-                        (value as IScheduledJobFilters["dateType"]) ||
-                        "date_to_be_executed",
-                      page: 1,
-                    }))
-                  }
-                  className={classes.filterSelect}
-                />
-              </Group>
-              <Group gap="md" wrap="nowrap">
-                <DateInput
-                  label="Date From"
-                  placeholder="Date From"
-                  value={
-                    filterParams.dateFrom
-                      ? new Date(filterParams.dateFrom)
-                      : null
-                  }
-                  onChange={(date) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      dateFrom: date || undefined,
-                      page: 1,
-                    }))
-                  }
-                  clearable
-                  className={classes.dateFilterInput}
-                />
-                <DateInput
-                  label="Date To"
-                  placeholder="Date To"
-                  value={
-                    filterParams.dateTo ? new Date(filterParams.dateTo) : null
-                  }
-                  onChange={(date) =>
-                    setFilterParams((prev) => ({
-                      ...prev,
-                      dateTo: date || undefined,
-                      page: 1,
-                    }))
-                  }
-                  clearable
-                  className={classes.dateFilterInput}
-                />
-                <Select
-                  label="Rows per page"
-                  value={filterParams.pageSize?.toString() || "20"}
-                  onChange={handlePageSizeChange}
-                  data={[
-                    { value: "10", label: "10" },
-                    { value: "20", label: "20" },
-                    { value: "50", label: "50" },
-                    { value: "100", label: "100" },
-                  ]}
-                  withCheckIcon={false}
-                  allowDeselect={false}
-                  className={classes.pageSizeSelect}
-                />
-              </Group>
+          <FilterCard
+            screenId="scheduled-jobs"
+            actions={
               <FilterActions
                 onApply={handleApplyFilters}
                 onReset={handleResetFilters}
                 onRefresh={() => refetch()}
-                isFetching={isFetching}
-                isApplyDisabled={filterParams === params}
+                isApplyDisabled={sameFilterValues(filterParams, params)}
               />
-            </Stack>
-          </Paper>
+            }
+          >
+            <TextInput
+              label="Search"
+              placeholder="Search jobs..."
+              leftSection={<IconSearch size={16} />}
+              rightSection={
+                filterParams.search ? (
+                  <ActionIcon aria-label="Clear search"
+                    variant="subtle"
+                    size="sm"
+                    onClick={handleClearSearch}
+                  >
+                    <IconX size={14} />
+                  </ActionIcon>
+                ) : null
+              }
+              value={filterParams.search || ""}
+              onChange={(event) => handleSearch(event.currentTarget.value)}
+              style={{ flex: '1 1 280px' }}
+            />
+            <Select
+              label="Status"
+              placeholder="Status"
+              data={statusOptions}
+              value={filterParams.status || ""}
+              onChange={(value) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  status: value || undefined,
+                  page: 1,
+                }))
+              }
+              clearable
+              w={180}
+            />
+            <Select
+              label="Action"
+              placeholder="All actions"
+              searchable
+              clearable
+              data={actionOptions}
+              value={filterParams.actionId ? String(filterParams.actionId) : null}
+              onChange={(value) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  actionId: value ? Number(value) : undefined,
+                  page: 1,
+                }))
+              }
+              w={180}
+            />
+            <Select
+              label="Type"
+              placeholder="Type"
+              data={typeOptions}
+              value={filterParams.jobType || ""}
+              onChange={(value) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  jobType: value || undefined,
+                  page: 1,
+                }))
+              }
+              clearable
+              w={180}
+            />
+            <Select
+              label="Date Type"
+              placeholder="Date Type"
+              data={dateTypeOptions}
+              value={filterParams.dateType || ""}
+              onChange={(value) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  dateType:
+                    (value as IScheduledJobFilters["dateType"]) ||
+                    "date_to_be_executed",
+                  page: 1,
+                }))
+              }
+              w={180}
+            />
+            <DateInput
+              label="Date From"
+              placeholder="Date From"
+              value={
+                filterParams.dateFrom
+                  ? new Date(filterParams.dateFrom)
+                  : null
+              }
+              onChange={(date) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  dateFrom: date || undefined,
+                  page: 1,
+                }))
+              }
+              clearable
+              w={190}
+            />
+            <DateInput
+              label="Date To"
+              placeholder="Date To"
+              value={
+                filterParams.dateTo ? new Date(filterParams.dateTo) : null
+              }
+              onChange={(date) =>
+                setFilterParams((prev) => ({
+                  ...prev,
+                  dateTo: date || undefined,
+                  page: 1,
+                }))
+              }
+              clearable
+              w={190}
+            />
+            <Select
+              label="Rows per page"
+              value={filterParams.pageSize?.toString() || "20"}
+              onChange={handlePageSizeChange}
+              data={[
+                { value: "10", label: "10" },
+                { value: "20", label: "20" },
+                { value: "50", label: "50" },
+                { value: "100", label: "100" },
+              ]}
+              withCheckIcon={false}
+              allowDeselect={false}
+              w={110}
+            />
+          </FilterCard>
 
           {/* Table Section */}
-          <div className={tableStyles.tableWrapper}>
-            <LoadingOverlay
-              visible={isFetching}
-              overlayProps={{ blur: 2, backgroundOpacity: 0.6 }}
-              loaderProps={{ size: "lg" }}
-            />
-
-            <Box className={tableStyles.tableScrollContainer}>
-              <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md">
-                <TableThead>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableTr key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableTh key={header.id} aria-sort={ariaSort(header.column)} className={tableStyles.tableHeader}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext(),
-                              )}
-                        </TableTh>
-                      ))}
-                    </TableTr>
-                  ))}
-                </TableThead>
-                <TableTbody>
-                  {table.getRowModel().rows.map((row) => (
-                    <React.Fragment key={row.id}>
-                      <TableTr>
-                        {row.getVisibleCells().map((cell) => (
-                          <TableTd key={cell.id} className={tableStyles.tableCell}>
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )}
-                          </TableTd>
-                        ))}
-                      </TableTr>
-                      {expandedJobs.has(row.original.id) &&
-                        row.original.transactions && (
-                          <TableTr>
-                            <TableTd
-                              colSpan={table.getAllColumns().length}
-                              style={{ padding: 0, border: "none" }}
-                            >
-                              <TransactionsSubTable
-                                transactions={row.original.transactions}
-                              />
-                            </TableTd>
-                          </TableTr>
-                        )}
-                    </React.Fragment>
-                  ))}
-                </TableTbody>
-              </Table>
-            </Box>
-
-            {/* Empty state — rendered below the table (headers stay visible,
-                matching the other admin lists). */}
-            {!isFetching && scheduledJobs.length === 0 && (
+          <AdminDataTable
+            table={table}
+            itemLabel="jobs"
+            isFirstLoad={scheduledJobsData === undefined && isFetching}
+            isEmpty={scheduledJobsData !== undefined && scheduledJobs.length === 0}
+            emptyState={
               <EmptyState
                 title="No scheduled jobs found"
                 description={
                   params.search
                     ? "Try adjusting your search criteria"
-                    : params.status ||
-                        params.jobType ||
-                        params.dateFrom !== params.dateTo
+                    : params.status || params.jobType || params.dateFrom !== params.dateTo
                       ? "No jobs match your current filters"
                       : "No jobs are currently scheduled in the selected period"
                 }
               />
-            )}
-
-            {/* Footer — always visible. */}
-            <AdminTableFooter
-              totalCount={pagination.totalCount}
-              itemLabel="jobs"
-              pagination={{
-                page: pagination.page,
-                pageSize: pagination.pageSize,
-                totalPages: pagination.totalPages,
-                onPageChange: handlePageChange,
-              }}
-            />
-          </div>
+            }
+            pagination={{ ...pagination, onPageChange: handlePageChange }}
+            renderSubRow={(row) =>
+              expandedJobs.has(row.original.id) && row.original.transactions ? (
+                <TableTr>
+                  <TableTd colSpan={table.getVisibleLeafColumns().length} style={{ padding: 0, border: "none" }}>
+                    <TransactionsSubTable transactions={row.original.transactions} />
+                  </TableTd>
+                </TableTr>
+              ) : null
+            }
+          />
         </Stack>
-      </Card>
+      </div>
     );
 }

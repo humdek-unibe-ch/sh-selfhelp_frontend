@@ -89,7 +89,7 @@ describe('AssetRow history', () => {
       </AssetTreeProvider>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'History' }));
+    await user.click(screen.getByRole('button', { name: /^History of / }));
 
     await waitFor(() => {
       expect(listMock).toHaveBeenCalledWith('asset', 9, 1, 20);

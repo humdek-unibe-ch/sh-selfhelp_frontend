@@ -4,7 +4,7 @@ SPDX-License-Identifier: MPL-2.0
 */
 'use client';
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import { AdminRegistrationCodesApi } from '../api/admin/registration-codes.api';
 import { REACT_QUERY_CONFIG } from '../config/react-query.config';
@@ -23,6 +23,8 @@ export function useRegistrationCodes(params: IRegistrationCodesListParams = {}) 
         queryKey: QUERY_KEYS.list(params),
         queryFn: () => AdminRegistrationCodesApi.getAll(params),
         staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.DEFAULT.staleTime,
+        // A filter or page change keeps the current rows on screen until the new ones arrive (DESIGN.md Loading).
+        placeholderData: keepPreviousData,
     });
 }
 

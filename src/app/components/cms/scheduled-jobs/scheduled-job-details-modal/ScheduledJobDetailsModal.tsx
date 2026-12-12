@@ -34,6 +34,8 @@ import { ModalWrapper } from '../../../shared';
 import { ScheduledJobOriginPanel } from './ScheduledJobOriginPanel';
 import { ScheduledJobDeliveryPanel } from './ScheduledJobDeliveryPanel';
 import { CONTENT_REMOVED_TEXT } from '../utils/job-origin.utils';
+import { AdminDateTime } from '../../shared/admin-date-time';
+import { formatAdminDateTime, formatAdminDateTimeFull } from '../../../../../utils/date-time.utils';
 
 
 // Job type configurations for structured display
@@ -81,7 +83,7 @@ function formatTransactionLog(log: string): TFormattedTransactionLog {
 function EmailJobConfig({ config, redactedAt }: { config: IScheduledJobConfig; redactedAt?: string | null }) {
   if (redactedAt) {
     return (
-      <Text size="sm" c="dimmed" title={new Date(redactedAt).toLocaleString()}>
+      <Text size="sm" c="dimmed" title={formatAdminDateTimeFull(redactedAt) ?? undefined}>
         {CONTENT_REMOVED_TEXT}
       </Text>
     );
@@ -356,18 +358,6 @@ export function ScheduledJobDetailsModal({
 
     const parsedConfig = jobDetails ? parseJobConfig(jobDetails.config) : null;
 
-    const formatDate = (dateString: string) => {
-        if (!dateString) return '-';
-        return new Date(dateString).toLocaleString('de-DE', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-        });
-    };
-
     const handleExecute = () => {
         if (jobId && onExecuteJob) {
             onExecuteJob(jobId);
@@ -447,19 +437,19 @@ export function ScheduledJobDetailsModal({
                             <Group>
                                 <IconClock size={16} />
                                 <Text size="sm" fw={500}>Date Created:</Text>
-                                <Text size="sm">{formatDate(jobDetails.date_create)}</Text>
+                                <AdminDateTime value={jobDetails.date_create} />
                             </Group>
 
                             <Group>
                                 <IconClock size={16} />
                                 <Text size="sm" fw={500}>Date to be Executed:</Text>
-                                <Text size="sm">{formatDate(jobDetails.date_to_be_executed)}</Text>
+                                <AdminDateTime value={jobDetails.date_to_be_executed} />
                             </Group>
 
                             <Group>
                                 <IconClock size={16} />
                                 <Text size="sm" fw={500}>Date Executed:</Text>
-                                <Text size="sm">{jobDetails.date_executed ? formatDate(jobDetails.date_executed) : '-'}</Text>
+                                <AdminDateTime value={jobDetails.date_executed} />
                             </Group>
 
                             {jobDetails.schedule && (
@@ -471,7 +461,7 @@ export function ScheduledJobDetailsModal({
                                         <Text size="sm">
                                             {jobDetails.schedule.local_datetime
                                                 ? jobDetails.schedule.local_datetime.replace('T', ' ')
-                                                : formatDate(jobDetails.date_to_be_executed)}
+                                                : formatAdminDateTime(jobDetails.date_to_be_executed)}
                                         </Text>
                                         <Badge
                                             size="sm"
@@ -542,7 +532,7 @@ export function ScheduledJobDetailsModal({
                                                             <IconUser size={14} />
                                                             <Text size="sm" c="dimmed">{transaction.user || 'System'}</Text>
                                                             <IconClock size={14} />
-                                                            <Text size="sm" c="dimmed">{formatDate(transaction.transaction_time)}</Text>
+                                                            <AdminDateTime value={transaction.transaction_time} c="dimmed" />
                                                         </Group>
                                                     </Group>
                                                 </Accordion.Control>

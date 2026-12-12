@@ -65,7 +65,7 @@ async function createLanguage(page: Page): Promise<void> {
 
 async function deleteLanguageByName(page: Page, name: string): Promise<void> {
     const row = page.getByRole('row').filter({ hasText: name });
-    await row.getByRole('button', { name: 'Delete language' }).click();
+    await row.getByRole('button', { name: /^Delete / }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Confirm Language Name').fill(name);

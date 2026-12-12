@@ -3,6 +3,7 @@ SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { openFilterCards } from '../../../../../../test-utils/openFilterCards';
 import { screen, within, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '../../../../../../test-utils/renderWithProviders';
@@ -119,6 +120,8 @@ const menuItemNames = () => screen.queryAllByRole('menuitem', { hidden: true }).
 const refusal = (status: number, message: string) => ({ response: { status, data: { error: 'refused', message } } });
 
 describe('AssetsList folder tree', () => {
+    beforeEach(() => openFilterCards('assets'));
+
     beforeEach(() => {
         requests.length = 0;
         hasPermission.mockReset().mockReturnValue(true);

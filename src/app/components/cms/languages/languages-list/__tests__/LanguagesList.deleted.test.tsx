@@ -52,8 +52,8 @@ describe('LanguagesList deleted badge and restore (D267)', () => {
         expect(screen.getByTestId('deleted-badge')).toBeInTheDocument();
         expect(screen.getByTestId('restore-button')).toBeInTheDocument();
         // Live default still has edit; the marked row only has Restore (no edit/delete named "Delete language").
-        expect(screen.getByRole('button', { name: 'Edit language' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Delete language' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /^Edit / })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Delete / })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Restore language' })).toBeInTheDocument();
     });
 
@@ -83,7 +83,7 @@ describe('LanguagesList deleted badge and restore (D267)', () => {
         );
 
         // Exactly one delete button: the non-default live row. The default row has none.
-        expect(screen.getAllByRole('button', { name: 'Delete language' })).toHaveLength(1);
+        expect(screen.getAllByRole('button', { name: /^Delete / })).toHaveLength(1);
         expect(screen.getByTestId('default-language-no-delete')).toBeInTheDocument();
     });
 });

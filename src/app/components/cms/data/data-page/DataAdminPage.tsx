@@ -10,13 +10,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Alert,
   Button,
-  Card,
-  Checkbox,
-  Group,
   MultiSelect,
   Select,
   Stack,
-  Paper,
 } from '@mantine/core';
 import { IconAlertCircle, IconPackageExport } from '@tabler/icons-react';
 import { useDataTables, DATA_QUERY_KEYS } from '../../../../../hooks/useData';
@@ -27,8 +23,9 @@ import { useCmsPreferences } from '../../../../../hooks/usePreferences';
 import type { IUserBasic } from '../../../../../types/responses/admin/users.types';
 import { DataTablesViewer } from '../tables/DataTablesViewer';
 import { BulkExportModal } from '../modals/BulkExportModal';
-import { FilterActions } from '../../../shared/common/FilterControls';
+import { FilterActions, FilterCard, sameFilterValues } from '../../../shared/common/FilterControls';
 import { PageHeader } from '../../../shared/common/PageHeader';
+import { FilterToggleSelect } from '../../../shared/common/FilterToggleSelect';
 import { ShowDeletedSwitch } from '../../shared/deleted-items';
 import { useAuthUser } from '../../../../../hooks/useUserData';
 import { PERMISSIONS } from '../../../../../types/auth/jwt-payload.types';
@@ -138,7 +135,7 @@ export function DataAdminPage() {
     { page: 1, pageSize: 100, sort: 'email', sortDirection: 'asc' },
     { enabled: shouldLoadUsers }
   );
-  const { data: tablesResp, isFetching: isTablesFetching } = useDataTables(showDeletedTables);
+  const { data: tablesResp } = useDataTables(showDeletedTables);
   const { languages, refetch: refetchLanguages } = usePublicLanguages();
 
   const userOptions = useMemo(() => {
@@ -282,7 +279,7 @@ export function DataAdminPage() {
   }, [refetchUsers, refetchLanguages, queryClient]);
 
   return (
-    <Paper p="md" radius="md">
+    <div>
       <Stack gap="md">
         {/* Standardized Header */}
         <PageHeader
@@ -305,73 +302,75 @@ export function DataAdminPage() {
           </Alert>
         )}
 
-        {/* Filters Card */}
-        <Card withBorder>
-          <Stack gap="md">
-            <Group align="end" gap="md">
-              <Select
-                label="User"
-                placeholder="Select user"
-                data={userOptions}
-                value={selectedUserId !== null ? String(selectedUserId) : null}
-                onChange={(val) => setSelectedUserId(val ? parseInt(val, 10) : null)}
-                onDropdownOpen={() => setShouldLoadUsers(true)}
-                searchable
-                clearable
-                w={320}
-              />
-
-              <Select
-                label="Language"
-                placeholder="Select language"
-                data={languageOptions}
-                value={displayedLanguageId !== null ? String(displayedLanguageId) : null}
-                onChange={(val) => setSelectedLanguageId(val ? parseInt(val, 10) : null)}
-                searchable
-                clearable
-                w={200}
-              />
-
-              <MultiSelect
-                label="Data tables"
-                placeholder={hasTables ? 'Select one or more data tables' : 'No data tables yet'}
-                data={hasTables ? [{ value: String(-1), label: 'All data tables' }, ...tableOptions] : []}
-                value={selectedTableIds.map(String)}
-                onChange={(vals) => {
-                  const parsed = vals.map(v => parseInt(v, 10));
-                  setSelectedTableIds(resolveTableSelection(parsed, selectedTableIds));
-                }}
-                searchable
-                clearable
-                w={420}
-                disabled={!hasTables}
-              />
-
-              {canDeleteTables && (
-                <ShowDeletedSwitch
-                  checked={showDeletedTables}
-                  onChange={handleShowDeletedTablesChange}
-                  itemsLabel="data tables"
-                />
-              )}
-              <Checkbox
-                label="Show deleted rows"
-                checked={showDeletedRows}
-                onChange={(e) => setShowDeletedRows(e.currentTarget.checked)}
-                mt={24}
-              />
-            </Group>
-
-            {/* Reusable FilterActions */}
+        <FilterCard
+          actions={
             <FilterActions
               onApply={handleApplyFilters}
               onReset={handleResetFilters}
               onRefresh={handleRefresh}
-              isFetching={isTablesFetching}
-              isApplyDisabled={false}
+              isApplyDisabled={sameFilterValues(
+                { userId: selectedUserId, tableIds: selectedTableIds, showDeletedRows, languageId: selectedLanguageId },
+                { userId: activeSelectedUserId, tableIds: activeTableIds, showDeletedRows: activeShowDeletedRows, languageId: activeSelectedLanguageId },
+              )}
             />
-          </Stack>
-        </Card>
+          }
+        >
+          <Select
+            label="User"
+            placeholder="Select user"
+            data={userOptions}
+            value={selectedUserId !== null ? String(selectedUserId) : null}
+            onChange={(val) => setSelectedUserId(val ? parseInt(val, 10) : null)}
+            onDropdownOpen={() => setShouldLoadUsers(true)}
+            searchable
+            clearable
+            w={320}
+          />
+
+          <Select
+            label="Language"
+            placeholder="Select language"
+            data={languageOptions}
+            value={displayedLanguageId !== null ? String(displayedLanguageId) : null}
+            onChange={(val) => setSelectedLanguageId(val ? parseInt(val, 10) : null)}
+            searchable
+            clearable
+            w={200}
+          />
+
+          <MultiSelect
+            label="Data tables"
+            placeholder={hasTables ? 'Select one or more data tables' : 'No data tables yet'}
+            data={hasTables ? [{ value: String(-1), label: 'All data tables' }, ...tableOptions] : []}
+            value={selectedTableIds.map(String)}
+            onChange={(vals) => {
+              const parsed = vals.map(v => parseInt(v, 10));
+              setSelectedTableIds(resolveTableSelection(parsed, selectedTableIds));
+            }}
+            searchable
+            clearable
+            w={420}
+            disabled={!hasTables}
+          />
+
+          {canDeleteTables && (
+            <ShowDeletedSwitch
+              checked={showDeletedTables}
+              onChange={handleShowDeletedTablesChange}
+              itemsLabel="data tables"
+              label="Deleted tables"
+            />
+          )}
+          <FilterToggleSelect
+            label="Deleted rows"
+            ariaLabel="Deleted rows"
+            offLabel="Hide deleted"
+            onLabel="Include deleted"
+            checked={showDeletedRows}
+            onChange={setShowDeletedRows}
+          />
+
+        </FilterCard>
 
         {/* Data Viewer */}
         <DataTablesViewer
@@ -389,6 +388,6 @@ export function DataAdminPage() {
         onClose={() => setBulkExportOpen(false)}
         tables={tablesResp?.dataTables || []}
       />
-    </Paper>
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 SPDX-FileCopyrightText: 2026 Humdek, University of Bern
 SPDX-License-Identifier: MPL-2.0
 */
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AdminGroupApi } from '../api/admin/group.api';
 import { AdminRestoreApi } from '../api/admin/restore.api';
 import { useRestoreMutation } from './mutations/useRestoreMutation';
@@ -40,6 +40,8 @@ export function useGroups(params: IGroupsListParams = {}) {
     queryFn: () => AdminGroupApi.getGroups(params),
     staleTime: REACT_QUERY_CONFIG.CACHE_TIERS.STATIC.staleTime,
     refetchOnMount: refetchOnMountWhenInvalidated,
+    // A filter or page change keeps the current rows on screen until the new ones arrive (DESIGN.md Loading).
+    placeholderData: keepPreviousData,
   });
 }
 

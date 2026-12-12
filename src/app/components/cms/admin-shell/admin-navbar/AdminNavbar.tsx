@@ -365,7 +365,7 @@ export function AdminNavbar({ collapsed = false, onToggleCollapsed }: IAdminNavb
                 actions: pageActions,
                 panelHeader: canShowDeletedPages ? (
                     <Box px="sm" py={6} data-testid="pages-show-deleted">
-                        <ShowDeletedSwitch
+                        <ShowDeletedSwitch layout="inline"
                             checked={showDeletedPages}
                             onChange={setShowDeletedPages}
                             itemsLabel="pages"

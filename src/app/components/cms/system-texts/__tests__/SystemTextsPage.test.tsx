@@ -196,7 +196,7 @@ describe('SystemTextsPage', () => {
         try {
             renderWithProviders(<SystemTextsPage />);
             await screen.findByText('Server messages');
-            fireEvent.click(screen.getByRole('button', { name: 'History' }));
+            fireEvent.click(screen.getByRole('button', { name: 'History of system texts' }));
 
             expect(await screen.findByTestId('revision-history-modal')).toBeInTheDocument();
             expect(screen.getByText('History · system texts')).toBeInTheDocument();

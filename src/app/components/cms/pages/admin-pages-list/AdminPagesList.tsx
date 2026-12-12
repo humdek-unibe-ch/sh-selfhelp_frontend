@@ -308,7 +308,7 @@ export function AdminPagesList({ onPageSelect }: AdminPagesListProps) {
     return (
         <Stack gap="sm">
             {mayShowDeletedSwitch && (
-                <ShowDeletedSwitch
+                <ShowDeletedSwitch layout="inline"
                     checked={showDeleted}
                     onChange={setShowDeleted}
                     itemsLabel="pages"

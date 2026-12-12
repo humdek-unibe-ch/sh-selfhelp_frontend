@@ -78,6 +78,14 @@ const MENU_SCREENS = SCREENS.filter((s) => s.in_menu);
 // The helpers' own checks (no stack needed)
 // ---------------------------------------------------------------------------
 
+/** The filter card of a list screen starts folded: open it with the Filters button when it is closed. */
+async function openFilters(page: Page): Promise<void> {
+    const toggle = page.getByRole('button', { name: /^Filters/ });
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+        await toggle.click();
+    }
+}
+
 test.describe('access walk helpers', () => {
     test('persona emails follow the persona contract', () => {
         expect(readPersonaEmail('admin.page_version.read')).toBe('qa.read.page-version@selfhelp.test');
@@ -541,7 +549,8 @@ test.describe('least privilege: a role editor without the permission catalogue r
 
         const search = page.getByRole('textbox', { name: 'Search roles' });
         const roleRow = async (name: string): Promise<Locator> => {
-            // The list filters when the filter is applied, not while typing.
+            // The list filters when the filter is applied, not while typing; the filter card starts folded.
+            await openFilters(page);
             await search.fill(name);
             await page.getByRole('button', { name: 'Apply Filters' }).click();
             await recorder.settle(page);
@@ -554,7 +563,7 @@ test.describe('least privilege: a role editor without the permission catalogue r
         // A role it holds in full: the edit dialog opens and names every permission.
         recorder.screen = 'Roles (edit qa_read_role)';
         const held = await roleRow('qa_read_role');
-        await held.getByRole('button', { name: 'Edit role' }).click();
+        await held.getByRole('button', { name: /^Edit / }).click();
         const dialog = page.getByRole('dialog');
         await dialog.waitFor({ state: 'visible', timeout: 15_000 });
         await recorder.settle(page);
@@ -578,7 +587,7 @@ test.describe('least privilege: a role editor without the permission catalogue r
         // A role it does not hold in full (qa_read_update has every read and update right): no enabled edit (can_update).
         recorder.screen = 'Roles (qa_read_update)';
         const above = await roleRow('qa_read_update');
-        await expect(above.getByRole('button', { name: 'Edit role' })).toBeDisabled();
+        await expect(above.getByRole('button', { name: /^Edit / })).toBeDisabled();
         result.walked.push('Roles (qa_read_update, edit disabled)');
 
         summarise(ROLE_UPDATE_EMAIL, recorder, result);
@@ -913,15 +922,17 @@ test.describe('least privilege: December blinded coordinator', () => {
         await userRow.getByRole('link', { name: 'Timeline' }).click();
         await page.waitForURL(/\/admin\/users\/\d+\/timeline/, { timeout: 20_000 });
         await expect(page.getByText('Group change by a randomized action'), 'the group change of the randomized block shows the neutral text').toBeVisible({ timeout: 20_000 });
-        await expect(page.getByText('Planned the email'), 'the planned mail of the randomized block is on the timeline').toBeVisible();
+        await expect(page.getByText('Email planned'), 'the planned mail of the randomized block is on the timeline').toBeVisible();
         await checkSurface(page, recorder, { label: 'Users (timeline)', screenId: 'users' }, problems, result, BLINDED_PERMISSIONS);
 
         // The action filter is a server filter (`action_id`): only the jobs of the action stay.
         recorder.screen = 'Users (timeline, action filter)';
+        await openFilters(page);
         await page.getByRole('combobox', { name: 'Action' }).click();
         await page.getByRole('option', { name: BLIND_WALK_ACTION }).click();
+        await page.getByRole('button', { name: 'Apply Filters' }).click();
         await recorder.settle(page);
-        await expect(page.getByText('Planned the email'), 'the jobs of the action stay with the filter on').toBeVisible({ timeout: 20_000 });
+        await expect(page.getByText('Email planned'), 'the jobs of the action stay with the filter on').toBeVisible({ timeout: 20_000 });
         await expect(page.getByText('Group change by a randomized action'), 'the filter leaves only the events of the action').toHaveCount(0, { timeout: 20_000 });
         await checkSurface(page, recorder, { label: 'Users (timeline, action filter on)', screenId: 'users' }, problems, result, BLINDED_PERMISSIONS);
         await page.goBack();

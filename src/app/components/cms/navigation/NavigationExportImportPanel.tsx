@@ -551,10 +551,9 @@ export function NavigationExportImportPanel({
                                 description="Prepended to embedded page keywords to avoid collisions (leave empty when the bundle already namespaces them)."
                                 value={importOptions.keywordPrefix ?? ''}
                                 onChange={(event) => {
-                                    setImportOptions((current) => ({
-                                        ...current,
-                                        keywordPrefix: event.currentTarget.value,
-                                    }));
+                                    // Read the value now: React clears currentTarget before the updater runs.
+                                    const keywordPrefix = event.currentTarget.value;
+                                    setImportOptions((current) => ({ ...current, keywordPrefix }));
                                     setValidation(null);
                                 }}
                             />
@@ -564,10 +563,8 @@ export function NavigationExportImportPanel({
                                 description="Prepended to every embedded page route (e.g. /demo avoids clashing with /)."
                                 value={importOptions.routePrefix ?? ''}
                                 onChange={(event) => {
-                                    setImportOptions((current) => ({
-                                        ...current,
-                                        routePrefix: event.currentTarget.value,
-                                    }));
+                                    const routePrefix = event.currentTarget.value;
+                                    setImportOptions((current) => ({ ...current, routePrefix }));
                                     setValidation(null);
                                 }}
                             />

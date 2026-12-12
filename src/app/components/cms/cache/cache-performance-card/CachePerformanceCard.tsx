@@ -13,6 +13,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, Title, Text, Stack, Badge, SimpleGrid, Skeleton, Alert, Group, Progress, Divider } from '@mantine/core';
 import { IconInfoCircle, IconTrophy, IconActivity, IconClock } from '@tabler/icons-react';
 import type { ICacheStatsResponse } from '../../../../../types/responses/admin/cache.types';
+import classes from './CachePerformanceCard.module.css';
 
 interface ICachePerformanceCardProps {
     stats?: ICacheStatsResponse;
@@ -113,11 +114,11 @@ export function CachePerformanceCard({ stats, isLoading }: ICachePerformanceCard
 
                             return (
                                 <div key={category}>
-                                    <Stack gap="xs" p="sm" style={{ 
-                                        borderRadius: '8px', 
-                                        backgroundColor: index === 0 ? 'var(--mantine-color-yellow-0)' : 'var(--mantine-color-gray-0)',
-                                        border: `1px solid ${index === 0 ? 'var(--mantine-color-yellow-3)' : 'var(--mantine-color-gray-3)'}` 
-                                    }}>
+                                    <Stack
+                                        gap="xs"
+                                        p="sm"
+                                        className={index === 0 ? `${classes.category} ${classes.categoryTop}` : classes.category}
+                                    >
                                         <Group justify="space-between" align="center">
                                             <Group gap="xs">
                                                 {index === 0 && <IconTrophy size={16} color="var(--mantine-color-yellow-6)" />}

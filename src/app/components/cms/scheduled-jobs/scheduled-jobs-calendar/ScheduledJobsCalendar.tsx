@@ -5,7 +5,6 @@ SPDX-License-Identifier: MPL-2.0
 "use client";
 
 import {
-  Paper,
   Select,
   Group,
   Stack,
@@ -42,7 +41,7 @@ import { EventHoverDetails } from "./EventHoverDetails";
 import classes from "./ScheduledJobsCalendar.module.css";
 import { ScheduledJobActionsMenuItems } from "../utils/ScheduledJobActionsMenuItems";
 import { type DateStringValue, getStartOfWeek } from "@mantine/dates";
-import { FilterActions } from "../../../shared/common/FilterControls";
+import { appliedFilterCount, FilterActions, FilterCard, FilterToggleButton, sameFilterValues } from '../../../shared/common/FilterControls';
 import { EmptyState } from "../../../shared/common/EmptyState";
 import { PageHeader } from "../../../shared/common/PageHeader";
 
@@ -377,15 +376,17 @@ export default function ScheduledJobsCalendar() {
   }
 
   return (
-    <Paper p="md" radius="md" shadow="sm">
+    <div>
       <Stack gap="xs">
           {/* Reusable PageHeader with Legend as children */}
           <PageHeader
             title="Scheduled Jobs Calendar"
             subtitle="Manage and monitor scheduled jobs via calendar"
-            badge={scheduledJobsData?.totalCount ?? 0}
+            badge={scheduledJobsData?.totalCount}
+            badgeLoading={scheduledJobsData === undefined && isFetching}
             badgeAriaLabel="jobs"
           >
+            <FilterToggleButton screenId="scheduled-jobs-calendar" appliedCount={appliedFilterCount({ userId: params.userId, actionId: params.actionId }, {})} />
             {/* Legend as children */}
             <Group gap="sm" align="center">
               {STATUS_LEGEND.map((s) => (
@@ -402,48 +403,54 @@ export default function ScheduledJobsCalendar() {
             </Group>
           </PageHeader>
 
-        <Paper p="xs" className={classes.filterBar}>
-          <Group align="flex-end" gap="sm">
-            <Select
-              label="User"
-              placeholder="All users"
-              data={userOptions}
-              value={currentUserId}
-              onChange={(value) =>
-                setCurrentUserId(value ? Number(value) : null)
-              }
-              clearable
-              searchable
-              flex={1}
-            />
-            <Select
-              label="Action"
-              placeholder="All actions"
-              data={actionOptions}
-              value={currentActionId}
-              onChange={(val) => setCurrentActionId(val ? Number(val) : null)}
-              clearable
-              searchable
-              flex={1}
-            />
+        <FilterCard
+          screenId="scheduled-jobs-calendar"
+          actions={
             <FilterActions
               onApply={handleApplyFilters}
               onReset={handleResetFilters}
               onRefresh={handleRefresh}
-              isFetching={isFetching}
-              isApplyDisabled={!isFiltersActive}
+              isApplyDisabled={sameFilterValues(
+                { userId: currentUserId, actionId: currentActionId },
+                { userId: params.userId, actionId: params.actionId },
+              )}
             />
-          </Group>
-        </Paper>
+          }
+        >
+          <Select
+            label="User"
+            placeholder="All users"
+            data={userOptions}
+            value={currentUserId}
+            onChange={(value) =>
+              setCurrentUserId(value ? Number(value) : null)
+            }
+            clearable
+            searchable
+            flex={1}
+          />
+          <Select
+            label="Action"
+            placeholder="All actions"
+            data={actionOptions}
+            value={currentActionId}
+            onChange={(val) => setCurrentActionId(val ? Number(val) : null)}
+            clearable
+            searchable
+            flex={1}
+          />
+        </FilterCard>
 
         <Box className={classes.calendarWrapper}>
+          {/* First load only; a reload keeps the calendar visible (DESIGN.md Loading). A calendar skeleton is
+              left for the calendar's own fixes (audit JC1-JC3). */}
           <LoadingOverlay
-            visible={isFetching}
+            visible={scheduledJobsData === undefined && isFetching}
             overlayProps={{ blur: 0, backgroundOpacity: 0.35 }}
             loaderProps={{ size: "md" }}
           />
 
-          {!isFetching && events.length === 0 && (
+          {scheduledJobsData !== undefined && events.length === 0 && (
             <EmptyState
               title="No scheduled jobs found"
               description={
@@ -602,6 +609,6 @@ export default function ScheduledJobsCalendar() {
           onConfirm={handleConfirmDelete}
         />
       </Stack>
-    </Paper>
+    </div>
   );
 }
