@@ -345,7 +345,8 @@ export interface IWriteControlRight {
 export const WRITE_CONTROL_RIGHTS: readonly IWriteControlRight[] = [
     {
         screen: 'languages',
-        pattern: /^(add language|delete language)/,
+        // Row delete is "Delete <language name>" (admin UI wave); create stays "Add Language".
+        pattern: /^(add language|delete )/,
         permission: 'admin.language.update',
         reason: 'POST and DELETE /admin/languages need admin.language.update',
     },

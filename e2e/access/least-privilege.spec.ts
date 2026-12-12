@@ -86,6 +86,16 @@ async function openFilters(page: Page): Promise<void> {
     }
 }
 
+/** Origin (and other optional columns) start hidden: tick them in the Columns menu when needed. */
+async function showTableColumn(page: Page, label: string): Promise<void> {
+    await page.getByRole('button', { name: /^Columns/ }).click();
+    const checkbox = page.getByRole('group', { name: 'Show columns' }).getByRole('checkbox', { name: label });
+    if (!(await checkbox.isChecked())) {
+        await checkbox.click();
+    }
+    await page.keyboard.press('Escape');
+}
+
 test.describe('access walk helpers', () => {
     test('persona emails follow the persona contract', () => {
         expect(readPersonaEmail('admin.page_version.read')).toBe('qa.read.page-version@selfhelp.test');
@@ -135,14 +145,14 @@ test.describe('access walk helpers', () => {
     test('a create or delete control whose route needs a right the persona holds is not a problem; without the right it is', () => {
         const controls = [
             { name: 'Add language', kind: 'button' },
-            { name: 'Delete language', kind: 'menuitem' },
+            { name: 'Delete English (GB)', kind: 'button' },
             { name: 'Create Group', kind: 'button' },
         ];
         const held = new Set(['admin.language.update']);
         expect(matchWriteControls(controls, 'languages', [], held).map((c) => c.name)).toEqual(['Create Group']);
         expect(matchWriteControls(controls, 'languages', [], new Set()).map((c) => c.name)).toEqual([
             'Add language',
-            'Delete language',
+            'Delete English (GB)',
             'Create Group',
         ]);
         // The exception is tied to its screen.
@@ -786,14 +796,14 @@ test.describe('least privilege: December action reader sees a blinded randomized
         const row = page.getByRole('row', { name: new RegExp(BLIND_WALK_ACTION) });
         await expect(row, `the seeded action ${BLIND_WALK_ACTION} is listed for the action-read persona`).toHaveCount(1, { timeout: 20_000 });
         await expect(row.getByText(ARMS_HIDDEN_TEXT), 'the content column says that the arms are hidden').toBeVisible();
-        const edit = row.getByRole('button', { name: /edit action/i });
+        const edit = row.getByRole('button', { name: /^Edit / });
         if ((await edit.count()) > 0) await expect(edit, 'Edit is not usable without admin.action.arms.read').toBeDisabled();
 
         // Versions: the history of a randomized action is refused (403 arms_hidden). The dialog opens, says so, and
         // offers nothing to compare (the compare control lives in the history it cannot load).
         recorder.screen = 'Actions (Versions)';
         await recorder.expectRefusal(HISTORY_REFUSED, async () => {
-            await row.getByRole('button', { name: 'Versions' }).click();
+            await row.getByRole('button', { name: /^Versions of / }).click();
             const dialog = page.getByRole('dialog');
             await expect(dialog.getByText(ARMS_HIDDEN_EXPLANATION), 'the history dialog explains that the arms are hidden').toBeVisible({ timeout: 20_000 });
             await expect(dialog.getByRole('checkbox'), 'no version can be picked for a compare').toHaveCount(0);
@@ -807,7 +817,7 @@ test.describe('least privilege: December action reader sees a blinded randomized
         recorder.screen = 'Actions (Trigger log)';
         let recordRef = '';
         await recorder.expectRefusal(DETAIL_PROBE_REFUSED, async () => {
-            await row.getByRole('button', { name: 'Trigger log' }).click();
+            await row.getByRole('button', { name: /^Trigger log of / }).click();
             const logDialog = page.getByRole('dialog');
             recordRef = await recordRefOfTriggerLog(logDialog);
             await logDialog.getByRole('button', { name: 'Expand outcome' }).first().click();
@@ -817,10 +827,11 @@ test.describe('least privilege: December action reader sees a blinded randomized
             await closeDialog(page, recorder);
         });
 
-        // Dry run: with the record of the trigger log it answers with the neutral outcome (same probe of the detail).
+        // Dry run: behind the row "More actions" menu; with the record of the trigger log it answers with the neutral outcome.
         recorder.screen = 'Actions (Dry run)';
         await recorder.expectRefusal(DETAIL_PROBE_REFUSED, async () => {
-            await row.getByRole('button', { name: 'Dry run' }).click();
+            await row.getByRole('button', { name: /^More actions for / }).click();
+            await page.getByRole('menuitem', { name: 'Dry run' }).click();
             const dryRun = page.getByRole('dialog');
             await dryRun.getByRole('textbox', { name: 'Record ref' }).fill(recordRef);
             await dryRun.getByRole('button', { name: 'Run dry run' }).click();
@@ -853,6 +864,9 @@ test.describe('least privilege: December blinded coordinator', () => {
         const jobsOpened = await openFromMenuAndScan(page, recorder, screenById('scheduled-jobs'), [], problems, result, BLINDED_PERMISSIONS);
         expect(jobsOpened, 'the Scheduled Jobs screen opens from the menu').toBe(true);
 
+        // Origin holds "Job 0" / "Job 1" and the action name; the Columns menu starts with it hidden.
+        await showTableColumn(page, 'Origin');
+
         const taskRow = page.getByRole('row').filter({ hasText: 'Job 0' });
         await expect(taskRow, 'the done task job (the group change) of the randomized block is listed').toHaveCount(1, { timeout: 20_000 });
         await expect(taskRow.getByText(ARMS_HIDDEN_TEXT).first(), 'the list hides the description of the job').toBeVisible();
@@ -867,8 +881,9 @@ test.describe('least privilege: December blinded coordinator', () => {
         await checkSurface(page, recorder, { label: `Scheduled Jobs (task job detail, ${taskTransactions} transactions opened one by one)`, screenId: 'scheduled-jobs', scope: taskDialog }, problems, result, BLINDED_PERMISSIONS);
         await closeDialog(page, recorder);
 
-        // The queued mail waits a month: widen the date range to find it.
+        // The queued mail waits a month: widen the date range to find it (filters start folded).
         recorder.screen = 'Scheduled Jobs (queued mail job)';
+        await openFilters(page);
         await page.getByRole('textbox', { name: 'Date From' }).fill('');
         await page.getByRole('textbox', { name: 'Date To' }).fill('');
         await page.getByRole('button', { name: /apply filters/i }).click();
@@ -908,6 +923,7 @@ test.describe('least privilege: December blinded coordinator', () => {
         // ---- Users: the participant, its disabled write controls, the timeline (also with the action filter), the membership history
         const usersOpened = await openFromMenuAndScan(page, recorder, screenById('users'), [], problems, result, BLINDED_PERMISSIONS);
         expect(usersOpened, 'the Users screen opens from the menu').toBe(true);
+        await openFilters(page);
         await page.getByRole('textbox', { name: /search users/i }).fill('QA Participant');
         await page.getByRole('button', { name: /apply filters/i }).click();
         await recorder.settle(page);
@@ -1043,6 +1059,7 @@ test.describe('least privilege: December user reader opens timeline', () => {
         const opened = await openFromMenuAndScan(page, recorder, usersScreen, [], problems, result, held);
         expect(opened, 'the Users screen opens from the menu').toBe(true);
 
+        await openFilters(page);
         const search = page.getByRole('textbox', { name: /search users/i });
         if ((await search.count()) > 0) {
             await search.fill('QA Participant');
