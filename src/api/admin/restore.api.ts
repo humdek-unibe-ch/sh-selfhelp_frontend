@@ -39,6 +39,11 @@ export const AdminRestoreApi = {
         return response.data.data;
     },
 
+    async language(languageId: number): Promise<IAdminRestoredData> {
+        const response = await permissionAwareApiClient.post<IAdminRestoredResponse>(API_CONFIG.ENDPOINTS.ADMIN_LANGUAGES_RESTORE, {}, languageId);
+        return response.data.data;
+    },
+
     async cmsApp(appId: number): Promise<IAdminRestoredData> {
         const response = await permissionAwareApiClient.post<IAdminRestoredResponse>(API_CONFIG.ENDPOINTS.ADMIN_CMS_APPS_RESTORE, {}, appId);
         return response.data.data;

@@ -391,6 +391,10 @@ export const API_CONFIG = {
             route: (id: number) => `/admin/languages/${id}`,
             permissions: [PERMISSIONS.ADMIN_LANGUAGE_UPDATE]
         },
+        ADMIN_LANGUAGES_RESTORE: {
+            route: (id: number) => `/admin/languages/${id}/restore`,
+            permissions: [PERMISSIONS.ADMIN_LANGUAGE_UPDATE]
+        },
 
         // System texts and global values (the text store).
         ADMIN_TEXTS_SYSTEM_GET: {

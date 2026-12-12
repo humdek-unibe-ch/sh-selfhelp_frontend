@@ -163,8 +163,8 @@ export function useDeleteLanguageMutation(options: IDeleteLanguageMutationOption
 
             if (showNotifications) {
                 notifications.show({
-                    title: 'Language Deleted Successfully',
-                    message: 'Language was deleted successfully!',
+                    title: 'Language marked as deleted',
+                    message: 'It is hidden from every list and picker. You can restore it with "Show deleted".',
                     icon: React.createElement(IconCheck, { size: '1rem' }),
                     color: 'green',
                     autoClose: 5000,

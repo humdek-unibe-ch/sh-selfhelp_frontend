@@ -13,15 +13,22 @@ import { permissionAwareApiClient } from '../base.api';
 import { API_CONFIG } from '../../config/api.config';
 import { type TLanguagesResponse, type TLanguageResponse, type ILanguage } from '../../types/responses/admin/languages.types';
 import { type ICreateLanguageRequest, type IUpdateLanguageRequest } from '../../types/requests/admin/languages.types';
+import type { TDeletedFilter } from '../../types/common/deleted.types';
 
 export const AdminLanguageApi = {
     /**
-     * Fetches all available languages.
-     * @returns {Promise<ILanguage[]>} Array of available languages
+     * Fetches admin languages. Optional `deleted` matches the roles list (`exclude` default, `include` / `only`).
+     * @returns {Promise<ILanguage[]>} Array of languages
      * @throws {Error} When API request fails
      */
-    async getLanguages(): Promise<ILanguage[]> {        
-        const response = await permissionAwareApiClient.get<TLanguagesResponse>(API_CONFIG.ENDPOINTS.ADMIN_LANGUAGES_GET_ALL);
+    async getLanguages(params?: { deleted?: TDeletedFilter }): Promise<ILanguage[]> {
+        const searchParams = new URLSearchParams();
+        if (params?.deleted) searchParams.append('deleted', params.deleted);
+
+        const response = await permissionAwareApiClient.get<TLanguagesResponse>(
+            API_CONFIG.ENDPOINTS.ADMIN_LANGUAGES_GET_ALL,
+            { params: Object.fromEntries(searchParams) },
+        );
         return response.data.data;
     },
 
