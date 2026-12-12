@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 Audience: Developers and technical operators.
 Status: active.
 Applies to: SelfHelp2 Next.js frontend.
-Last verified: 2026-12-08 (group ACL response shape now built by backend `AdminGroupPageAccessService`, task `2026-12-08-architecture-cleanup` review); 2026-12-07.
+Last verified: 2026-12-12 (Languages screen: delete marks, restore needs `admin.language.update`, task `2026-12-11-database-fixes` P5); 2026-12-08 (group ACL response shape now built by backend `AdminGroupPageAccessService`, task `2026-12-08-architecture-cleanup` review); 2026-12-07.
 Source of truth: Runtime code, configuration, and tests in this repository.
 
 ## Permission Architecture
@@ -155,7 +155,7 @@ for a person who holds the right of the route it calls (the same right as in
 
 | Screen | Control | Right |
 |--------|---------|-------|
-| Languages | Add Language, edit, delete | `admin.language.update` (one right for all three) |
+| Languages | Add Language, edit, delete (marks deleted), Show deleted, Restore | `admin.language.update` (one right for all of these) |
 | Actions | New Action, edit | `admin.action.update` |
 | Actions | delete | `admin.action.delete` |
 | Cache | Clear all / category / user / API routes | `admin.cache.clear` |
