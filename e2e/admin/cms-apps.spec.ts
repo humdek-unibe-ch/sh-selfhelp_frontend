@@ -26,7 +26,8 @@ test.describe('admin: CMS Apps screen', () => {
         await expect(page.getByRole('heading', { name: /cms apps/i })).toBeVisible({ timeout: 15_000 });
         await expect(page.getByRole('button', { name: /create app/i })).toBeVisible();
         await expect(page.getByRole('columnheader', { name: /manage content/i })).toBeVisible();
-        await expect(page.getByRole('link', { name: /all apps/i })).toBeVisible();
+        // Navbar items are buttons (admin UI wave), not links.
+        await expect(page.getByRole('button', { name: /all apps/i })).toBeVisible();
     });
 
     test('sidebar exposes CMS Apps import template action', async ({ page }) => {
@@ -35,7 +36,9 @@ test.describe('admin: CMS Apps screen', () => {
         await page.goto('/admin/cms-apps');
 
         await page.getByRole('button', { name: 'Import template' }).click();
-        await expect(page.getByRole('dialog', { name: /page export \/ import/i })).toBeVisible();
-        await expect(page.getByRole('tab', { name: /start from template/i })).toBeVisible();
+        // Modal title is a paragraph inside the dialog (same as golden cms-app specs).
+        const dialog = page.getByRole('dialog').filter({ hasText: 'Page export / import' });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('tab', { name: /start from template/i })).toBeVisible();
     });
 });
